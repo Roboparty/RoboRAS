@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piper 标定每日检查</title>
+<style>
+:root{
+  --bench:#E4E9ED; --panel:#FFFFFF; --ink:#17212B; --muted:#586573; --line:#C9D2DA; --finder:#17212B;
+  --act:#1F5FD1; --act-ink:#FFFFFF; --pass:#1B8554; --warn:#B26A00; --fail:#C23A2E; --info:#586573;
+  --pass-bg:#E3F3EB; --warn-bg:#FBEFD9; --fail-bg:#FAE3E0; --info-bg:#EDF0F3;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bench);color:var(--ink);font:16px/1.55 "Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.top{display:flex;align-items:baseline;gap:24px;padding:14px 24px 10px;flex-wrap:wrap}
+.top h1{font-size:22px;font-weight:700;margin:0;letter-spacing:.02em}
+.top .buses{color:var(--muted);font-size:14px}
+.top .buses b{color:var(--ink);font-weight:600}
+.top .buses .bad{color:var(--fail);font-weight:700}
+.top .right{margin-left:auto;display:flex;gap:10px}
+.quiet{background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 14px;color:var(--muted)}
+.quiet:hover{border-color:var(--muted);color:var(--ink)}
+main{padding:0 24px 32px;max-width:1680px;margin:0 auto}
+
+/* shooting view: left wrist | head | right wrist, as the cameras sit on the robot */
+.feeds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.feed{background:var(--finder);border-radius:10px;overflow:hidden;color:#fff}
+.feed .view{aspect-ratio:16/9;background:#0E151C;display:grid;place-items:center;position:relative}
+.feed img{width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1}
+.feed img:not([src]){visibility:hidden}
+.feed .wait{position:absolute;color:#9DA9B5;font-size:15px}
+.feed .cap{display:flex;justify-content:space-between;align-items:baseline;padding:8px 14px 10px;font-size:15px}
+.feed .cap .who{font-weight:700;font-size:17px}
+.feed .cap .see{color:#C6D0D9}
+.feed .cap .see.none{color:#F2B8B0}
+.under{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px;align-items:stretch}
+.arm{background:var(--panel);border-radius:10px;padding:14px 18px 16px}
+.arm .count{font-size:64px;line-height:1;font-weight:800;letter-spacing:-.01em}
+.arm .count small{font-size:24px;font-weight:600;color:var(--muted);margin-left:6px}
+.arm .count.enough{color:var(--pass)}
+.arm .what{margin-top:6px;color:var(--muted)}
+.arm .still{margin-top:10px;display:inline-block;padding:2px 10px;border-radius:999px;font-size:14px;background:var(--info-bg);color:var(--info)}
+.arm .still.ok{background:var(--pass-bg);color:var(--pass)}
+.arm .still.mv{background:var(--warn-bg);color:var(--warn)}
+.arm.r{text-align:right}
+.go{display:flex;flex-direction:column;gap:10px}
+.shoot{flex:1;min-height:104px;border:0;border-radius:10px;background:var(--act);color:var(--act-ink);font-size:30px;font-weight:700;letter-spacing:.06em}
+.shoot small{display:block;font-size:14px;font-weight:400;letter-spacing:0;opacity:.85;margin-top:4px}
+.shoot:hover{filter:brightness(1.08)}
+.shoot:disabled{background:#8FA3BF;cursor:progress}
+.go .row{display:flex;gap:10px}
+.go .row button{flex:1}
+.done{background:var(--ink);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:600}
+.done:disabled{opacity:.5;cursor:not-allowed}
+.say{margin-top:14px;background:var(--panel);border-radius:10px;padding:12px 18px;min-height:50px;border-left:6px solid var(--line)}
+.say.good{border-left-color:var(--pass)} .say.bad{border-left-color:var(--warn)} .say.alarm{border-left-color:var(--fail);background:var(--fail-bg);font-weight:600}
+.shots{margin-top:14px}
+table{border-collapse:collapse;width:100%;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:600;color:var(--muted);font-size:14px;background:#F4F6F8}
+td.num,th.num{text-align:right;white-space:nowrap}
+td.dim{color:var(--muted)}
+.hint{color:var(--muted);margin:10px 2px 0;font-size:14px;max-width:70ch}
+
+/* result view */
+.verdict{display:flex;align-items:center;gap:24px;border-radius:12px;padding:22px 28px;margin-bottom:18px;background:var(--panel);border-left:14px solid var(--info)}
+.verdict .word{font-size:56px;font-weight:800;line-height:1}
+.verdict .sub{color:var(--muted)}
+.verdict.PASS{border-left-color:var(--pass)} .verdict.PASS .word{color:var(--pass)}
+.verdict.WARN{border-left-color:var(--warn)} .verdict.WARN .word{color:var(--warn)}
+.verdict.FAIL{border-left-color:var(--fail)} .verdict.FAIL .word{color:var(--fail)}
+.verdict .right{margin-left:auto;display:flex;gap:10px}
+.arms{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+h2{font-size:18px;margin:22px 2px 8px}
+.tag{display:inline-block;min-width:3.4em;text-align:center;padding:1px 8px;border-radius:5px;font-size:14px;font-weight:700}
+.tag.PASS{background:var(--pass-bg);color:var(--pass)} .tag.WARN{background:var(--warn-bg);color:var(--warn)}
+.tag.FAIL{background:var(--fail-bg);color:var(--fail)} .tag.NA,.tag.INFO{background:var(--info-bg);color:var(--info)}
+tr.WARN td:first-child{box-shadow:inset 4px 0 0 var(--warn)} tr.FAIL td:first-child{box-shadow:inset 4px 0 0 var(--fail)}
+td.why{color:var(--muted);font-size:14px;max-width:46ch}
+details{margin-top:18px;background:var(--panel);border-radius:10px;padding:10px 18px}
+details summary{cursor:pointer;font-weight:600}
+details li{max-width:80ch;color:var(--muted);margin:6px 0}
+.center{display:grid;place-items:center;min-height:50vh;text-align:center}
+.center p{max-width:60ch}
+.hide{display:none!important}
+@media (max-width:980px){.feeds,.under,.arms{grid-template-columns:1fr}.arm.r{text-align:left}.verdict{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Piper 标定每日检查</h1>
+  <div class="buses" id="buses"></div>
+  <div class="right"><button class="quiet" id="quit" title="关闭相机并结束程序">关闭</button></div>
+</div>
+<main>
+  <section id="wait" class="center"><div><h2 id="waitTitle">正在加载标定、打开相机…</h2><p id="waitText" class="hint" style="margin:auto">大约十秒。</p><p><button class="done hide" id="retry">重试</button></p></div></section>
+
+  <section id="shootView" class="hide">
+    <div class="feeds">
+      <div class="feed"><div class="view"><span class="wait">等待画面</span><img id="imgL" alt="左腕相机画面"></div><div class="cap"><span class="who">左腕相机</span><span class="see" id="seeL"></span></div></div>
+      <div class="feed"><div class="view"><span class="wait">等待画面</span><img id="imgH" alt="头部相机画面"></div><div class="cap"><span class="who">头部相机</span><span class="see" id="seeH"></span></div></div>
+      <div class="feed"><div class="view"><span class="wait">等待画面</span><img id="imgR" alt="右腕相机画面"></div><div class="cap"><span class="who">右腕相机</span><span class="see" id="seeR"></span></div></div>
+    </div>
+    <div class="under">
+      <div class="arm"><div class="count" id="cntL">0<small>/ 6</small></div><div class="what">左臂可用姿态</div><span class="still" id="stillL">—</span></div>
+      <div class="go">
+        <button class="shoot" id="shoot">拍一组<small>空格或回车</small></button>
+        <div class="row"><button class="quiet" id="undo">撤销上一组</button><button class="done" id="finish">结束并评分</button></div>
+      </div>
+      <div class="arm r"><div class="count" id="cntR">0<small>/ 6</small></div><div class="what">右臂可用姿态</div><span class="still" id="stillR">—</span></div>
+    </div>
+    <div class="say" id="say">把机械臂摆到腕部相机能看到标定板的姿态，停稳后拍一组。每条臂拍够 6 个差别明显的姿态就可以评分。</div>
+    <div class="shots"><table id="shots" class="hide"><thead><tr><th>组</th><th>时间</th><th>头部相机看到的角点</th><th>左腕相机</th><th>右腕相机</th></tr></thead><tbody></tbody></table></div>
+    <p class="hint">画面上的绿框是当前识别到的标定板码。程序只读取关节角和图像，不会让机械臂运动。</p>
+  </section>
+
+  <section id="resultView" class="hide">
+    <div class="verdict" id="verdict"><div class="word" id="vWord"></div><div class="sub" id="vSub"></div><div class="right"><button class="done" id="again">再检查一次</button></div></div>
+    <div class="say alarm hide" id="rWarn"></div>
+    <div id="rBody"><div class="arms"><div><h2>左臂</h2><table id="tL"></table></div><div><h2>右臂</h2><table id="tR"></table></div></div>
+    <h2>标定板和头部相机</h2><table id="tB"></table>
+    <h2>最近的检查</h2><table id="tH"></table>
+    <details><summary>各项是什么意思</summary><ul id="notes"></ul></details>
+    <p class="hint" id="where"></p></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id), post=p=>fetch('/'+p,{method:'POST',headers:{'X-Daily-Check':'1'}}).then(r=>r.json());
+const WORD={PASS:'通过',WARN:'告警',FAIL:'失败',NA:'无法检查',INFO:'参考'};
+let phase=null, started=false, audio=null, busy=false, lastState={usable:{left:0,right:0}};
+function beep(ok){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+(ok?.12:.35));}catch(e){}}
+function fmt(v,u){if(v===null||v===undefined)return '—';const a=Math.abs(v);let s=(u==='个')?v.toFixed(0):a<0.01&&a>0?v.toPrecision(3):a<10?v.toFixed(2):v.toFixed(1);return s+(u?' '+u:'');}
+function esc(s){return String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function see(el,n,min){if(n===null||n===undefined){el.textContent='';return;}el.textContent=n?('看到 '+n+' 个码'):'没看到标定板';el.classList.toggle('none',n<min);}
+function still(el,m){el.className='still'+(m===null?'':m?' mv':' ok');el.textContent=m===null?'读不到关节角':m?'在动':'已停稳';}
+function count(el,n,t){el.firstChild.nodeValue=n;el.classList.toggle('enough',n>=t);}
+function cell(d){const k=Object.keys(d||{});return k.length?k.map(b=>'板 '+b+' '+d[b]).join('，'):'<span class="dim">没看到</span>';}
+function say(text,cls){const e=$('say');e.textContent=text;e.className='say '+(cls||'');}
+function startStreams(){if(started)return;started=true;const t=Date.now();$('imgL').src='/stream/left?'+t;$('imgH').src='/stream/head?'+t;$('imgR').src='/stream/right?'+t;}
+const RANK={FAIL:0,WARN:1,NA:2,PASS:3,INFO:4};
+function table(el,items){items=items.map((x,i)=>[x,i]).sort((a,b)=>(RANK[a[0].status]-RANK[b[0].status])||(a[1]-b[1])).map(x=>x[0]);el.innerHTML='<thead><tr><th>结论</th><th>检查项</th><th class="num">数值</th><th>界限（告警 / 失败）</th><th>说明</th></tr></thead><tbody>'+
+  items.map(i=>'<tr class="'+i.status+'"><td><span class="tag '+i.status+'">'+WORD[i.status]+'</span></td><td>'+esc(i.name)+'</td><td class="num">'+fmt(i.value,i.unit)+'</td><td class="dim">'+esc(i.limit)+'</td><td class="why">'+esc(i.detail)+'</td></tr>').join('')+'</tbody>';}
+function showResult(r){
+  $('verdict').className='verdict '+r.verdict;$('vWord').textContent=WORD[r.verdict]||r.verdict;
+  $('rBody').classList.toggle('hide',!!r.empty);$('rWarn').classList.add('hide');
+  if(r.empty){$('vSub').textContent=r.text;return;}
+  const conv={fix:'按标定时的板位置计算',head:'标定板挪过，按头部相机现在看到的位置计算'}[r.convention]||'';
+  $('vSub').innerHTML=esc(r.time)+'<br>'+esc(conv);
+  $('rWarn').classList.toggle('hide',!(r.warnings&&r.warnings.length));$('rWarn').textContent=(r.warnings||[]).join(' ')+(r.warnings&&r.warnings.length?' 本次结果不可信。':'');
+  const by=s=>r.items.filter(i=>i.scope===s);table($('tL'),by('左臂'));table($('tR'),by('右臂'));table($('tB'),r.items.filter(i=>i.scope!=='左臂'&&i.scope!=='右臂'));
+  const c=(h,s,k,d)=>(h[s]&&h[s][k]!=null)?h[s][k].toFixed(d):'—';
+  $('tH').innerHTML='<thead><tr><th>时间</th><th>结论</th><th class="num">左臂安装偏移 mrad / mm</th><th class="num">左臂离散度</th><th class="num">左臂像素误差</th><th class="num">右臂安装偏移 mrad / mm</th><th class="num">右臂离散度</th><th class="num">右臂像素误差</th></tr></thead><tbody>'+
+    r.history.slice().reverse().map(h=>'<tr><td>'+esc(h.time)+'</td><td><span class="tag '+h.verdict+'">'+WORD[h.verdict]+'</span></td><td class="num">'+c(h,'left','offset_mrad',1)+' / '+c(h,'left','offset_mm',1)+'</td><td class="num">'+c(h,'left','scatter',2)+'</td><td class="num">'+c(h,'left','px_after',2)+'</td><td class="num">'+c(h,'right','offset_mrad',1)+' / '+c(h,'right','offset_mm',1)+'</td><td class="num">'+c(h,'right','scatter',2)+'</td><td class="num">'+c(h,'right','px_after',2)+'</td></tr>').join('')+'</tbody>';
+  $('notes').innerHTML=r.notes.map(n=>'<li>'+esc(n)+'</li>').join('');
+  const tx=r.can_tx||{},same=JSON.stringify(tx.before)===JSON.stringify(tx.after);
+  $('where').textContent='报告文件：'+r.report+'。拍摄期间 CAN 发送计数'+(same?'没有变化。':'有变化（有别的程序在发指令，遥操作时属正常）。');
+}
+function show(s){lastState=s;
+  if(s.adapters&&s.adapters.length)$('buses').innerHTML=s.adapters.map(a=>(a.side==='left'?'左臂':'右臂')+' <b>'+esc(a.bus)+'</b>'+(a.ok?'':' <span class="bad">适配器不符</span>')).join('　');
+  if(s.phase!==phase){phase=s.phase;
+    $('wait').classList.toggle('hide',!(phase==='starting'||phase==='error'||phase==='scoring'));
+    $('shootView').classList.toggle('hide',phase!=='shooting');$('resultView').classList.toggle('hide',phase!=='done');
+    if(phase==='starting'){started=false;$('waitTitle').textContent='正在加载标定、打开相机…';$('waitText').textContent='大约十秒。';$('retry').classList.add('hide');}
+    if(phase==='scoring'){$('waitTitle').textContent='正在评分…';$('waitText').textContent='几秒钟。';}
+    if(phase==='error'){$('waitTitle').textContent='没能开始';$('waitText').textContent=s.error||'';$('retry').classList.remove('hide');}
+    if(phase==='shooting'){startStreams();say('把机械臂摆到腕部相机能看到标定板的姿态，停稳后拍一组。每条臂拍够 6 个差别明显的姿态就可以评分。');}
+    if(phase==='done'&&s.result)showResult(s.result);
+  }
+  if(phase!=='shooting')return;
+  see($('seeL'),s.markers.left,6);see($('seeH'),s.markers.head,6);see($('seeR'),s.markers.right,6);
+  still($('stillL'),s.moving.left);still($('stillR'),s.moving.right);
+  count($('cntL'),s.usable.left,s.target);count($('cntR'),s.usable.right,s.target);
+  $('finish').textContent=(s.usable.left>=s.minimum&&s.usable.right>=s.minimum)?'结束并评分':'结束（姿态还不够评分）';
+  $('finish').disabled=!s.shots.length;$('undo').disabled=!s.shots.length;
+  const tb=$('shots').tBodies[0];$('shots').classList.toggle('hide',!s.shots.length);
+  tb.innerHTML=s.shots.slice().reverse().map(x=>'<tr><td>第 '+x.shot+' 组</td><td class="dim">'+x.time+'</td><td>'+cell(x.head)+'</td><td>'+cell(x.arms.left)+'</td><td>'+cell(x.arms.right)+'</td></tr>').join('');
+}
+async function poll(){try{show(await (await fetch('/state')).json());}catch(e){if(phase!=='gone'){$('waitTitle').textContent='程序已结束';$('waitText').textContent='要再检查，重新运行 ui.sh 后刷新本页。';$('wait').classList.remove('hide');$('shootView').classList.add('hide');}}}
+async function shoot(){if(busy||phase!=='shooting')return;busy=true;const b=$('shoot');b.disabled=true;b.firstChild.nodeValue='正在拍…';
+  try{const r=await post('shoot');beep(r.ok&&!r.warning);
+    if(r.warning)say(r.warning,'alarm');else if(!r.ok)say(r.text,'bad');
+    else{const none=['left','right'].filter(a=>!Object.keys(r.arms[a]).length).map(a=>a==='left'?'左腕':'右腕');
+      say('第 '+r.shot+' 组拍好了。'+(none.length===2?'两台腕部相机都没看到板，这一组不计入。':none.length?none[0]+'相机没看到板，这一组只计另一条臂。':'两条臂都计入。'),none.length===2?'bad':'good');}
+  }finally{b.disabled=false;b.firstChild.nodeValue='拍一组';busy=false;poll();}}
+$('shoot').onclick=shoot;
+$('undo').onclick=async()=>{const r=await post('undo');say(r.text||'',r.ok?'':'bad');poll();};
+$('finish').onclick=async()=>{const u=lastState.usable,m=lastState.minimum||4,few=['left','right'].filter(a=>u[a]<m).map(a=>(a==='left'?'左臂':'右臂')+'只有 '+u[a]+' 个');
+  if(few.length&&!confirm(few.join('，')+'可用姿态，少于 '+m+' 个算不出结果。\n\n点“取消”回去接着拍，点“确定”照样结束。'))return;
+  $('finish').disabled=true;await post('finish');poll();};
+$('again').onclick=$('retry').onclick=async()=>{await post('restart');phase=null;poll();};
+$('quit').onclick=async()=>{if(!confirm('关闭相机并结束程序？没评分的拍摄不会出报告。'))return;phase='gone';await post('quit');$('wait').classList.remove('hide');$('shootView').classList.add('hide');$('resultView').classList.add('hide');$('waitTitle').textContent='已关闭';$('waitText').textContent='可以关掉这个页面了。';$('retry').classList.add('hide');setTimeout(()=>window.close(),400);};
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&phase==='shooting'&&!e.repeat&&!(e.target.tagName==='BUTTON'&&e.target.id!=='shoot')){e.preventDefault();shoot();}});
+poll();setInterval(()=>{if(phase!=='gone')poll();},600);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.log
+*.npz
+*.npy
+*.zip
+*.tar.gz
+*.png
+*.jpg
+*.mp4
+.DS_Store
+.venv/
+venv/
+tmp/

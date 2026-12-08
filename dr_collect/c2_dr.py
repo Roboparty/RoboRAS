@@ -1,0 +1,95 @@
+"""C2 域随机化：每条轨迹的 16 维几何扰动（每臂：基座 6 + J2–J5 零位 4 + 腕部相机安装 6）。
+mode: '0' / '1' / '2' / '4' …（标定协方差的倍数 γ）或 'hand'（人工范围，同样只作用在这 16 维）。
+同一个 seed 在各 γ 下用同一组标准正态数，只是倍数不同。'fix1'…'fix6'：固定偏差，所有 seed 相同。"""
+import hashlib, json
+from pathlib import Path
+import numpy as np
+from scipy.spatial.transform import Rotation as R
+RT = json.loads((Path(__file__).resolve().parent / 'dr16_runtime.json').read_text())
+F = np.diag([1., -1., -1., 1.])
+
+
+def _pose(v):
+    m = np.eye(4); m[:3, :3] = R.from_rotvec(v[:3]).as_matrix(); m[:3, 3] = v[3:]; return m
+
+
+def _rng(seed, side, tag='c2-dr16'):
+    return np.random.default_rng(int.from_bytes(hashlib.sha256(f'{tag}:{seed}:{side}'.encode()).digest()[:8], 'little'))
+
+
+def _trunc(rng, sigma, bound, n):
+    a = rng.normal(0., sigma, n); bad = abs(a) > bound
+    while bad.any():
+        a[bad] = rng.normal(0., sigma, bad.sum()); bad = abs(a) > bound
+    return a
+
+
+def _main5(seed, mode):
+    """主实验五组（G1..G5，dr_main5.json）。按对接文档叠加在包的基准上：
+    基座  T_base_ep = pose(d[0:6]) @ T_base_pkg（MODEL.json 的 candidate_bases，求解坐标系）→ 仿真里等价于右乘 B^-1 pose(d) B；
+    零位  joint_zero[J2..J5] += d[6:10]；相机 T_link6_cam_ep = T_pkg @ pose(d[10:16]) @ pose(b)（b 只作用于相机）。
+    同一个 seed 在各组用同一组标准正态数 z16 / z6（成对抽样）；G3 的均匀分布由同一 z 经正态分布函数换算。"""
+    from scipy.stats import norm
+    M5 = json.loads((Path(__file__).resolve().parent / 'dr_main5.json').read_text()); grp = M5['groups'][mode]
+    rec = dict(schema='shake-calibration-dr/1', group='calib-dr', applied=mode != 'G1',
+               c2_dr=dict(mode=mode, dims_per_arm=16, schema=M5['schema'], order=M5['order']), arms={}, cameras={},
+               omitted=['controller', 'gripper', 'tool mount', 'head camera', 'focal'])
+    zero3 = [0.] * 3
+    for side in ('left', 'right'):
+        g = grp[side]; z = _rng(seed, side).standard_normal(16); zb = _rng(seed, side, 'c2-main5-b').standard_normal(6); shift = np.array(g['shift'], float)
+        if g['kind'] == 'none': d = shift.copy()
+        elif g['kind'] == 'gaussian': d = shift + np.linalg.cholesky(np.array(g['cov_theta'])) @ z
+        elif g['kind'] == 'uniform': d = shift + np.array(g['half_width']) * (2 * norm.cdf(z) - 1)
+        else: raise ValueError(g['kind'])
+        b = np.linalg.cholesky(np.array(g['cov_b'])) @ zb if g.get('cov_b') is not None else np.zeros(6)
+        B = np.array(M5['package_base'][side]); D = np.linalg.inv(B) @ _pose(d[:6]) @ B
+        C = F @ _pose(d[10:]) @ _pose(b) @ F
+        bias = np.zeros(6); bias[1:5] = d[6:10]
+        rec['arms'][side] = dict(encoder_bias_rad=bias.tolist(), base=dict(local_matrix=D.tolist(), translation_m=zero3, rotation_vector_deg=zero3),
+            tool=dict(translation_m=zero3, rotation_vector_deg=zero3), gripper=dict(slope_scale=[1., 1.], zero_m=[0., 0.]),
+            controller=dict(delay_delta_s=[0.] * 6, vmax_scale=[1.] * 6, amax_scale=[1.] * 6, tau_fast_scale=[1.] * 6, tau_slow_scale=[1.] * 6),
+            z16=z.tolist(), z6=zb.tolist(), delta16=d.tolist(), b6=b.tolist())
+        rec['cameras'][side + '_wrist'] = dict(translation_m=C[:3, 3].tolist(), rotation_vector_deg=np.degrees(R.from_matrix(C[:3, :3]).as_rotvec()).tolist(), focal_scale=1.)
+    rec['cameras']['high'] = dict(translation_m=zero3, rotation_vector_deg=zero3, focal_scale=1.)
+    return rec
+
+
+def record(seed, mode):
+    if mode in ('G1', 'G2', 'G3', 'G4', 'G5'):
+        return _main5(seed, mode)
+    hand = mode == 'hand'; fixed = None
+    if mode.startswith('f') and '@' in mode:
+        # 'f<k>@<γ>' / 'f<k>@hand'：第 k 组固定偏差（与 seed 无关），幅度取该策略自己的训练宽度
+        k, w = mode[1:].split('@'); fixed = int(k); assert 1 <= fixed <= 6; hand = w == 'hand'; gamma = None if hand else float(w)
+    elif mode.startswith('fix'):
+        # 固定偏差（"假想真机"）：与 seed 无关。fix1–4 = 从 N(0, Σ̂) 抽的 4 组；fix5/6 = fix1/2 的同方向 2 倍
+        k = int(mode[3:]); assert 1 <= k <= 6; fixed = k if k <= 4 else k-4; gamma = 1. if k <= 4 else 2.
+    else:
+        gamma = None if hand else float(mode)
+    rec = dict(schema='shake-calibration-dr/1', group='calib-dr', applied=hand or gamma > 0,
+               c2_dr=dict(mode=mode, dims_per_arm=16, calibrated_params_per_arm=73, runtime=RT['note']), arms={}, cameras={},
+               omitted=['link 18', 'gravity 2', 'backlash 6', 'intrinsics 7', 'controller', 'gripper', 'tool mount', 'head camera', 'focal'])
+    zero3 = [0.] * 3
+    for side in ('left', 'right'):
+        bias = np.zeros(6)
+        if hand:
+            rng = _rng(f'fixed{fixed}' if fixed else seed, side, 'c2-hand')
+            base = dict(translation_m=_trunc(rng, .002, .005, 3).tolist(), rotation_vector_deg=_trunc(rng, .2, .5, 3).tolist())
+            bias[1:5] = _trunc(rng, .002, .005, 4)
+            cam = dict(translation_m=_trunc(rng, .003, .009, 3).tolist(), rotation_vector_deg=_trunc(rng, 1., 3., 3).tolist(), focal_scale=1.)
+            extra = {}
+        else:
+            a = RT['arms'][side]; x = np.array(a['mean']); xi = (_rng(f'fixed{fixed}', side, 'c2-fixed') if fixed else _rng(seed, side)).standard_normal(16)
+            d = gamma * (np.linalg.cholesky(np.array(a['cov'])) @ xi); Tn = np.array(a['base_nominal'])
+            D = np.linalg.inv(_pose(x[:6]) @ Tn) @ _pose(x[:6] + d[:6]) @ Tn
+            bias[1:5] = d[6:10]
+            C = F @ np.linalg.inv(_pose(x[10:])) @ _pose(x[10:] + d[10:]) @ F
+            base = dict(local_matrix=D.tolist(), translation_m=zero3, rotation_vector_deg=zero3)
+            cam = dict(translation_m=C[:3, 3].tolist(), rotation_vector_deg=np.degrees(R.from_matrix(C[:3, :3]).as_rotvec()).tolist(), focal_scale=1.)
+            extra = dict(xi=xi.tolist(), delta16=d.tolist())
+        rec['arms'][side] = dict(encoder_bias_rad=bias.tolist(), base=base, tool=dict(translation_m=zero3, rotation_vector_deg=zero3),
+            gripper=dict(slope_scale=[1., 1.], zero_m=[0., 0.]),
+            controller=dict(delay_delta_s=[0.] * 6, vmax_scale=[1.] * 6, amax_scale=[1.] * 6, tau_fast_scale=[1.] * 6, tau_slow_scale=[1.] * 6), **extra)
+        rec['cameras'][side + '_wrist'] = cam
+    rec['cameras']['high'] = dict(translation_m=zero3, rotation_vector_deg=zero3, focal_scale=1.)
+    return rec
