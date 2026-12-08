@@ -27,3 +27,8 @@ Geometric calibration, uncertainty quantification (two-level Godambe sandwich co
 ├── daily_check/        # Daily accuracy check, UI, and deployment scripts
 └── dr_collect/         # Posterior-guided domain randomization sampler (c2_dr.py)
 ```
+
+## License
+
+Copyright (c) 2026 Zengxiang Huang (黄增祥).  
+This repository is released for **non-commercial academic and research use only**. See [`LICENSE`](LICENSE) for details.
