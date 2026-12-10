@@ -1,34 +1,141 @@
 # RoboRAS
 
-Geometric calibration, uncertainty quantification (two-level Godambe sandwich covariance), and sim-to-real (S2R) parameter folding codebase for dual-arm, wheeled-arm, and humanoid platforms.
+Official implementation for **[RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real](https://arxiv.org/abs/2612.12589)**
+by Zengxiang Huang<sup>&ast;</sup>, Zhexiong Wang<sup>&ast;</sup>, Zhengyi Fang, Yuchen Bian, Hanbing Zhang, Qimai Yan, Guangxin Yang, Shengze Xu, Jianjie Chen, Haoyang Luo, Mingzhe Liu, Haifeng Zhang<sup>†</sup>, and Qiaozhi Wang<sup>†</sup>.
 
-## Repository Structure
+<sup>&ast;</sup> Equal contribution · <sup>†</sup> Corresponding authors: [wangqiaozhi@roboparty.com](mailto:wangqiaozhi@roboparty.com), [hayfung@tongji.edu.cn](mailto:hayfung@tongji.edu.cn)
+
+[![Paper on arXiv](https://img.shields.io/badge/arXiv-2612.12589-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.12589)
+[![GitHub repository](https://img.shields.io/badge/GitHub-RoboRAS-181717?logo=github&logoColor=white)](https://github.com/Roboparty/RoboRAS)
+[![License: RoboRAS Noncommercial](https://img.shields.io/badge/License-RoboRAS_Noncommercial-356C82)](LICENSE)
+
+## News
+
+- 📄 **December 8, 2026:** The RoboRAS technical report is now available on [arXiv](https://arxiv.org/abs/2612.12589).
+- 🚀 **December 8, 2026:** We released the [RoboRAS calibration, uncertainty quantification, SAEP folding, and daily-check code](#code).
+
+## About
+
+RoboRAS (*Robot Reality-Alignment System*) aligns physics simulators with real robots using only onboard sensors and low-cost calibration boards, without external metrology. It jointly calibrates coupled kinematic, camera, and controller parameters across tree-structured embodiments—including dual-arm (AgileX Piper), wheeled-arm (RPW1 / Luna), and humanoid (RP1) platforms—while separating measurement noise from shared pose- and trajectory-level systematic biases through two-level Godambe sandwich covariance calibration to eliminate posterior collapse.
+
+For sim-to-real transfer, RoboRAS introduces Sim-Admissible Equivalent Projection (SAEP) to map the high-dimensional calibrated posterior onto simulator-tunable parameters, producing a tuning-free joint domain randomization (DR) distribution directly from calibration uncertainty. Across the three platforms, RoboRAS cuts visual reprojection error by up to 84% over open-source tools, reduces closed-loop 3D tracking error by nearly an order of magnitude, restores 90% confidence coverage from <2% to 93.3% overall, and achieves 88% zero-shot real-world pick-and-place success without manual DR tuning.
+
+![Overview of RoboRAS real-to-sim-to-real results showing geometric calibration, controller calibration, SAEP domain randomization, and zero-shot real-world pick-and-place transfer.](assets/teaser.png)
+
+*Figure 1. Overview of RoboRAS real-to-sim-to-real results. (a) Geometric calibration aligns predicted ChArUco corners with detections on a held-out view. (b) Controller calibration eliminates trajectory lag between simulation and hardware under identical commands. (c) SAEP replaces wide hand-tuned ranges with a calibrated posterior centered on the real robot. (d) Zero-shot real-world pick-and-place rollouts and success rates across 100 trials per scheme.*
+
+## Code
+
+This release contains the [core calibration and uncertainty modules](core/), platform calibration and benchmark scripts for [Piper](piper/), [RPW1](rpw1/), and [RP1](rp1/), the [product-manifold Lie-group and SAEP projection library](rpw1/s2r_fold/manifold_core.py), the [posterior-guided DR sampler](dr_collect/c2_dr.py), and the [daily calibration check CLI and web UI](daily_check/). Raw real-robot capture datasets and hardware-specific robot SDK packages are not bundled in this repository.
+
+### Project structure
 
 ```text
-.
-├── core/               # Core unified calibration, covariance, PnP, and tag visibility
-│   ├── r2s_common.py   # Common data/model loader (ROBORAS_DATA_DIR)
-│   ├── nh.py           # Unified calibration solver & two-level noise sandwich covariance
-│   ├── s2lib.py        # Stage-2 uncertainty evaluation & holdout scoring
-│   ├── pnp_planar.py   # Planar PnP (IPPE + inlier refinement)
-│   └── ftvis.py        # Fingertip-tag visibility & self-occlusion filtering
-├── piper/              # Dual-arm Piper platform
-│   ├── calib/          # Real-robot data collection, dataset prep, calibration & validation
-│   └── simbench/       # Synthetic benchmark & fingertip-tag evaluation
-├── rpw1/               # Wheeled-arm (RPW1) 213-parameter unified calibration
-│   ├── model_p.py      # 213-parameter kinematic/camera/board model
-│   ├── fit_p.py        # Weighted MAP & held-out evaluation
-│   ├── cov_rpw.py      # Two-level sandwich covariance for RPW1
-│   ├── estimators_213/ # Estimator comparison on the 213-parameter model
-│   └── s2r_fold/       # Rule-1 nu-marginalised S2R orthogonal equivalent projection
-├── rp1/                # Humanoid (RP1) fingertip-tag calibration & S2R folding
-│   ├── rp1_ft2.py      # Fingertip-tag visibility filtering & joint calibration
-│   └── s2r_fold_rp1_v3.py
-├── daily_check/        # Daily accuracy check, UI, and deployment scripts
-└── dr_collect/         # Posterior-guided domain randomization sampler (c2_dr.py)
+core/                  Unified calibration solver, two-level Godambe covariance, planar PnP, and tag visibility
+  r2s_common.py        Common data and model loader (ROBORAS_DATA_DIR)
+  nh.py                Unified calibration harness and cross-validation utilities
+  s2lib.py             Stage-2 predictive uncertainty evaluation and holdout scoring
+  pnp_planar.py        Robust planar PnP (IPPE + inlier refinement)
+  ftvis.py             Fingertip-tag visibility and self-occlusion filtering
+piper/                 Dual-arm AgileX Piper platform
+  calib/               Supervised real-robot capture, dataset prep, layered solve, and validation gates
+  simbench/            Synthetic benchmark and fingertip-tag evaluation
+rpw1/                  Wheeled-arm (RPW1 / Luna) 213-parameter unified calibration
+  model_p.py           213-parameter kinematic, camera, and board model
+  fit_p.py             Weighted MAP fitting and held-out evaluation
+  cov_rpw.py           Two-level Godambe sandwich covariance for RPW1
+  estimators_213/      Estimator comparison on the 213-parameter model
+  s2r_fold/            Product-manifold core (manifold_core.py) and SAEP folding for Piper, RPW1, and RP1
+rp1/                   Humanoid (RP1) fingertip-tag calibration and SAEP folding
+  rp1_ft2.py           Fingertip-tag visibility filtering and joint calibration
+  s2r_fold_rp1_v3.py   SAEP projection on the 140-parameter RP1 model
+daily_check/           Daily geometric calibration check, covariance audit, web UI, and deployment scripts
+dr_collect/            Posterior-guided 16-D domain randomization sampler (c2_dr.py)
+assets/                Figures and visual assets
 ```
+
+### Install and configure
+
+The codebase targets Linux with Python 3.10+. Core numerical calibration, uncertainty quantification, and SAEP projection depend on `numpy`, `scipy`, and `opencv-python`. Hardware capture and live daily-check scripts on the Piper controller additionally require `python-can`, `piper_sdk`, and `pyrealsense2`.
+
+```sh
+git clone https://github.com/Roboparty/RoboRAS.git
+cd RoboRAS
+pip install numpy scipy opencv-python
+```
+
+### External data and configuration
+
+Cloning the repository is enough to inspect and import the product-manifold and SAEP core (`rpw1/s2r_fold/manifold_core.py`), planar PnP (`core/pnp_planar.py`), and visibility filter (`core/ftvis.py`). Running dataset-backed calibration, held-out scoring, or live hardware checks requires local calibration exports (and the robot-side `ras` interface where applicable) configured through the environment variables below.
+
+| Environment variable | What to provide |
+| --- | --- |
+| `ROBORAS_DATA_DIR` | Directory containing calibration data (`task.json`, `calibration.json`) loaded by `core/r2s_common.py` (defaults to `./data`) |
+| `ROBORAS_RP1_EXP_DIR` | Directory containing the RP1 experiment module imported by `rp1/rp1_ft2.py` and `rp1/s2r_fold_rp1_v3.py` (defaults to `.`) |
+| `ROBORAS_RP1_OUT_DIR` | Directory containing `s2r_artifact_rp1.npz` for `rp1/s2r_fold_rp1_v3.py` (defaults to `.`) |
+| `PIPER_HOST` | SSH target (e.g., `piper@<ROBOT_IP>`) for launching the remote daily-check UI via `daily_check/piper_check.sh` |
+| `PIPER_CHECK_PORT` | Port used by the daily-check web UI (defaults to `8765`) |
+| `FT_SEED` | Optional integer seed for fingertip-tag benchmark runs in `piper/simbench/` and `rp1/rp1_ft2.py` (defaults to `0`) |
+
+### Usage
+
+Compute two-level Godambe sandwich covariance from a solved calibration archive, verify split-half consistency, and score a fresh daily capture offline:
+
+```sh
+python3 daily_check/calib_cov.py cov --solve <SOLVE_DIR> --out <COV_DIR>
+python3 daily_check/calib_cov.py check --solve <SOLVE_DIR> --out <COV_DIR> --seeds 101 202 303
+python3 daily_check/daily_check.py --solve <SOLVE_DIR> --cov <COV_DIR> --capture <CAPTURE_DIR> --out <OUT_DIR>
+```
+
+Run platform calibration benchmarks and SAEP equivalent projection onto simulator-tunable parameters:
+
+```sh
+# Piper synthetic benchmark (left or right arm)
+python3 piper/simbench/piper_sim_methods.py left ours
+
+# RPW1 213-parameter unified calibration and sandwich covariance
+python3 rpw1/fit_p.py ours_p
+python3 rpw1/cov_rpw.py /tmp/rpw/fit_ours_p.json
+
+# SAEP orthogonal equivalent projection (Piper, RPW1, RP1)
+python3 rpw1/s2r_fold/s2r_fold_piper.py left
+python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
+python3 rp1/s2r_fold_rp1_v3.py
+```
+
+To launch the passive three-camera daily-check web UI on a Piper workstation via SSH port forwarding (read-only on CAN and cameras; sends no motion commands):
+
+```sh
+PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
+```
+
+### Modules and workflows
+
+| Task | Where to start |
+| --- | --- |
+| Unified calibration, sandwich covariance, and planar PnP | [`core/`](core/) (`nh.py`, `s2lib.py`, `pnp_planar.py`, `ftvis.py`) |
+| Product-manifold Lie-group solver and SAEP projection | [`rpw1/s2r_fold/manifold_core.py`](rpw1/s2r_fold/manifold_core.py) and [`rpw1/s2r_fold/`](rpw1/s2r_fold/) |
+| Dual-arm Piper real-robot calibration and synthetic benchmark | [`piper/calib/`](piper/calib/) and [`piper/simbench/`](piper/simbench/) |
+| Wheeled-arm RPW1 213-parameter calibration and estimators | [`rpw1/`](rpw1/) and [`rpw1/estimators_213/`](rpw1/estimators_213/) |
+| Humanoid RP1 fingertip-tag calibration and SAEP folding | [`rp1/`](rp1/) |
+| Posterior-guided domain randomization sampling | [`dr_collect/c2_dr.py`](dr_collect/c2_dr.py) |
+| Daily calibration health check and passive web UI | [`daily_check/`](daily_check/) |
 
 ## License
 
-Copyright (c) 2026 Zengxiang Huang (黄增祥).  
-This repository is released for **non-commercial academic and research use only**. See [`LICENSE`](LICENSE) for details.
+You can use, copy, modify, and distribute RoboRAS code free of charge for non-commercial academic, educational, and research purposes, provided that you retain the copyright and license notices and cite this work in any academic publication or public release. See the [RoboRAS Non-Commercial Research License](LICENSE).
+
+**Commercial use requires prior written permission.** This includes commercial products, commercial services, paid consulting, or proprietary internal deployment by for-profit entities. To request permission, describe your organization and intended use in an email to [wangqiaozhi@roboparty.com](mailto:wangqiaozhi@roboparty.com) or [hayfung@tongji.edu.cn](mailto:hayfung@tongji.edu.cn).
+
+## Citation
+
+If you find this work useful, please cite:
+
+```bibtex
+@article{huang2026roboras,
+  title={RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real},
+  author={Huang, Zengxiang and Wang, Zhexiong and Fang, Zhengyi and Bian, Yuchen and Zhang, Hanbing and Yan, Qimai and Yang, Guangxin and Xu, Shengze and Chen, Jianjie and Luo, Haoyang and Liu, Mingzhe and Zhang, Haifeng and Wang, Qiaozhi},
+  journal={arXiv preprint arXiv:2612.12589},
+  year={2026}
+}
+```
