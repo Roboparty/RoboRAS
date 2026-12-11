@@ -96,6 +96,7 @@ def main():
     before_opts = {}
     after_opts = {}
     intr_dict = {}
+    sensor = None
 
     try:
         profile = pipe.start(cfg)
@@ -163,6 +164,12 @@ def main():
 
         after_opts = read_options(sensor)
     finally:
+        if sensor is not None:
+            try:
+                if sensor.supports(rs.option.enable_auto_white_balance):
+                    sensor.set_option(rs.option.enable_auto_white_balance, 1.0)
+            except Exception:
+                pass
         pipe.stop()
 
     cv2.imwrite(str(out / "head_0.png"), frame_img)

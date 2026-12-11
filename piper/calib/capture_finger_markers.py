@@ -146,7 +146,7 @@ def open_head_camera_freeze_awb(head_serial: str):
         pipe.wait_for_frames(5000)
     intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
     K_live = [[float(intr.fx), 0.0, float(intr.ppx)], [0.0, float(intr.fy), float(intr.ppy)], [0.0, 0.0, 1.0]]
-    return pipe, K_live
+    return pipe, sensor, K_live
 
 
 def grab_best_frame(pipe):
@@ -301,7 +301,7 @@ def main():
         print(f"Connected {side} ({bus}): max|q|={np.max(np.abs(q0)):.4f} rad, gripper_mm={g0:.2f}")
 
     out_dir.mkdir(parents=True)
-    pipe, K_live = open_head_camera_freeze_awb(head_serial)
+    pipe, head_sensor, K_live = open_head_camera_freeze_awb(head_serial)
     records = []
     active_side = None
     try:
@@ -373,6 +373,11 @@ def main():
                 print(f"{side_group} at Home: max|q|={np.max(np.abs(q_home)):.4f} rad")
                 active_side = None
     finally:
+        try:
+            if head_sensor is not None and head_sensor.supports(rs.option.enable_auto_white_balance):
+                head_sensor.set_option(rs.option.enable_auto_white_balance, 1.0)
+        except Exception:
+            pass
         pipe.stop()
         for s in sdks.values():
             s.DisconnectPort()
