@@ -11,7 +11,7 @@ by Zengxiang Huang<sup>&ast;</sup>, Zhexiong Wang<sup>&ast;</sup>, Zhengyi Fang,
 
 ## News
 
-- 🛠️ **December 12, 2026:** Released the complete end-to-end Piper real-to-sim workflow: hardened RealSense D435 `freeze_awb` capture, zero-loss TSP & parallel calibration (`piper/calib/fast_calib/`), joint wrist + fingertip-ArUco calibration (`piper/calib/`), closed-loop Same-Action dynamic & visual verification (`piper/verify/`), and dual-mode (boardless + dual-board) daily checks (`daily_check/finger_check.py`).
+- 🛠️ **December 12, 2026:** Released the complete end-to-end Piper real-to-sim workflow: hardened RealSense D435 `freeze_awb` capture, zero-loss TSP & parallel calibration (`piper/calib/fast_calib/`), joint wrist + fingertip-ArUco calibration (`piper/calib/`), closed-loop Same-Action dynamic verification (`piper/verify/`), and dual-mode (boardless + dual-board) daily checks (`daily_check/finger_check.py`).
 - 📄 **December 8, 2026:** The RoboRAS technical report is now available on [arXiv](https://arxiv.org/abs/2612.12589).
 - 🚀 **December 8, 2026:** We released the [RoboRAS calibration, uncertainty quantification, SAEP folding, and daily-check code](#code).
 
@@ -42,7 +42,7 @@ piper/                 Dual-arm AgileX Piper platform
   calib/               Supervised real-robot capture, dataset prep, joint wrist+fingertip solve, and package export
     fast_calib/        Zero-loss L_inf TSP tour optimizer, decoupled fast capture, and multi-core offline enricher
   simbench/            Synthetic benchmark and fingertip-tag evaluation
-  verify/              Closed-loop Same-Action dynamic rollout verification and synchronized Real-vs-Sim video renderer
+  verify/              Closed-loop Same-Action dynamic rollout verification against calibrated Robot Packages
 rpw1/                  Wheeled-arm (RPW1 / Luna) 213-parameter unified calibration
   model_p.py           213-parameter kinematic, camera, and board model
   fit_p.py             Weighted MAP fitting and held-out evaluation
@@ -145,7 +145,7 @@ PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
 | Product-manifold Lie-group solver and SAEP projection | [`rpw1/s2r_fold/manifold_core.py`](rpw1/s2r_fold/manifold_core.py) and [`rpw1/s2r_fold/`](rpw1/s2r_fold/) |
 | Dual-arm Piper real-robot calibration, fast TSP/capture, and package export | [`piper/calib/`](piper/calib/) and [`piper/calib/fast_calib/`](piper/calib/fast_calib/) |
 | Dual-arm Piper synthetic benchmark | [`piper/simbench/`](piper/simbench/) |
-| Closed-loop Same-Action real-to-sim dynamic & visual verification | [`piper/verify/`](piper/verify/) |
+| Closed-loop Same-Action real-to-sim dynamic verification | [`piper/verify/`](piper/verify/) |
 | Wheeled-arm RPW1 213-parameter calibration and estimators | [`rpw1/`](rpw1/) and [`rpw1/estimators_213/`](rpw1/estimators_213/) |
 | Humanoid RP1 fingertip-tag calibration and SAEP folding | [`rp1/`](rp1/) |
 | Posterior-guided domain randomization sampling | [`dr_collect/c2_dr.py`](dr_collect/c2_dr.py) |

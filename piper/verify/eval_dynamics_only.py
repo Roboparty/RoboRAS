@@ -270,7 +270,7 @@ def main():
             ),
         )
 
-    # Save 200Hz simulated trajectories & metrics for Isaac Sim rendering
+    # Save 200Hz simulated trajectories & metrics
     out_dir = args.out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / 'same_action_metrics.json').write_text(json.dumps(metrics, indent=2))
