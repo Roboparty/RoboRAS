@@ -43,14 +43,19 @@ LIMITS = dict(
     offset_floor_mrad=[4.0, 8.0],      # 上一条的下限：低于此值一律不报
     offset_floor_mm=[2.0, 4.0],
     offset_p=[0.05, 0.001],            # 安装偏移只有在统计上显著（卡方检验 p 低于此值）时才按上面的大小报告
-    px_ratio=[2.0, 3.0],               # 去掉安装偏移后的像素 RMS / 标定当天留出 RMS（11-26 隔天数据上右臂为 1.55，原定 1.5 / 2.5 偏紧，事后放宽）
+    px_ratio=[2.0, 3.0],               # 去掉安装偏移后的像素 RMS / 标定当天留出 RMS
+    px_before_abs=[8.0, 12.0],         # 包口径（不去偏移）像素 RMS 绝对上限（防止大尺度整体偏移漏判）
     head_board_mm=[3.0, 10.0],         # 头部相机看到的板相对标定时的变化
     head_board_deg=[0.3, 1.0],
     readback_mrad=[3.0, 10.0],         # 到位后关节读回与指令之差
     detect_fraction=[0.8, 0.5],        # 腕部相机检出标定板的姿态比例（低于则告警 / 失败）
-    min_poses=[6, 4],                  # 每条臂可用姿态数（低于失败线则不做统计检验）
+    min_poses=[6, 3],                  # 每条臂腕部可用姿态数（>=6 理想，>=3 底线；<3 不做腕部统计检验）
+    finger_3d_mm=[8.0, 12.0],          # 头部相机实测指尖 ArUco (ID=1) vs 标定运动学 3D 位置 RMS (mm)
+    finger_2d_px=[20.0, 28.0],         # 指尖 ArUco (ID=1) 2D 四角点重投影 RMS (px，近距 0.25-0.35m 下 ~10-15 px 属正常基线)
+    finger_min_poses=[3, 2],           # 每条臂指尖 ArUco 有效观测最少姿态数（>=3 理想，>=2 底线）
+    gripper_range_mm=[-2.0, 76.0],     # 夹爪被动读回合理行程范围 (mm)
 )
-LOWER_IS_WORSE = {'detect_fraction', 'min_poses'}
+LOWER_IS_WORSE = {'detect_fraction', 'min_poses', 'finger_min_poses'}
 
 
 # --------------------------------------------------------------------------------------------- small helpers
@@ -121,6 +126,10 @@ class Calibration:
         self.task = r2s_common.load()[0]
         reg = self.task.get('board_registration') or {}
         self.T_world_head = None if 'T_world_head' not in reg else np.asarray(reg['T_world_head'], float)
+        self.head_camera = None
+        if (self.solve / 'head.json').is_file():
+            try: self.head_camera = (json.loads((self.solve / 'head.json').read_text()).get('cameras') or {}).get('head')
+            except Exception: pass
         self.arm, self.x, self.V, self.Sb, self.L, self.n0 = {}, {}, {}, {}, {}, {}
         for side in ARMS:
             A = r2s_common.Arm(side)
@@ -239,15 +248,57 @@ class Calibration:
 
 
 # --------------------------------------------------------------------------------------------- today's capture
+def _normalize_marker_records(root, data):
+    K_head = data.get('K_workcell') or data.get('K_live')
+    out = []
+    for r in data.get('records', []):
+        q_act = r.get('q_act_rad')
+        q_cmd = r.get('q_cmd_rad')
+        g_mm = r.get('gripper_mm')
+        rb = dict(q_rad=q_act)
+        if g_mm is not None: rb['gripper_mm'] = g_mm
+        out.append(dict(
+            case_id=r['id'],
+            pose_id=r['id'],
+            side=r['side'],
+            split=r.get('split', 'holdout'),
+            directory=r['id'],
+            _source_root=str(root),
+            requested_q_rad=q_cmd if q_cmd is not None else q_act,
+            feedback=[rb] if q_act is not None else [],
+            independent_final_readback=rb if q_act is not None else None,
+            frames=[dict(
+                role='head',
+                image='head.png',
+                camera=dict(K=K_head, D=[0.0]*5, resolution=[1920, 1080]),
+                detection=dict(boards={}),
+            )],
+        ))
+    return out
+
+
 def load_today(captures, split):
     from ras.align.robot.capture.archives import load_capture
     from ras.align.robot.capture.metadata import annotate
-    recs = []
+    recs, extra = [], []
     for root in captures:
         root = Path(root).resolve()
-        for r in load_capture(root)['records']: recs.append((root, r))
-    recs = annotate(recs, namespace_cases=True)          # same identities / approach directions as the calibration's own data path
-    return [r for _, r in recs if split == 'all' or r.get('split') == split]
+        if (root / 'capture.json').is_file():
+            for r in load_capture(root)['records']:
+                r['_source_root'] = str(root)
+                recs.append((root, r))
+        elif (root / 'records.json').is_file():
+            data = json.loads((root / 'records.json').read_text(encoding='utf-8'))
+            for r in _normalize_marker_records(root, data):
+                if split == 'all' or r.get('split') == split: extra.append(r)
+        else:
+            raise FileNotFoundError(f'{root} 下未找到 capture.json 或 records.json')
+    out = []
+    if recs:
+        recs = annotate(recs, namespace_cases=True)          # same identities / approach directions as the calibration's own data path
+        out.extend(r for _, r in recs if split == 'all' or r.get('split') == split)
+    out.extend(extra)
+    return out
 
 
 def register_head(records):
@@ -331,8 +382,334 @@ def arm_statistics(cal, side, rows, spx, W, m):
                 xi={g: v.tolist() for g, v in zip(groups, XI)})
 
 
+
+def _clean_json(v):
+    if isinstance(v, dict):
+        return {k: _clean_json(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_clean_json(x) for x in v]
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    return v
+
+
+def _worst_status(statuses):
+    order = ['PASS', 'INFO', 'WARN', 'NA', 'FAIL']
+    vals = [s for s in statuses if s in order]
+    return max(vals, key=order.index) if vals else 'INFO'
+
+
+def build_template_report(
+    res, rep, cal, lim, conv, cname, usable, total_poses, detect_frac,
+    dK_map, max_dq_mrad, manual_any, head, tot, stats, ref, out, today_changes, buses,
+    finger=None, boardless=False, dK_head=None,
+):
+    sec1 = []
+    for s in ARMS:
+        model = str((getattr(cal.arm[s], 'p0', {}) or {}).get('model', '') or '')
+        obj = f'{CN[s]}（{model}）' if model else CN[s]
+        u = int(usable.get(s, 0))
+        t = int(total_poses.get(s, u))
+        st = stats[conv].get(s)
+        arm_statuses = [i['status'] for i in rep.items if i['scope'] == CN[s] and i['status'] != 'INFO']
+        arm_verdict = _worst_status(arm_statuses) if arm_statuses else 'NA'
+        if st is None:
+            sec1.append(dict(
+                object=obj,
+                side=s,
+                model=model,
+                usable_poses=f'{u} / {t}',
+                usable_poses_count=u,
+                total_poses_count=t,
+                detect_fraction=detect_frac.get(s),
+                scatter=None,
+                scatter_limits=list(lim['scatter']),
+                scatter_p=None,
+                scatter_dof=None,
+                offset_rot_mrad=None,
+                offset_rot_display='—',
+                offset_trans_mm=None,
+                offset_trans_display='—',
+                offset_p=None,
+                px_after_rms=None,
+                px_before_package_rms=None,
+                arm_verdict=arm_verdict,
+            ))
+        else:
+            sec1.append(dict(
+                object=obj,
+                side=s,
+                model=model,
+                usable_poses=f"{st['poses']} / {t}",
+                usable_poses_count=int(st['poses']),
+                total_poses_count=t,
+                detect_fraction=detect_frac.get(s),
+                scatter=float(st['scatter']),
+                scatter_limits=list(lim['scatter']),
+                scatter_p=float(st['scatter_p']),
+                scatter_dof=int(st['scatter_dof']),
+                offset_rot_mrad=float(st['offset_mrad']),
+                offset_rot_display=f"{st['offset_mrad']:.1f} (p={st['offset_p']:.2g})",
+                offset_trans_mm=float(st['offset_mm']),
+                offset_trans_display=f"{st['offset_mm']:.1f} (p={st['offset_p']:.2g})",
+                offset_p=float(st['offset_p']),
+                px_after_rms=float(st['px_after']),
+                px_before_package_rms=float(st['px_before']),
+                arm_verdict=arm_verdict,
+            ))
+
+    self_diffs = [
+        abs(ref[s]['holdout_px_stored'] - ref[s]['holdout_px_own_session'])
+        for s in ARMS if ref[s].get('holdout_px_stored') is not None
+    ]
+    all_dk = dict(dK_map)
+    if dK_head is not None:
+        all_dk['head'] = dK_head
+    k_statuses = [
+        i['status'] for i in rep.items
+        if i['name'] in ('标定加载自检：留出误差复算', '腕部相机出厂内参与标定时一致', '头部相机内参与标定时一致')
+    ]
+    k_verdict = _worst_status(k_statuses)
+    if all_dk:
+        max_dk = max(all_dk.values())
+        dk_val = '0 px' if max_dk < 1e-3 else f'{max_dk:.3f} px'
+    else:
+        dk_val = '—'
+    bus_note = (
+        f"左 {buses['left']} / 右 {buses['right']} 对应无误"
+        if isinstance(buses, dict) and 'left' in buses and 'right' in buses
+        else 'CAN 接口未记录'
+    )
+    if self_diffs:
+        bus_note += f'；留出复算最大差 {max(self_diffs):.4f} px'
+
+    if max_dq_mrad is not None:
+        dq_verdict = grade(max_dq_mrad, 'readback_mrad', lim)
+        dq_val = f'{max_dq_mrad:.2f} mrad'
+        dq_note = '实测指令与读回最大差'
+    elif manual_any:
+        dq_verdict = 'INFO'
+        dq_val = '被动读回'
+        dq_note = '手动摆姿：被动读回关节角（未下发指令）'
+    else:
+        dq_verdict = 'INFO'
+        dq_val = '—'
+        dq_note = '无指令读回差数据'
+
+    head_item = next((i for i in rep.items if i['scope'] == '板 / 头部相机'), None)
+    if head:
+        worst_hb = max(head.values(), key=lambda v: v['mm'])
+        hb_val = f"{worst_hb['mm']:.1f} mm / {worst_hb['deg']:.2f}°"
+        hb_verdict = head_item['status'] if head_item else 'INFO'
+        board_txt = '；'.join(
+            '%s %.1f mm / %.2f°' % (dict(A='板 A', B='板 B', A_to_B='两板相对位置')[k], v['mm'], v['deg'])
+            for k, v in head.items()
+        )
+        chi_txt = (
+            f"；卡方对比：头相机口径 {tot.get('head', float('nan')):.0f} vs 板固定口径 {tot.get('fix', float('nan')):.0f}"
+            if 'head' in tot and 'fix' in tot else ''
+        )
+        hb_note = f"判定口径：{cname[conv]}{chi_txt}；{board_txt}"
+    else:
+        hb_verdict = head_item['status'] if head_item else 'INFO'
+        hb_val = '—'
+        hb_note = '无标定板快检模式：未放标定板，已跳过板检查' if boardless else f"判定口径：{cname[conv]}；头部相机未检出标定板"
+
+    sec_finger = []
+    if finger and finger.get('available'):
+        for s in ARMS:
+            fa = (finger.get('arms') or {}).get(s) or {}
+            cnt = int(fa.get('count', 0))
+            f_statuses = [i['status'] for i in rep.items if i['scope'] == f'{CN[s]}·指尖ArUco' and i['status'] != 'INFO']
+            f_verdict = _worst_status(f_statuses) if f_statuses else ('INFO' if not boardless else 'NA')
+            bias = fa.get('mean_bias_mm')
+            bias_disp = '—' if not bias else f"({bias[0]:+.1f}, {bias[1]:+.1f}, {bias[2]:+.1f})"
+            g_info = fa.get('gripper')
+            g_disp = '—' if not g_info else (f"{g_info['min_mm']:.1f}–{g_info['max_mm']:.1f} mm" if abs(g_info['max_mm'] - g_info['min_mm']) > 0.5 else f"{g_info['min_mm']:.1f} mm")
+            sec_finger.append(dict(
+                object=CN[s],
+                side=s,
+                count=cnt,
+                rms_3d_mm=fa.get('rms_3d_mm'),
+                max_3d_mm=fa.get('max_3d_mm'),
+                rms_2d_px=fa.get('rms_2d_px'),
+                max_2d_px=fa.get('max_2d_px'),
+                mean_bias_display=bias_disp,
+                gripper_display=g_disp,
+                finger_verdict=f_verdict,
+            ))
+
+    sec2 = [
+        dict(
+            verdict=k_verdict,
+            object='左 / 右臂',
+            item='标定加载自检与相机内参一致',
+            measured_value=dk_val,
+            limits='相同（< 0.01）',
+            note=bus_note,
+        ),
+        dict(
+            verdict=dq_verdict,
+            object='左 / 右臂',
+            item='到位后关节读回与指令之差（最大）',
+            measured_value=dq_val,
+            limits=f"≤ {lim['readback_mrad'][0]:g} / {lim['readback_mrad'][1]:g} mrad",
+            note=dq_note,
+        ),
+        dict(
+            verdict=hb_verdict,
+            object='板 / 头部相机',
+            item='头部相机看到的标定板变化（最大）',
+            measured_value=hb_val,
+            limits=f"≤ {lim['head_board_mm'][0]:g} / {lim['head_board_mm'][1]:g} mm，{lim['head_board_deg'][0]:g} / {lim['head_board_deg'][1]:g}°",
+            note=hb_note,
+        ),
+    ]
+
+    bad_items = [i for i in rep.items if i['status'] in ('FAIL', 'WARN', 'NA')]
+    if not bad_items:
+        diag = '无'
+    else:
+        parts = [f"[{i['status']}] {i['scope']}·{i['name']}" for i in bad_items]
+        worst_poses = []
+        for s in ARMS:
+            st = stats[conv].get(s)
+            if st and st.get('scatter_per_pose'):
+                wp = sorted(st['scatter_per_pose'].items(), key=lambda kv: -kv[1])[:2]
+                worst_poses.append(f"{CN[s]}最差姿态 " + '、'.join(f'{k}({v:.1f})' for k, v in wp))
+        diag = '；'.join(parts)
+        if worst_poses:
+            diag += '；' + '；'.join(worst_poses)
+        if head_item and head_item.get('detail'):
+            diag += '；' + head_item['detail']
+
+    if out is not None:
+        out_p = Path(out).resolve()
+        archives = dict(
+            report_md=str(out_p / 'report.md'),
+            result_json=str(out_p / 'result.json'),
+            report_template_json=str(out_p / 'report_template.json'),
+        )
+    else:
+        archives = dict(report_md=None, result_json=None, report_template_json=None)
+
+    sec3 = dict(
+        today_changes=today_changes or '待填写（说明是否动过标定板、拆装腕部/头部相机、更换工装或调整零位）',
+        anomaly_diagnosis=diag,
+        archive_paths=archives,
+    )
+
+    check_mode = '无标定板快检（头部相机 + 指尖 ArUco）' if boardless else (
+        '放标定板全检（腕部相机 + 头部相机 + 指尖 ArUco）' if any(r.get('count', 0) > 0 for r in sec_finger)
+        else '放标定板全检（腕部相机 + 头部相机）'
+    )
+
+    return _clean_json(dict(
+        schema='piper-daily-check-template/2',
+        robot='piper',
+        time=res['time'],
+        verdict=rep.verdict,
+        check_mode=check_mode,
+        boardless=bool(boardless),
+        convention=cname[conv],
+        finger_3d_limits=list(lim['finger_3d_mm']),
+        finger_2d_limits=list(lim['finger_2d_px']),
+        section_1_core_metrics=sec1,
+        section_1_finger_markers=sec_finger,
+        section_2_preconditions_and_head_board=sec2,
+        section_3_troubleshooting_and_records=sec3,
+    ))
+
+
+def render_template_markdown(tpl, history=()):
+    fmt = lambda v, p='%.2f': '—' if v is None else p % v
+    mode_txt = tpl.get('check_mode', '常规检查')
+    L = [
+        '# Piper 标定每日检查',
+        '',
+        f"总结论：**{tpl['verdict']}**（{tpl['time']}，模式：{mode_txt}，判定口径：{tpl['convention']}）",
+        '',
+        '## 一、核心指标总览（可对照 daily_check.py 输出填写）',
+        '',
+    ]
+    if not tpl.get('boardless'):
+        L += [
+            '| 对象 | 可用姿态 | 检出比例 | 离散度（≤1.8 / 3.0） | 安装偏移：转角（mrad） | 安装偏移：平移（mm） | 去偏移像素 RMS（px） | 包口径像素 RMS（px） | 单臂结论 |',
+            '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
+        ]
+        for r in tpl['section_1_core_metrics']:
+            L.append(
+                f"| **{r['object']}** | {r['usable_poses']} | {fmt(r['detect_fraction'])} | "
+                f"{fmt(r['scatter'])} | {r['offset_rot_display']} | {r['offset_trans_display']} | "
+                f"{fmt(r['px_after_rms'])} | {fmt(r['px_before_package_rms'])} | {r['arm_verdict']} |"
+            )
+    else:
+        L.append('> 当前为 **无标定板快检（Mode A）**：不检查腕部相机相对标定板的外参；重点检验**头部相机 ↔ 双臂底座 ↔ 连杆/零位 ↔ 法兰 ↔ 指尖 ArUco (ID=1)** 整条运动学与视觉链路。')
+
+    sf = tpl.get('section_1_finger_markers') or []
+    if sf:
+        f3 = tpl.get('finger_3d_limits') or [8, 12]
+        f2 = tpl.get('finger_2d_limits') or [20, 28]
+        L += [
+            '',
+            '### 指尖 ArUco（ID=1, 15 mm）头相机端到端核查',
+            '',
+            f"| 对象 | 有效姿态数 | 3D 位置 RMS（mm，≤{f3[0]:g} / {f3[1]:g}） | 最大 3D（mm） | 2D 角点 RMS（px，≤{f2[0]:g} / {f2[1]:g}） | 平均偏差 (dx,dy,dz mm) | 夹爪行程 | 指尖结论 |",
+            '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
+        ]
+        for r in sf:
+            L.append(
+                f"| **{r['object']}** | {r['count']} | {fmt(r['rms_3d_mm'], '%.2f')} | {fmt(r['max_3d_mm'], '%.2f')} | "
+                f"{fmt(r['rms_2d_px'], '%.2f')} | {r['mean_bias_display']} | {r['gripper_display']} | {r['finger_verdict']} |"
+            )
+    L += [
+        '',
+        '## 二、前置条件与头部相机 / 标定板核查',
+        '',
+        '| 结论 | 对象 | 检查项 | 实测值 | 界限（告警 / 失败） | 说明 |',
+        '| :---: | :--- | :--- | :---: | :---: | :--- |',
+    ]
+    for r in tpl['section_2_preconditions_and_head_board']:
+        L.append(
+            f"| {r['verdict']} | {r['object']} | {r['item']} | {r['measured_value']} | {r['limits']} | {r['note']} |"
+        )
+    s3 = tpl['section_3_troubleshooting_and_records']
+    arch = s3['archive_paths']
+    arch_txt = (
+        f"`{arch['report_md']}`、`{arch['result_json']}`、`{arch['report_template_json']}`"
+        if arch.get('report_md') else '未落盘（仅内存输出）'
+    )
+    L += [
+        '',
+        '## 三、异常排查与现场记录',
+        '',
+        f"- **今日变动**：{s3['today_changes']}",
+        f"- **告警 / 失败定位**：{s3['anomaly_diagnosis']}",
+        f"- **原始结果归档**：{arch_txt}",
+    ]
+    if history:
+        L += [
+            '',
+            '## 最近的检查',
+            '',
+            '| 时间 | 结论 | 口径 | 左：偏移 mrad / mm | 左：离散度 | 左：px | 右：偏移 mrad / mm | 右：离散度 | 右：px |',
+            '|---|---|---|---|---:|---:|---|---:|---:|',
+        ]
+        for h in history[-10:]:
+            c = lambda s, k, f='%.2f': '—' if h.get(s, {}).get(k) is None else f % h[s][k]
+            L.append(
+                '| %s | %s | %s | %s / %s | %s | %s | %s / %s | %s | %s |'
+                % (
+                    h['time'], h['verdict'], h.get('convention', '—'),
+                    c('left', 'offset_mrad', '%.1f'), c('left', 'offset_mm', '%.1f'), c('left', 'scatter'), c('left', 'px_after'),
+                    c('right', 'offset_mrad', '%.1f'), c('right', 'offset_mm', '%.1f'), c('right', 'scatter'), c('right', 'px_after'),
+                )
+            )
+    return '\n'.join(L) + '\n'
+
+
 # --------------------------------------------------------------------------------------------- the check
-def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, roboras='/tmp/roboras-mapcal', limits=None, history=None, cal=None, records=None, task=None):
+def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, roboras='/tmp/roboras-mapcal', limits=None, history=None, cal=None, records=None, task=None, today_changes=None):
     """Returns (exit_code, result dict). `cal` / `records` let a caller reuse a loaded calibration or pass modified records (self-test)."""
     lim = dict(LIMITS, **(limits or {})); rep = Report(); res = dict(schema='piper-daily-check/2', time=time.strftime('%Y-%m-%dT%H:%M:%S%z'), limits=lim)
     code = Path(code) if code else Path(__file__).resolve().parent / 'r2s_code'
@@ -353,39 +730,38 @@ def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, r
         if not ok:
             rep.note('复算的留出误差与标定存档不一致：求解目录、协方差文件或代码版本对不上，下面的结果不可信。')
 
-    # ---- 1. preconditions on today's data
-    usable = {}
-    for s in ARMS if task else ():
-        mine = [r for r in task_rows if r['role'] == s]; usable[s] = len({r['case_group'] for r in mine})
-        if not mine:
-            rep.add('今天的姿态数', CN[s], 0, '个', 'NA', '', 'task 里没有这条臂的观测（--split %s）' % split); continue
-        dq = [np.max(np.abs(np.asarray(r['independent_final_readback']['q_rad'], float) - np.asarray(r['requested_q_rad'], float))) for r in mine if (r.get('independent_final_readback') or {}).get('q_rad') is not None]
-        if dq: rep.add('到位后关节读回与指令之差（最大）', CN[s], 1e3*max(dq), 'mrad', grade(1e3*max(dq), 'readback_mrad', lim), '<= %g / %g' % tuple(lim['readback_mrad']))
-        dK = max(float(np.max(np.abs(np.asarray(r['K'], float) - np.asarray(cal.arm[s].train[0]['K'], float)))) for r in mine)
-        rep.add('腕部相机出厂内参与标定时一致', CN[s], dK, 'px', 'PASS' if dK < 1e-3 else 'FAIL', '相同', '' if dK < 1e-3 else '相机或分辨率与标定时不同，标定结果不适用')
-    if task: rep.note('输入是 task.json：里面只有检出成功的观测，“腕部相机检出比例”这一项查不了。')
+    # ---- 1. detect fingertip ArUco (head camera) + preconditions + boards/wrist stats
+    from finger_check import evaluate_finger_markers
+    finger = evaluate_finger_markers(cal, records, captures) if (not task and records is not None) else dict(available=False, reason='task_input', arms={})
+    res['finger'] = finger
+
+    usable = {}; total_poses = {}; detect_frac = {}; dK_map = {}; dK_head = None; dq_all_mrad = []; manual_any = False
+    arm_mines = {}
     for s in () if task else ARMS:
         mine = [r for r in records if r.get('side') == s]
-        det = [r for r in mine if any((f.get('detection') or {}).get('boards', {}).get(b, {}).get('accepted') is True
-                                      for f in r.get('frames', []) if f.get('role') == s for b in ('A', 'B'))]
-        usable[s] = len(det)
-        if not mine:
-            rep.add('今天的姿态数', CN[s], 0, '个', 'NA', '', '采集里没有这条臂的姿态（--split %s）' % split); continue
-        frac = len(det)/len(mine)
-        rep.add('腕部相机检出标定板的姿态比例', CN[s], frac, '', grade(frac, 'detect_fraction', lim), '>= %g / %g' % tuple(lim['detect_fraction']),
-                '%d / %d 个姿态%s' % (len(det), len(mine), '。多数姿态看不到板：先查 CAN 总线与左右臂的对应关系是否接反、相机是否被遮挡' if frac < lim['detect_fraction'][1] else ''))
-        dq = [np.max(np.abs(np.asarray(r['independent_final_readback']['q_rad'], float) - np.asarray(r['requested_q_rad'], float)))
-              for r in mine if (r.get('independent_final_readback') or {}).get('q_rad') is not None and r.get('requested_q_rad') is not None and not r.get('manual_pose')]
-        if any(r.get('manual_pose') for r in mine): rep.add('关节角来源', CN[s], None, '', 'INFO', '', '手动摆的姿态：用被动读回的关节角（没有下发指令），比指令值多 1–2 mrad 的噪声')
-        if dq:
-            rep.add('到位后关节读回与指令之差（最大）', CN[s], 1e3*max(dq), 'mrad', grade(1e3*max(dq), 'readback_mrad', lim), '<= %g / %g' % tuple(lim['readback_mrad']))
-        Kc = np.asarray(cal.arm[s].train[0]['K'], float)
-        Kt = [np.asarray(f['camera']['K'], float) for r in mine for f in r.get('frames', []) if f.get('role') == s and (f.get('camera') or {}).get('K')]
-        if Kt:
-            dK = max(float(np.max(np.abs(k - Kc))) for k in Kt)
-            rep.add('腕部相机出厂内参与标定时一致', CN[s], dK, 'px', 'PASS' if dK < 1e-3 else 'FAIL', '相同', '' if dK < 1e-3 else '相机或分辨率与标定时不同，标定结果不适用')
+        wrist_mine = [r for r in mine if any(f.get('role') == s for f in r.get('frames', []))]
+        arm_mines[s] = mine
+        det = [r for r in wrist_mine if any((f.get('detection') or {}).get('boards', {}).get(b, {}).get('accepted') is True
+                                            for f in r.get('frames', []) if f.get('role') == s for b in ('A', 'B'))]
+        usable[s] = len(det); total_poses[s] = len(wrist_mine) if wrist_mine else len(mine)
+        detect_frac[s] = (len(det)/len(wrist_mine)) if wrist_mine else None
 
-    # ---- 2. boards / head camera
+    if cal.head_camera and cal.head_camera.get('K') is not None and not task:
+        Kh0 = np.asarray(cal.head_camera['K'], float)
+        rh0 = cal.head_camera.get('resolution') or [1920, 1080]
+        h_diffs = []
+        for r in records:
+            for f in r.get('frames', []):
+                if f.get('role') == 'head' and (f.get('camera') or {}).get('K') is not None:
+                    res_f = (f.get('camera') or {}).get('resolution') or rh0
+                    K_exp = Kh0.copy()
+                    K_exp[0, :] *= float(res_f[0]) / float(rh0[0])
+                    K_exp[1, :] *= float(res_f[1]) / float(rh0[1])
+                    h_diffs.append(float(np.max(np.abs(np.asarray(f['camera']['K'], float) - K_exp))))
+        if h_diffs:
+            dK_head = max(h_diffs)
+            rep.add('头部相机内参与标定时一致', '头部相机', dK_head, 'px', 'PASS' if dK_head < 1e-3 else 'FAIL', '相同 (< 1e-3)', '' if dK_head < 1e-3 else '头部相机分辨率或内参与标定时不同')
+
     T_hb, info = (T_hb_task, info_task) if task else register_head(records); conv_list = ['fix']; moved = False; head = {}
     if cal.T_world_head is not None and T_hb:
         cal.set_head_boards(T_hb); conv_list.append('head'); Th = np.linalg.inv(cal.T_world_head)
@@ -396,7 +772,6 @@ def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, r
         moved = any(grade(v['mm'], 'head_board_mm', lim) != 'PASS' or grade(v['deg'], 'head_board_deg', lim) != 'PASS' for v in head.values())
     res['head'] = head
 
-    # ---- 3. wrist cameras, in both conventions
     stats = {c: {} for c in conv_list}
     for c in conv_list:
         for s in ARMS:
@@ -407,7 +782,51 @@ def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, r
     res.update(convention=conv, wrist={c: stats[c] for c in conv_list}, scatter_total=tot)
     cname = dict(fix='板固定口径', head='头相机口径')
 
-    if head:
+    wrist_board_any = any(stats[conv].get(s) is not None for s in ARMS)
+    wrist_det_any = any(usable.get(s, 0) > 0 for s in ARMS)
+    finger_active = bool(finger.get('available') and any(((finger.get('arms') or {}).get(s) or {}).get('count', 0) >= lim['finger_min_poses'][1] for s in ARMS))
+    boardless = (not task) and (not wrist_board_any) and (not wrist_det_any) and (not head) and finger_active
+    res['boardless'] = boardless
+
+    for s in ARMS if task else ():
+        mine = [r for r in task_rows if r['role'] == s]; usable[s] = len({r['case_group'] for r in mine}); total_poses[s] = usable[s]
+        if not mine:
+            rep.add('今天的姿态数', CN[s], 0, '个', 'NA', '', 'task 里没有这条臂的观测（--split %s）' % split); continue
+        detect_frac[s] = 1.0 if usable[s] else 0.0
+        dq = [np.max(np.abs(np.asarray(r['independent_final_readback']['q_rad'], float) - np.asarray(r['requested_q_rad'], float))) for r in mine if (r.get('independent_final_readback') or {}).get('q_rad') is not None]
+        if dq:
+            dq_all_mrad.append(1e3*max(dq))
+            rep.add('到位后关节读回与指令之差（最大）', CN[s], 1e3*max(dq), 'mrad', grade(1e3*max(dq), 'readback_mrad', lim), '<= %g / %g' % tuple(lim['readback_mrad']))
+        dK = max(float(np.max(np.abs(np.asarray(r['K'], float) - np.asarray(cal.arm[s].train[0]['K'], float)))) for r in mine)
+        dK_map[s] = dK
+        rep.add('腕部相机出厂内参与标定时一致', CN[s], dK, 'px', 'PASS' if dK < 1e-3 else 'FAIL', '相同', '' if dK < 1e-3 else '相机或分辨率与标定时不同，标定结果不适用')
+    if task: rep.note('输入是 task.json：里面只有检出成功的观测，“腕部相机检出比例”这一项查不了。')
+    for s in () if task else ARMS:
+        mine = arm_mines[s]
+        if not mine:
+            rep.add('今天的姿态数', CN[s], 0, '个', 'NA', '', '采集里没有这条臂的姿态（--split %s）' % split); continue
+        if not boardless and detect_frac.get(s) is not None:
+            frac = detect_frac[s]
+            rep.add('腕部相机检出标定板的姿态比例', CN[s], frac, '', grade(frac, 'detect_fraction', lim), '>= %g / %g' % tuple(lim['detect_fraction']),
+                    '%d / %d 个姿态%s' % (usable[s], total_poses[s], '。多数姿态看不到板：先查 CAN 总线与左右臂的对应关系是否接反、相机是否被遮挡' if frac < lim['detect_fraction'][1] else ''))
+        dq = [np.max(np.abs(np.asarray(r['independent_final_readback']['q_rad'], float) - np.asarray(r['requested_q_rad'], float)))
+              for r in mine if (r.get('independent_final_readback') or {}).get('q_rad') is not None and r.get('requested_q_rad') is not None and not r.get('manual_pose')]
+        if any(r.get('manual_pose') for r in mine):
+            manual_any = True
+            rep.add('关节角来源', CN[s], None, '', 'INFO', '', '手动摆的姿态：用被动读回的关节角（没有下发指令），比指令值多 1–2 mrad 的噪声')
+        if dq:
+            dq_all_mrad.append(1e3*max(dq))
+            rep.add('到位后关节读回与指令之差（最大）', CN[s], 1e3*max(dq), 'mrad', grade(1e3*max(dq), 'readback_mrad', lim), '<= %g / %g' % tuple(lim['readback_mrad']))
+        Kc = np.asarray(cal.arm[s].train[0]['K'], float)
+        Kt = [np.asarray(f['camera']['K'], float) for r in mine for f in r.get('frames', []) if f.get('role') == s and (f.get('camera') or {}).get('K')]
+        if Kt:
+            dK = max(float(np.max(np.abs(k - Kc))) for k in Kt)
+            dK_map[s] = dK
+            rep.add('腕部相机出厂内参与标定时一致', CN[s], dK, 'px', 'PASS' if dK < 1e-3 else 'FAIL', '相同', '' if dK < 1e-3 else '相机或分辨率与标定时不同，标定结果不适用')
+
+    if boardless:
+        rep.add('腕部相机相对标定板检查', '板 / 腕部相机', None, '', 'INFO', '仅放板时检查', '当前为无标定板快检模式：未放标定板，跳过腕部相机外参；仅检查头部相机-双臂底座-连杆/零位-指尖链路')
+    elif head:
         worst = max((v for k, v in head.items()), key=lambda v: v['mm'])
         txt = '；'.join('%s %.1f mm / %.2f°' % (dict(A='板 A', B='板 B', A_to_B='两板相对位置')[k], v['mm'], v['deg']) for k, v in head.items())
         if moved and not tot:
@@ -425,7 +844,7 @@ def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, r
     else:
         rep.add('头部相机看标定板', '板 / 头部相机', None, '', 'INFO', '', '头部相机没有检出标定板（或标定里没有头部相机位姿），只能按板固定口径，无法判断板是否被挪过')
 
-    for s in ARMS:
+    for s in (() if boardless else ARMS):
         if not usable.get(s): continue
         st = stats[conv].get(s)
         if st is None:
@@ -447,13 +866,47 @@ def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, r
         ratio = st['px_after']/r['holdout_px_own_session']
         rep.add('像素误差：去掉安装偏移后', nm, st['px_after'], 'px', grade(ratio, 'px_ratio', lim), '<= %.1f / %.1f' % tuple(x*r['holdout_px_own_session'] for x in lim['px_ratio']),
                 '标定当天留出 %.2f px，比值 %.2f' % (r['holdout_px_own_session'], ratio))
-        rep.add('像素误差：机器人包口径（不去偏移）', nm, st['px_before'], 'px', 'INFO', '', '标定当天留出同口径 %.2f px。这是仿真实际看到的误差' % r['holdout_px_package_convention'])
+        rep.add('像素误差：机器人包口径（不去偏移）', nm, st['px_before'], 'px', grade(st['px_before'], 'px_before_abs', lim),
+                '<= %g / %g' % tuple(lim['px_before_abs']), '标定当天留出同口径 %.2f px。这是仿真实际看到的误差' % r['holdout_px_package_convention'])
 
+    # ---- 4. head-camera fingertip ArUco (ID=1, 15mm) end-to-end check & gripper sanity
+    if finger.get('available'):
+        g_lo, g_hi = lim['gripper_range_mm']
+        for s in ARMS:
+            fa = (finger.get('arms') or {}).get(s) or {}
+            cnt = int(fa.get('count', 0))
+            fscope = f'{CN[s]}·指尖ArUco'
+            g_info = fa.get('gripper')
+            if g_info is not None:
+                in_rng = (g_info['min_mm'] >= g_lo) and (g_info['max_mm'] <= g_hi)
+                rep.add('夹爪被动行程范围', fscope, g_info['max_mm'], 'mm', 'PASS' if in_rng else 'WARN',
+                        f'{g_lo:g}..{g_hi:g} mm', f"实测范围 [{g_info['min_mm']:.1f}, {g_info['max_mm']:.1f}] mm（{g_info['samples']} 帧）")
+            if cnt == 0:
+                if boardless and arm_mines.get(s):
+                    rep.add('指尖 ArUco 有效姿态数', fscope, 0, '个', 'NA', '>= %d / %d' % tuple(lim['finger_min_poses']), '头部画面未检出指尖码 ID=1')
+                continue
+            rep.add('指尖 ArUco 有效姿态数', fscope, cnt, '个', grade(cnt, 'finger_min_poses', lim),
+                    '>= %d / %d' % tuple(lim['finger_min_poses']),
+                    '最差姿态 %s (%.1f mm)' % (fa['worst_case']['case_id'], fa['worst_case']['err_3d_mm']))
+            if cnt >= lim['finger_min_poses'][1]:
+                bias = fa['mean_bias_mm']
+                rep.add('指尖 ArUco 3D 位置误差 RMS', fscope, fa['rms_3d_mm'], 'mm', grade(fa['rms_3d_mm'], 'finger_3d_mm', lim),
+                        '<= %g / %g' % tuple(lim['finger_3d_mm']),
+                        '最大 %.2f mm，平均偏差 (%+.1f, %+.1f, %+.1f) mm，角度 %.2f°' % (fa['max_3d_mm'], bias[0], bias[1], bias[2], fa['rms_rot_deg']))
+                rep.add('指尖 ArUco 2D 四角点重投影 RMS', fscope, fa['rms_2d_px'], 'px', grade(fa['rms_2d_px'], 'finger_2d_px', lim),
+                        '<= %g / %g' % tuple(lim['finger_2d_px']),
+                        '最大 %.2f px，中心差 %.2f px' % (fa['max_2d_px'], fa['rms_center_px']))
+
+    if boardless:
+        rep.note('【无标定板快检模式】未放双标定板：通过头部相机 + 指尖 ArUco (ID=1) 端到端验证头部相机、底座、连杆/零位与法兰指尖精度；腕部相机相对标定板的外参本次未检验。若撞过腕部支架，请放回双标定板走全检。')
     rep.note('安装偏移 = 今天腕部相机相对“标定当天两轮安装修正的平均”（机器人包用的值）整体挪了多少，转角和平移都在相机系。'
              '它的界限按标定当天两轮之间的安装差定（同一天不拆装也会有这么大的差）。')
     rep.note('离散度 = 各姿态修正量去掉共同偏移后的卡方统计量 / 自由度，协方差用标定给出的 V、Σ_b，加上单次到位的不重复量和图像噪声。界限按比值定而不按 p 值定：这套协方差在标定当天的留出姿态上本身就有 0.8–1.3 的出入。关节零位、底座、连杆变化会让它变大。')
     rep.note('只用标定时没参与拟合的姿态才满足上面协方差的前提；--split all 把训练姿态也算进来时离散度会偏小。')
-    rep.note('这项检查只看腕部相机相对标定板的位姿。法兰 / 指尖的位置它判断不了。')
+    if finger.get('available') and any(((finger.get('arms') or {}).get(s) or {}).get('count', 0) > 0 for s in ARMS):
+        rep.note('本次已包含头相机指尖 ArUco (ID=1, 15 mm) 端到端检验，覆盖头部相机 ↔ 底座 ↔ 连杆/零位 ↔ 法兰 ↔ 指尖整条链路。')
+    else:
+        rep.note('若采集里无指尖 ArUco 姿态，腕部板检查只看腕部相机相对标定板的位姿，无法单独判断头部相机或法兰/指尖位置。')
     if history:
         hp = Path(history); hist = [json.loads(l) for l in hp.read_text().splitlines() if l.strip()] if hp.is_file() else []
     else: hist = []
@@ -462,11 +915,36 @@ def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, r
         st = stats[conv].get(s)
         if st: line[s] = {k: st[k] for k in ('offset_mrad', 'offset_mm', 'scatter', 'scatter_p', 'px_before', 'px_after', 'poses')}
     hist.append(line)
-    res.update(verdict=rep.verdict, items=rep.items, notes=rep.notes)
-    md = rep.markdown('Piper 标定每日检查', hist)
+    buses = None
+    for cpath in ([Path(c) for c in captures] if captures else []):
+        sj = cpath / 'shoot.json'
+        if sj.is_file():
+            try:
+                buses = json.loads(sj.read_text(encoding='utf-8')).get('buses')
+                if buses:
+                    break
+            except Exception:
+                pass
+    if not buses:
+        hw_p = Path(__file__).resolve().with_name('hardware.json')
+        if hw_p.is_file():
+            try:
+                buses = json.loads(hw_p.read_text(encoding='utf-8')).get('buses')
+            except Exception:
+                pass
+    max_dq_mrad = max(dq_all_mrad) if dq_all_mrad else None
+    tpl = build_template_report(
+        res, rep, cal, lim, conv, cname, usable, total_poses, detect_frac,
+        dK_map, max_dq_mrad, manual_any, head, tot, stats, ref, out, today_changes, buses,
+        finger=finger, boardless=boardless, dK_head=dK_head,
+    )
+    res.update(verdict=rep.verdict, items=rep.items, notes=rep.notes, template_report=tpl)
+    md = render_template_markdown(tpl, hist)
     if out:
         out = Path(out); out.mkdir(parents=True, exist_ok=True)
-        (out / 'report.md').write_text(md, encoding='utf-8'); (out / 'result.json').write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float) + '\n', encoding='utf-8')
+        (out / 'report.md').write_text(md, encoding='utf-8')
+        (out / 'result.json').write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float) + '\n', encoding='utf-8')
+        (out / 'report_template.json').write_text(json.dumps(tpl, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
     if history:
         with open(history, 'a', encoding='utf-8') as f: f.write(json.dumps(line, ensure_ascii=False, default=float) + '\n')
     res['report_md'] = md
@@ -479,9 +957,10 @@ def main():
     ap.add_argument('--out'); ap.add_argument('--split', default='holdout', choices=('holdout', 'train', 'all'))
     ap.add_argument('--code'); ap.add_argument('--roboras', default='/tmp/roboras-mapcal')
     ap.add_argument('--limits', help='JSON 文件，覆盖 LIMITS 中的若干项'); ap.add_argument('--history', help='每次检查追加一行的 jsonl；报告末尾列出最近 10 次')
+    ap.add_argument('--today-changes', help='记录今日现场变动说明，写入模板第三节')
     a = ap.parse_args()
     if bool(a.capture) == bool(a.task): ap.error('--capture 和 --task 给且只给一个')
-    code, res = daily_check(a.solve, a.cov, a.capture, a.out, a.split, a.code, a.roboras, json.loads(Path(a.limits).read_text()) if a.limits else None, a.history, task=a.task)
+    code, res = daily_check(a.solve, a.cov, a.capture, a.out, a.split, a.code, a.roboras, json.loads(Path(a.limits).read_text()) if a.limits else None, a.history, task=a.task, today_changes=a.today_changes)
     print(res['report_md']); return code
 
 

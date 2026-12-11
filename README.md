@@ -11,6 +11,7 @@ by Zengxiang Huang<sup>&ast;</sup>, Zhexiong Wang<sup>&ast;</sup>, Zhengyi Fang,
 
 ## News
 
+- 🛠️ **December 12, 2026:** Released the complete end-to-end Piper real-to-sim workflow: hardened RealSense D435 `freeze_awb` capture, zero-loss TSP & parallel calibration (`piper/calib/fast_calib/`), joint wrist + fingertip-ArUco calibration (`piper/calib/`), closed-loop Same-Action dynamic & visual verification (`piper/verify/`), and dual-mode (boardless + dual-board) daily checks (`daily_check/finger_check.py`).
 - 📄 **December 8, 2026:** The RoboRAS technical report is now available on [arXiv](https://arxiv.org/abs/2612.12589).
 - 🚀 **December 8, 2026:** We released the [RoboRAS calibration, uncertainty quantification, SAEP folding, and daily-check code](#code).
 
@@ -38,8 +39,10 @@ core/                  Unified calibration solver, two-level Godambe covariance,
   pnp_planar.py        Robust planar PnP (IPPE + inlier refinement)
   ftvis.py             Fingertip-tag visibility and self-occlusion filtering
 piper/                 Dual-arm AgileX Piper platform
-  calib/               Supervised real-robot capture, dataset prep, layered solve, and validation gates
+  calib/               Supervised real-robot capture, dataset prep, joint wrist+fingertip solve, and package export
+    fast_calib/        Zero-loss L_inf TSP tour optimizer, decoupled fast capture, and multi-core offline enricher
   simbench/            Synthetic benchmark and fingertip-tag evaluation
+  verify/              Closed-loop Same-Action dynamic rollout verification and synchronized Real-vs-Sim video renderer
 rpw1/                  Wheeled-arm (RPW1 / Luna) 213-parameter unified calibration
   model_p.py           213-parameter kinematic, camera, and board model
   fit_p.py             Weighted MAP fitting and held-out evaluation
@@ -49,7 +52,8 @@ rpw1/                  Wheeled-arm (RPW1 / Luna) 213-parameter unified calibrati
 rp1/                   Humanoid (RP1) fingertip-tag calibration and SAEP folding
   rp1_ft2.py           Fingertip-tag visibility filtering and joint calibration
   s2r_fold_rp1_v3.py   SAEP projection on the 140-parameter RP1 model
-daily_check/           Daily geometric calibration check, covariance audit, web UI, and deployment scripts
+daily_check/           Daily geometric calibration check (boardless fingertip Mode A & dual-board Mode B), covariance audit, CLI & web UI
+  finger_check.py      Head-camera fingertip ArUco (ID=1) 3D/2D end-to-end verification module
 dr_collect/            Posterior-guided 16-D domain randomization sampler (c2_dr.py)
 assets/                Figures and visual assets
 ```
@@ -103,6 +107,30 @@ python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
 python3 rp1/s2r_fold_rp1_v3.py
 ```
 
+To run the complete end-to-end Piper real-to-sim pipeline (workcell head capture → zero-loss fast dual-board calibration → fingertip-ArUco joint refit → Robot Package export → Same-Action dynamic verification):
+
+```sh
+# 1. Hardened D435 head-camera workcell capture (fixes cold-manual-WB color cast via freeze_awb)
+python3 piper/calib/capture_head_workcell.py --out ./workcell_capture
+
+# 2. Fast zero-loss dual-board capture + parallel layered solve (see piper/calib/fast_calib/README.md)
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED bash piper/calib/fast_calib/run_fast_pipeline.sh \
+  --workcell ./workcell.json --plan ./plan.json --config ./hardware.json \
+  --baseline ./nominal-baseline.json --out-dir ./calib_run
+
+# 3. Head-facing fingertip ArUco (ID=1, 15 mm) capture + joint wrist+fingertip layered solve
+python3 piper/calib/plan_finger_markers.py --work-dir ./calib_run
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/calib/capture_finger_markers.py --mode full --work-dir ./calib_run
+python3 piper/calib/solve_joint_markers.py --work-dir ./calib_run
+python3 piper/calib/fast_layered_solve.py --input ./calib_run/solve_joint/task_joint.json --output ./calib_run/solve_joint/calibration.json --preset top4
+
+# 4. Export Robot Package inputs & run Same-Action dynamic verification (see piper/verify/README.md)
+python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --result ./calib_run/capture-r2/result.json --out ./traj_commands.json
+python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
+```
+
+Daily passive check CLI (`./daily_check/piper_deploy/run.sh`) auto-detects **Mode A (boardless quick check using fingertip ArUco ID=1)** vs **Mode B (dual-board + fingertip full check)**.
+
 To launch the passive three-camera daily-check web UI on a Piper workstation via SSH port forwarding (read-only on CAN and cameras; sends no motion commands):
 
 ```sh
@@ -115,11 +143,13 @@ PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
 | --- | --- |
 | Unified calibration, sandwich covariance, and planar PnP | [`core/`](core/) (`nh.py`, `s2lib.py`, `pnp_planar.py`, `ftvis.py`) |
 | Product-manifold Lie-group solver and SAEP projection | [`rpw1/s2r_fold/manifold_core.py`](rpw1/s2r_fold/manifold_core.py) and [`rpw1/s2r_fold/`](rpw1/s2r_fold/) |
-| Dual-arm Piper real-robot calibration and synthetic benchmark | [`piper/calib/`](piper/calib/) and [`piper/simbench/`](piper/simbench/) |
+| Dual-arm Piper real-robot calibration, fast TSP/capture, and package export | [`piper/calib/`](piper/calib/) and [`piper/calib/fast_calib/`](piper/calib/fast_calib/) |
+| Dual-arm Piper synthetic benchmark | [`piper/simbench/`](piper/simbench/) |
+| Closed-loop Same-Action real-to-sim dynamic & visual verification | [`piper/verify/`](piper/verify/) |
 | Wheeled-arm RPW1 213-parameter calibration and estimators | [`rpw1/`](rpw1/) and [`rpw1/estimators_213/`](rpw1/estimators_213/) |
 | Humanoid RP1 fingertip-tag calibration and SAEP folding | [`rp1/`](rp1/) |
 | Posterior-guided domain randomization sampling | [`dr_collect/c2_dr.py`](dr_collect/c2_dr.py) |
-| Daily calibration health check and passive web UI | [`daily_check/`](daily_check/) |
+| Daily calibration health check (Mode A boardless / Mode B full) | [`daily_check/`](daily_check/) |
 
 ## License
 

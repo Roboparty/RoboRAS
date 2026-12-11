@@ -106,6 +106,14 @@ class ShootSession:
             seen = lambda k: (hb.get(k) or {}).get('accepted') and hb[k].get('T_camera_board') is not None
             boards = {k: dict(T_world_board=(cal.T_world_head @ np.asarray(hb[k]['T_camera_board'], float)).tolist()) if head_T is not None and seen(k) else self.boards0[k] for k in ('A', 'B')}
             head = {k: len(hb[k]['object_points_m']) for k in ('A', 'B') if (hb.get(k) or {}).get('accepted')}
+            head_fr = next((f for f in frames if f['role'] == 'head'), None)
+            from finger_check import MAX_IPPE_RMS_PX, detect_head_markers
+            if head_fr is not None:
+                hbgr = cv2.imread(str(folder / head_fr['image']))
+                fmarks = detect_head_markers(hbgr, head_fr['camera']['K'], head_fr['camera'].get('D', [0.0]*5))
+            else:
+                fmarks = []
+            clean_fmarks = [m for m in fmarks if float(m.get('min_ippe_rms_px', 9e9)) <= MAX_IPPE_RMS_PX]
             img = {f['role']: cv2.resize(cv2.cvtColor(cv2.imread(str(folder / f['image'])), cv2.COLOR_BGR2GRAY), (320, 180)).astype(float) for f in frames}
             arms, new = {}, []
             for s in ARMS:
@@ -115,9 +123,12 @@ class ShootSession:
                            feedback=[readback_contract(r) for r in rows[s]] + [readback_contract(after[s])], frames=[json.loads(json.dumps(f)) for f in frames],
                            independent_final_readback=readback_contract(after[s]), hardware_executed=False, manual_pose=True, shot=num)
                 enrich_capture(rec, folder, None, context=dict(boards=boards, T_world_head=head_T, predicted_camera=pred.tolist()))
+                for f in rec['frames']:
+                    if f.get('role') == 'head':
+                        f.setdefault('detection', {})['finger_markers'] = fmarks
                 det = next(f for f in rec['frames'] if f['role'] == s)['detection']['boards']
                 arms[s] = {k: len(det[k]['object_points_m']) for k in ('A', 'B') if (det.get(k) or {}).get('accepted') and len(det[k].get('object_points_m') or []) >= self.min_corners}
-                if arms[s]: new.append(rec)
+                if arms[s] or clean_fmarks: new.append(rec)
             warning = None
             if self.prev_q:                         # which arm moved vs which wrist image changed
                 dq = {s: float(np.max(np.abs(q[s] - self.prev_q[s]))) for s in ARMS}; di = {s: float(np.abs(img[s] - self.prev_img[s]).mean()) for s in ARMS}
@@ -128,8 +139,8 @@ class ShootSession:
                         self.warnings.append(warning)
             self.prev_q, self.prev_img, self.n = q, img, num; self.records += new
             fmt = lambda d: ' '.join('%s:%d' % kv for kv in d.items())
-            text = '头部 %s；左腕部 %s；右腕部 %s' % (fmt(head) or '没看到板', fmt(arms['left']) or '没看到板', fmt(arms['right']) or '没看到板')
-            shot = dict(shot=num, head=head, arms=arms, time=time.strftime('%H:%M:%S'))
+            text = '头部 %s；指尖码(ID=1): %d个；左腕部 %s；右腕部 %s' % (fmt(head) or '无板', len(clean_fmarks), fmt(arms['left']) or '无板', fmt(arms['right']) or '无板')
+            shot = dict(shot=num, head=head, finger_id1=len(clean_fmarks), arms=arms, time=time.strftime('%H:%M:%S'))
             self.shots.append(shot); self._save()
             return dict(ok=True, text=text, usable=self.usable(), warning=warning, **shot)
 
