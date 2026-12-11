@@ -55,6 +55,7 @@ rp1/                   Humanoid (RP1) fingertip-tag calibration and SAEP folding
 daily_check/           Daily geometric calibration check (boardless fingertip Mode A & dual-board Mode B), covariance audit, CLI & web UI
   finger_check.py      Head-camera fingertip ArUco (ID=1) 3D/2D end-to-end verification module
 dr_collect/            Posterior-guided 16-D domain randomization sampler (c2_dr.py)
+optional/robotdlss/    Optional visual Sim-to-Real bridge adapters for AllenAI RobotDLSS (no weights bundled)
 assets/                Figures and visual assets
 ```
 
@@ -111,7 +112,7 @@ To run the complete end-to-end Piper real-to-sim pipeline (workcell head capture
 
 ```sh
 # 1. Hardened D435 head-camera workcell capture (fixes cold-manual-WB color cast via freeze_awb)
-python3 piper/calib/capture_head_workcell.py --out ./workcell_capture
+python3 piper/calib/capture_head_workcell.py --serial <HEAD_CAMERA_SERIAL> --out ./workcell_capture
 
 # 2. Fast zero-loss dual-board capture + parallel layered solve (see piper/calib/fast_calib/README.md)
 PIPER_OPERATOR_AT_ESTOP=CONFIRMED bash piper/calib/fast_calib/run_fast_pipeline.sh \
@@ -150,6 +151,7 @@ PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
 | Humanoid RP1 fingertip-tag calibration and SAEP folding | [`rp1/`](rp1/) |
 | Posterior-guided domain randomization sampling | [`dr_collect/c2_dr.py`](dr_collect/c2_dr.py) |
 | Daily calibration health check (Mode A boardless / Mode B full) | [`daily_check/`](daily_check/) |
+| Optional RobotDLSS visual Sim-to-Real bridge | [`optional/robotdlss/`](optional/robotdlss/) |
 
 ## License
 
