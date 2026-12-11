@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--live-dir", type=Path, required=True, help="Output directory of record_scene_refs.py")
     ap.add_argument("--clip-dir", type=Path, required=True, help="RobotDLSS clip directory whose refs/ will be populated")
     ap.add_argument("--arm-pose-head", type=Path, default=None, help="Optional head image with raised robot arm for crop ref")
+    ap.add_argument("--aligned-arm-frame", type=Path, default=None, help="Optional aligned real head frame showing arms (e.g. from calibrated rollout)")
+    ap.add_argument("--aligned-arm-idx", type=int, default=-1, help="Frame index in clip_dir/cameras/head/ids.npz matching --aligned-arm-frame")
     args = ap.parse_args()
 
     live_dir = args.live_dir.resolve()
@@ -108,6 +110,19 @@ def main():
             cv2.imwrite(str(out_refs / "robot_arms_env.png"), arm_crop_s)
             cv2.imwrite(str(out_refs / "robot_arms_env_mask.png"), arm_mask_s)
             refs_entries.append({"file": "robot_arms_env.png", "kind": "crop", "mask": "robot_arms_env_mask.png", "iid": 1})
+
+    if args.aligned_arm_frame is not None and args.aligned_arm_frame.is_file():
+        arm_frame = cv2.imread(str(args.aligned_arm_frame))
+        ids_path = clip_dir / "cameras/head/ids.npz"
+        if arm_frame is not None and ids_path.is_file() and int(args.aligned_arm_idx) >= 0:
+            ids_arr = np.load(ids_path)["ids"]
+            idx = int(args.aligned_arm_idx)
+            if not (0 <= idx < len(ids_arr)):
+                raise IndexError(f"--aligned-arm-idx {idx} out of range [0, {len(ids_arr)})")
+            iid_map = cv2.resize(ids_arr[idx], (arm_frame.shape[1], arm_frame.shape[0]), interpolation=cv2.INTER_NEAREST)
+            cv2.imwrite(str(out_refs / "robot_arms_env.png"), arm_frame)
+            cv2.imwrite(str(out_refs / "robot_arms_env_iid.png"), iid_map)
+            refs_entries.append({"file": "robot_arms_env.png", "kind": "frame", "iid_map": "robot_arms_env_iid.png", "camera_of": "head"})
 
     (out_refs / "refs.json").write_text(json.dumps({"refs": refs_entries}, indent=2) + "\n", encoding="utf-8")
     print("Wrote", out_refs / "refs.json", "entries:", len(refs_entries))

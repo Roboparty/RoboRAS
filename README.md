@@ -11,7 +11,7 @@ by Zengxiang Huang<sup>&ast;</sup>, Zhexiong Wang<sup>&ast;</sup>, Zhengyi Fang,
 
 ## News
 
-- 🛠️ **December 12, 2026:** Released the complete end-to-end Piper real-to-sim workflow: hardened RealSense D435 `freeze_awb` capture, zero-loss TSP & parallel calibration (`piper/calib/fast_calib/`), joint wrist + fingertip-ArUco calibration (`piper/calib/`), closed-loop Same-Action dynamic verification (`piper/verify/`), and dual-mode (boardless + dual-board) daily checks (`daily_check/finger_check.py`).
+- 🛠️ **December 12, 2026:** Released the complete end-to-end Piper real-to-sim workflow: hardened RealSense D435 `freeze_awb` capture, zero-loss TSP & parallel calibration (`piper/calib/fast_calib/`), joint wrist + fingertip-ArUco calibration (`piper/calib/`), closed-loop Same-Action dynamic verification (`piper/verify/`), dual-mode daily checks with boardless drift recovery (`daily_check/refine_boardless.py`), and the optional RobotDLSS visual Sim-to-Real plugin (`optional/robotdlss/`).
 - 📄 **December 8, 2026:** The RoboRAS technical report is now available on [arXiv](https://arxiv.org/abs/2612.12589).
 - 🚀 **December 8, 2026:** We released the [RoboRAS calibration, uncertainty quantification, SAEP folding, and daily-check code](#code).
 
@@ -54,8 +54,10 @@ rp1/                   Humanoid (RP1) fingertip-tag calibration and SAEP folding
   s2r_fold_rp1_v3.py   SAEP projection on the 140-parameter RP1 model
 daily_check/           Daily geometric calibration check (boardless fingertip Mode A & dual-board Mode B), covariance audit, CLI & web UI
   finger_check.py      Head-camera fingertip ArUco (ID=1) 3D/2D end-to-end verification module
+  refine_boardless.py  Boardless base-SE(2)/J1 drift refiner (no calibration boards needed if wrist cameras are intact)
+  capture_boardless_refine.py  Supervised boardless train-pose sampler (with D435 AE+AWB warmup/restore)
 dr_collect/            Posterior-guided 16-D domain randomization sampler (c2_dr.py)
-optional/robotdlss/    Optional visual Sim-to-Real bridge adapters for AllenAI RobotDLSS (no weights bundled)
+optional/robotdlss/    Optional visual Sim-to-Real bridge adapters & aspect-matched compositor for AllenAI RobotDLSS (no weights bundled)
 assets/                Figures and visual assets
 ```
 
@@ -130,7 +132,22 @@ python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.js
 python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
 ```
 
-Daily passive check CLI (`./daily_check/piper_deploy/run.sh`) auto-detects **Mode A (boardless quick check using fingertip ArUco ID=1)** vs **Mode B (dual-board + fingertip full check)**.
+Daily passive check CLI (`./daily_check/piper_deploy/run.sh`) auto-detects **Mode A (boardless quick check using fingertip ArUco ID=1)** vs **Mode B (dual-board + fingertip full check)**:
+
+- If **Mode A** reports base-clamp or `J1` drift while wrist cameras were not bumped, recover calibration without putting boards back on the table using `capture_boardless_refine.py` + `refine_boardless.py`:
+
+```sh
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 daily_check/capture_boardless_refine.py \
+  --plan ./calib_run/marker_plan.json --workcell ./calib_run/workcell.json \
+  --config ./hardware.json --out ./refine_train
+python3 daily_check/refine_boardless.py \
+  --solve ./calib_run/solve_joint --cov ./calib_run/cov \
+  --calib-compact ./calib_compact.json --train-records ./refine_train/records.json \
+  --holdout-records ./mode_a_live/records.json --out-dir ./calib_refined
+```
+
+- Only re-run full dual-board calibration (`Mode B` / `fast_calib`) if a wrist camera/lens was bumped, remounted, or world-frame board registration changed.
+- For photorealistic appearance rendering on top of calibrated geometry, see the optional RobotDLSS adapter guide in [`optional/robotdlss/README.md`](optional/robotdlss/README.md).
 
 To launch the passive three-camera daily-check web UI on a Piper workstation via SSH port forwarding (read-only on CAN and cameras; sends no motion commands):
 

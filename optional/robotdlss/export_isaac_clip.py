@@ -2,6 +2,7 @@
 """Export a USD replay + Replicator stream into a `robotdlss-clip-v1` clip folder for RobotDLSS."""
 import argparse
 import json
+import math
 import time
 from pathlib import Path
 
@@ -45,6 +46,8 @@ def parse_args():
     ap.add_argument("--subframes", type=int, default=4)
     ap.add_argument("--max-frames", type=int, default=256)
     ap.add_argument("--gpu", type=int, default=0)
+    ap.add_argument("--calib-compact", type=Path, default=None, help="Optional refined compact calibration JSON (e.g. calib_refined_compact.json) to apply boardless base deltas")
+    ap.add_argument("--head-prim", type=str, default="/World/Cameras/head_000", help="Head camera USD prim path used to compute T_isaac_cal when --calib-compact is set")
     return ap.parse_args()
 
 
@@ -106,7 +109,30 @@ def main():
         link_mats = poses["link_mats"]
         n_frames = min(len(obs_times), int(args.max_frames)) if args.max_frames > 0 else len(obs_times)
 
-        xform_ops, parent_inv = {}, {}
+        base_deltas = {}
+        if args.calib_compact is not None:
+            compact = json.loads(args.calib_compact.read_text(encoding="utf-8"))
+            head_prim = stage.GetPrimAtPath(args.head_prim)
+            if not head_prim.IsValid():
+                raise RuntimeError(f"Missing head camera prim for --calib-compact alignment: {args.head_prim}")
+            head_gl = np.asarray(UsdGeom.Xformable(head_prim).ComputeLocalToWorldTransform(0.0), dtype=float).T
+            T_cal_head = np.asarray(compact["head_T"], dtype=float)
+            T_isaac_cal = (head_gl @ CV_TO_GL) @ np.linalg.inv(T_cal_head)
+            for side in ("left", "right"):
+                b_prim = stage.GetPrimAtPath(f"/World/Robots/{side}/base_link")
+                if not b_prim.IsValid() or side not in compact.get("arms", {}):
+                    continue
+                b_stage = np.asarray(UsdGeom.Xformable(b_prim).ComputeLocalToWorldTransform(0.0), dtype=float).T
+                b_target = T_isaac_cal @ np.asarray(compact["arms"][side]["base"], dtype=float)
+                T_d = b_target @ np.linalg.inv(b_stage)
+                d_mm = float(np.linalg.norm(b_target[:3, 3] - b_stage[:3, 3]) * 1000.0)
+                d_deg = float(math.degrees(math.acos(np.clip((np.trace(T_d[:3, :3]) - 1.0) * 0.5, -1.0, 1.0))))
+                if d_deg > 10.0 or d_mm > 50.0:
+                    raise RuntimeError(f"Unexpectedly large base delta on {side}: shift={d_mm:.2f} mm, rot={d_deg:.2f} deg")
+                base_deltas[side] = T_d
+                print(f"Applied base delta [{side}]: base_shift={d_mm:.2f} mm, rot={d_deg:.3f} deg", flush=True)
+
+        xform_ops, parent_inv, link_side = {}, {}, {}
         xc0 = UsdGeom.XformCache()
         link_paths = [f"/World/Robots/{ln.split('_', 1)[0]}/{ln.split('_', 1)[1]}" if "/" not in ln and "_" in ln else ln for ln in link_names]
         for p in link_paths:
@@ -119,6 +145,10 @@ def main():
             xf.SetXformOpOrder([op])
             xform_ops[p] = op
             parent_inv[p] = pinv
+            for side in ("left", "right"):
+                if p.startswith(f"/World/Robots/{side}/"):
+                    link_side[p] = side
+                    break
 
         out_dir = args.out.resolve()
         for cname in cam_map:
@@ -135,7 +165,9 @@ def main():
             with Sdf.ChangeBlock():
                 for p, T in zip(link_paths, link_mats[idx]):
                     if p in xform_ops:
-                        xform_ops[p].Set(Gf.Matrix4d((parent_inv[p] @ T).T.tolist()))
+                        s_link = link_side.get(p)
+                        T_eff = base_deltas[s_link] @ T if s_link in base_deltas else T
+                        xform_ops[p].Set(Gf.Matrix4d((parent_inv[p] @ T_eff).T.tolist()))
             rep.orchestrator.step(rt_subframes=args.subframes, delta_time=0.0, pause_timeline=True, wait_for_render=True)
             xc = UsdGeom.XformCache()
             for cname, path in cam_map.items():
