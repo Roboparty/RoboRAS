@@ -8,7 +8,7 @@ import numpy as np
 import exp_rp1_static_v2 as X
 sys.path.insert(0, os.path.dirname(HERE))
 from core.manifold_core import se3_exp, se3_log, so3_log, so3_exp
-import ftvis
+from core import ftvis
 SEED = int(os.environ.get('FT_SEED', '0')); SUF = (f'_s{SEED}' if SEED else '') + ('_ts' if os.environ.get('FT_TAGSIG', '0') == '1' else '')
 setting, method = sys.argv[1], sys.argv[2]; obsset = sys.argv[3] if len(sys.argv) > 3 else 'all'
 ds = X.build_rp1_static_dataset_v2(seed=20261201); gt = ds['gt']; AJ = ds['active_joints']

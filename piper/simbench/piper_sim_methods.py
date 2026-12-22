@@ -1,7 +1,11 @@
 """Piper synthetic benchmark: methods + scoring (held-out px per observation, flange = link6 position vs truth, world = registered board-A frame).
 Usage: piper_sim_methods.py <side> <ours|conv|export|tools <json>|twostep <json>>"""
 import os, sys, json, math, copy, numpy as np, cv2
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import nh
 from nh import M
 from scipy.optimize import least_squares

@@ -52,6 +52,14 @@ PRIVATE_PATTERNS = [
     r"111\.0\.22\.",
     r"61\.49\.",
     r"112\.65\.",
+    r"/tmp/s2rfold",
+    r"/tmp/roboras-mapcal",
+    r"/tmp/roboras-1204",
+    r"214523023652",
+    r"401323026486",
+    r"401323028203",
+    r"002D002C5246571120393733",
+    r"001A00325631511920313857",
 ]
 PRIVATE_RE = re.compile("|".join(PRIVATE_PATTERNS))
 
@@ -83,6 +91,10 @@ def test_imports() -> list[str]:
         "scene.scene_package",
         "daily_check.finger_check",
         "daily_check.refine_boardless",
+        "daily_check.daily_check",
+        "daily_check.calib_cov",
+        "ras.core.validate",
+        "ras.robots.registry",
         "piper.calib.fast_layered_solve",
         "piper.calib.fast_calib.optimize_plan_tsp",
         "piper.verify.eval_dynamics_only",
@@ -240,6 +252,70 @@ def test_dr_collect_backbone() -> dict:
     return {"summary": summary_line, "status": status_line}
 
 
+def test_repo_contracts() -> dict:
+    from ras.core import validate as ras_validate
+    from ras.robots import registry as ras_registry
+
+    names = ras_registry.robot_names()
+    assert names == ("piper", "rpw"), f"Unexpected registered robots: {names}"
+    specs = [ras_registry.get_robot(n).spec() for n in names]
+    assert len(specs) == 2
+
+    schema_dir = REPO_ROOT / "ras" / "core" / "schemas"
+    for schema_id, fname in ras_validate.KINDS.items():
+        path = schema_dir / fname
+        assert path.is_file(), f"Missing schema file for {schema_id}: {path}"
+
+    # Static AST local-import audit across all non-project_page Python files.
+    stdlib = set(sys.stdlib_module_names)
+    third_party = {
+        "numpy", "scipy", "cv2", "yaml", "jsonschema", "referencing",
+        "pxr", "omni", "isaacsim", "carb", "mujoco", "trimesh", "coacd",
+        "h5py", "matplotlib", "pyrealsense2", "can", "piper_sdk",
+        "PIL", "torch", "pytest", "reportlab", "av", "usd", "imageio_ffmpeg",
+    }
+    pkg_dir = REPO_ROOT / "dr_collect" / "packages" / "rp121-calib1204" / "fast" / "package"
+    common_dirs = [
+        REPO_ROOT,
+        REPO_ROOT / "core",
+        REPO_ROOT / "rpw1",
+        REPO_ROOT / "rp1",
+        REPO_ROOT / "daily_check",
+        REPO_ROOT / "dr_collect",
+        REPO_ROOT / "dr_collect" / "mj_code",
+        REPO_ROOT / "dr_collect" / "mj_code" / "reach_g5",
+        pkg_dir / "code",
+        pkg_dir / "code" / "v3_helpers",
+        pkg_dir / "scene",
+    ]
+    missing: list[str] = []
+    scanned = 0
+    for py_path in sorted(REPO_ROOT.rglob("*.py")):
+        rel = py_path.relative_to(REPO_ROOT)
+        if rel.parts[0] in {".git", "project_page"} or "__pycache__" in rel.parts:
+            continue
+        scanned += 1
+        search_dirs = [py_path.parent, *common_dirs]
+        tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(rel))
+        for node in ast.walk(tree):
+            tops: list[str] = []
+            if isinstance(node, ast.Import):
+                tops = [alias.name.split(".")[0] for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                tops = [node.module.split(".")[0]]
+            for top in tops:
+                if top in stdlib or top in third_party:
+                    continue
+                if not any((d / f"{top}.py").is_file() or (d / top).is_dir() for d in search_dirs):
+                    missing.append(f"{rel}:{node.lineno} -> {top}")
+    assert not missing, "Unresolved local imports:\n" + "\n".join(missing)
+    return {
+        "robots": list(names),
+        "schemas": sorted(ras_validate.KINDS.values()),
+        "python_files_import_audited": scanned,
+    }
+
+
 def main() -> None:
     loaded, skipped_optional = test_imports()
     report = {
@@ -250,6 +326,7 @@ def main() -> None:
         "markdown_links_checked": test_markdown_links(),
         "scene_smoke": test_scene_smoke(),
         "saep_projection": test_saep_projection(),
+        "repo_contracts": test_repo_contracts(),
         "dr_collect_backbone": test_dr_collect_backbone(),
     }
     print(json.dumps(report, indent=2))

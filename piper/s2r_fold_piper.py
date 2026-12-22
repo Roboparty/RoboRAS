@@ -2,10 +2,15 @@
 workspace queries = held-out poses; G_i = Jr (parameter Jacobian projected by the per-pose rigid camera fit, 6 x p, rot first); W = I, equal weights;
 V = A^-1 (B + Sigma0^-1) A^-1; nu = board-B segment poses (12) + per-round mount deviations from their mean (the mean is folded into the mount, theta);
 theta = mount 6 + base 6 + zero 4 = 16. Same K / capture / truncation / folding definitions as manifold_core.s2r_orthogonal_equivalent_projection."""
-import sys, json, math, copy, numpy as np, nh, s2lib
-sys.path.insert(0, '/tmp/s2rfold'); from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+import os, sys, json, math, copy, numpy as np
+from pathlib import Path
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+for _p in (str(_REPO_ROOT / 'core'), str(_REPO_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+import nh, s2lib
 from core.manifold_core import s2r_orthogonal_equivalent_projection
+_OUT = os.environ.get('ROBORAS_PIPER_OUT_DIR', './piper_out')
 side = sys.argv[1]; A = nh.load_arm(side); x = nh.fit_b0(A, A.train)
 tr = s2lib.blocks(A, x); sig = s2lib.common_sigma(tr)
 for b in tr.values(): s2lib.add_rigid(b, sig)
@@ -41,4 +46,5 @@ E0 = [i for i, n in enumerate(names) if n.split('[')[0] in ('mount', 'base', 'ze
 out['literal_no_nu'] = dict(variance_explained_ratio=prl['variance_explained_ratio'], trunc=[r([g @ x - g[:, E0] @ x[E0] for g in G], slice(3, 6)), r([g @ x - g[:, E0] @ x[E0] for g in G], slice(0, 3))],
                             fold=[r([g @ x - g[:, E0] @ prl['theta_eff_hat'] for g in G], slice(3, 6)), r([g @ x - g[:, E0] @ prl['theta_eff_hat'] for g in G], slice(0, 3))])
 print(json.dumps({k: (round(v, 6) if isinstance(v, float) else v) for k, v in out.items()}, indent=0))
-json.dump(out, open(f'base/s2r_fold_piper_{side}.json', 'w'), indent=1)
+os.makedirs(_OUT, exist_ok=True)
+json.dump(out, open(os.path.join(_OUT, f's2r_fold_piper_{side}.json'), 'w'), indent=1)

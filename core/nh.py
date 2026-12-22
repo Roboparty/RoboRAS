@@ -13,7 +13,10 @@ Typical use (run with /tmp/r2s_venv/bin/python, OMP_NUM_THREADS=1):
 import os, sys, json, math, copy
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1'); os.environ.setdefault('MKL_NUM_THREADS', '1')
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'r2s_algo'))
+_REPO_ROOT = os.path.dirname(HERE)
+for _p in (HERE, _REPO_ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import numpy as np
 from scipy.optimize import least_squares
 try:

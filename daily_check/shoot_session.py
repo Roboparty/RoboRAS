@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """shoot_session.py -- 手动摆姿态拍摄的一次会话：被动读关节角、三台相机取帧、检测标定板、评分。
 
-命令行（manual_shoot.py）和网页界面（shoot_ui.py）共用这一份。不发任何 CAN 指令，不动机械臂。
+命令行入口 manual_shoot.py 调用这一份会话逻辑。不发任何 CAN 指令，不动机械臂。
 """
 import json, os, shutil, sys, threading, time
 from pathlib import Path

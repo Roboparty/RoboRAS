@@ -12,8 +12,8 @@
   --capture  当天 `ras robot capture-run` 的输出目录（含 capture.json），可给多个
   --task     或者：当天采集经 prepare 得到的 task.json（只有它时用这个）
   --split    用采集里的哪些姿态：holdout（默认，标定时没参与拟合的姿态）或 all
-  --code     r2s_algo / r2s_newalgo 所在目录（默认本目录下的 r2s_code）
-  --roboras  RoboRAS 代码（带内参修正的 paper-map 分支），默认 /tmp/roboras-mapcal
+  --code     core/ 目录（默认本仓库 core/）
+  --roboras  RoboRAS 仓库根目录（默认本仓库根目录）
 
 退出码：0 = PASS，1 = WARN，2 = FAIL，3 = 无法检查。阈值见 LIMITS，可用 --limits 覆盖。
 
@@ -36,6 +36,8 @@ import numpy as np
 
 ARMS = ('left', 'right')
 CN = dict(left='左臂', right='右臂')
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_DEFAULT_CORE = _REPO_ROOT / 'core'
 # [告警线, 失败线]
 LIMITS = dict(
     scatter=[1.8, 3.0],                # 去掉安装偏移后的离散度（卡方 / 自由度，标定有效时约为 1）
@@ -113,11 +115,16 @@ class Calibration:
     (calib_cov.py, e.g. 12-04 left M4 / right M5B), or the unified M5G of the 11-27 paper analysis (cov_unified.py)."""
     MODEL = 'M5G'
 
-    def __init__(self, solve, cov, code, roboras):
+    def __init__(self, solve, cov, code=None, roboras=None):
         import copy
-        if roboras and Path(roboras).is_dir():
-            sys.path.insert(0, str(roboras)); import ras  # noqa: F401  load this copy before r2s_common adds its own path
-        sys.path.insert(0, str(Path(code) / 'r2s_newalgo')); sys.path.insert(0, str(Path(code) / 'r2s_algo'))
+        roboras_dir = Path(roboras) if roboras else _REPO_ROOT
+        code_dir = Path(code) if code else _DEFAULT_CORE
+        if roboras_dir.is_dir() and str(roboras_dir) not in sys.path:
+            sys.path.insert(0, str(roboras_dir))
+        import ras  # noqa: F401  load this copy before r2s_common adds its own path
+        for _cand in (code_dir / 'r2s_newalgo', code_dir / 'r2s_algo', code_dir):
+            if _cand.is_dir() and str(_cand) not in sys.path:
+                sys.path.insert(0, str(_cand))
         import r2s_common
         r2s_common.DATA = str(Path(solve).resolve()); r2s_common._task = r2s_common._cal = None
         import nh
@@ -709,10 +716,11 @@ def render_template_markdown(tpl, history=()):
 
 
 # --------------------------------------------------------------------------------------------- the check
-def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, roboras='/tmp/roboras-mapcal', limits=None, history=None, cal=None, records=None, task=None, today_changes=None):
+def daily_check(solve, cov, captures=(), out=None, split='holdout', code=None, roboras=None, limits=None, history=None, cal=None, records=None, task=None, today_changes=None):
     """Returns (exit_code, result dict). `cal` / `records` let a caller reuse a loaded calibration or pass modified records (self-test)."""
     lim = dict(LIMITS, **(limits or {})); rep = Report(); res = dict(schema='piper-daily-check/2', time=time.strftime('%Y-%m-%dT%H:%M:%S%z'), limits=lim)
-    code = Path(code) if code else Path(__file__).resolve().parent / 'r2s_code'
+    code = Path(code) if code else _DEFAULT_CORE
+    roboras = Path(roboras) if roboras else _REPO_ROOT
     cal = cal or Calibration(solve, cov, code, roboras)
     task_rows = T_hb_task = None
     if task: task_rows, T_hb_task, info_task = load_task(task, split); records = []
@@ -955,7 +963,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--solve', required=True); ap.add_argument('--cov', required=True); ap.add_argument('--capture', nargs='+', default=[]); ap.add_argument('--task')
     ap.add_argument('--out'); ap.add_argument('--split', default='holdout', choices=('holdout', 'train', 'all'))
-    ap.add_argument('--code'); ap.add_argument('--roboras', default='/tmp/roboras-mapcal')
+    ap.add_argument('--code', default=str(_DEFAULT_CORE)); ap.add_argument('--roboras', default=str(_REPO_ROOT))
     ap.add_argument('--limits', help='JSON 文件，覆盖 LIMITS 中的若干项'); ap.add_argument('--history', help='每次检查追加一行的 jsonl；报告末尾列出最近 10 次')
     ap.add_argument('--today-changes', help='记录今日现场变动说明，写入模板第三节')
     a = ap.parse_args()

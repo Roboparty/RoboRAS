@@ -19,12 +19,8 @@ SCHEMA_BASE = "https://roboparty.ai/rp-real2sim2real/"
 
 # 清单 schema 字段 -> schema 文件
 KINDS = {
-    'ras/case/1': "case.schema.json",
     'ras/scene-package/1': "scene-package.schema.json",
     'ras/robot-package/1': "robot-package.schema.json",
-    'ras/dataset-manifest/1': "dataset-manifest.schema.json",
-    'ras/policy-package/1': "policy-package.schema.json",
-    'ras/lock/1': "lock.schema.json",
 }
 
 
@@ -177,29 +173,6 @@ def _semantic_checks(doc: dict[str, Any], report: ValidationReport, root: Path |
         if entry and entry not in registered:
             report.errors.append(f"entry 未登记在 files[]：{entry}")
 
-    if schema == 'ras/dataset-manifest/1':
-        layout = doc.get("layout", {})
-        eps = doc.get("episodes", {})
-        if eps.get("attempted") is not None and eps.get("count", 0) > eps["attempted"]:
-            report.errors.append("episodes.count 大于 attempted")
-        if eps.get("status") == "incomplete":
-            report.warnings.append("数据集 incomplete：训练前需约定是否只用已验收子集")
-        kinds = {u.get("kind") for u in doc.get("upstream", [])}
-        if "robot" not in kinds:
-            report.errors.append("数据集 upstream 缺少 robot 包")
-        if doc.get("allow_unaccepted_robot"):
-            report.warnings.append("该数据集用了 accepted=false 的机器人包")
-        if not layout.get("dims"):
-            report.errors.append("layout.dims 为空")
-
-    if schema == 'ras/policy-package/1':
-        kinds = {u.get("kind") for u in doc.get("upstream", [])}
-        if "dataset" not in kinds:
-            report.errors.append("策略包 upstream 缺少 dataset")
-        for ev in doc.get("evaluations", []) or []:
-            if ev.get("success", 0) > ev.get("episodes", 0):
-                report.errors.append(f"测评 {ev.get('setting')} 成功数大于总数")
-
     if root is not None:
         for f in files:
             p = root / f["path"]
@@ -224,31 +197,4 @@ def validate_manifest(path: str | Path, check_files: bool = False) -> Validation
         report.errors.append(f"{loc}: {err.message}")
     if report.ok:
         _semantic_checks(doc, report, path.parent if check_files else None)
-        if schema_id == 'ras/case/1':
-            from .cases import semantic_checks
-            semantic_checks(doc, report, path)
-    return report
-
-
-def check_lock(path: str | Path, manifests: dict[str, Path] | None = None) -> ValidationReport:
-    """校验 lock；若给出 产物键->清单路径，再核对清单哈希与 lock 一致。"""
-    report = validate_manifest(path)
-    if not report.ok:
-        return report
-    doc = load_manifest(path)
-    declared = set(doc.get("artifacts", {}))
-    for step in doc.get("steps", []) or []:
-        if step["repo"] not in doc["repos"]:
-            report.errors.append(f"步骤 {step['name']} 引用了未锁定的仓库 {step['repo']}")
-        for key in step["consumes"] + step["produces"]:
-            if key not in declared:
-                report.errors.append(f"步骤 {step['name']} 引用了未声明的产物 {key}")
-    for key, mpath in (manifests or {}).items():
-        art = doc["artifacts"].get(key)
-        if art is None:
-            report.errors.append(f"lock 中没有产物 {key}")
-            continue
-        actual = manifest_sha256(mpath)
-        if actual != art["manifest_sha256"]:
-            report.errors.append(f"产物 {key} 清单哈希不符：lock {art['manifest_sha256'][:12]} 实际 {actual[:12]}")
     return report

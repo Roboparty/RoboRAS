@@ -33,7 +33,7 @@ ROOT = os.environ.get('ROBORAS_RP1_EXP_DIR', os.path.dirname(os.path.abspath(__f
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from manifold_core import (
+from core.manifold_core import (
     so3_exp, so3_log, se3_exp, se3_log,
     von_mises_tangent_hessian, matrix_fisher_tangent_hessian,
     solve_manifold_lm, estimate_homography_pixel_sigma,

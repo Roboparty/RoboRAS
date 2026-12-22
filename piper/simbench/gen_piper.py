@@ -2,7 +2,11 @@
 Truth = real 11-27 unified-model fit + N(0, (0.5 prior sd)^2) (intrinsics: realistic deviation), plus out-of-model: 2% train outliers (14 px),
 quadratic joint compliance c_j*tau_j^2 (tau = gravity torque of a point load at the camera about joint j, / 0.5 m), board warp, per-exposure rigid b ~ (2 mrad, 1 mm), 0.3 px noise."""
 import os, sys, json, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import nh
 from nh import M
 rng = np.random.default_rng(20261203)

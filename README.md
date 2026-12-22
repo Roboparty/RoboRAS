@@ -30,7 +30,7 @@ For sim-to-real transfer, RoboRAS introduces Sim-Admissible Equivalent Projectio
 
 ## Code
 
-This release follows the complete **Scene Reconstruction → Unified Calibration & Uncertainty → Domain Randomization** workflow: it includes the standalone [measured workcell scene reconstruction module](scene/) (1 RGB photo + ruler measurements → OpenUSD workcell package), the bundled pure-Python [`ras/`](ras/) detection/geometry/schema package, the [core calibration, uncertainty, and SAEP modules](core/) (including [`core/manifold_core.py`](core/manifold_core.py)), platform calibration and benchmark scripts for [Piper](piper/), [RPW1](rpw1/), and [RP1](rp1/), the [posterior-guided DR sampler](dr_collect/c2_dr.py), and the [daily calibration check CLI and web UI](daily_check/). Raw real-robot capture datasets and hardware-specific robot SDK packages are not bundled in this repository.
+This release follows the complete **Scene Reconstruction → Unified Calibration & Uncertainty → Domain Randomization** workflow: it includes the standalone [measured workcell scene reconstruction module](scene/) (1 RGB photo + ruler measurements → OpenUSD workcell package), the bundled pure-Python [`ras/`](ras/) detection/geometry/schema package, the [core calibration, uncertainty, and SAEP modules](core/) (including [`core/manifold_core.py`](core/manifold_core.py)), platform calibration and benchmark scripts for [Piper](piper/), [RPW1](rpw1/), and [RP1](rp1/), the [posterior-guided DR sampler](dr_collect/c2_dr.py), and the [daily calibration check CLI](daily_check/). Raw real-robot capture datasets and hardware-specific robot SDK packages are not bundled in this repository.
 
 ### Project structure
 
@@ -55,18 +55,19 @@ piper/                 Dual-arm AgileX Piper platform
     fast_calib/        Zero-loss L_inf TSP tour optimizer, decoupled fast capture, and multi-core offline enricher
   simbench/            Synthetic benchmark and fingertip-tag evaluation
   verify/              Closed-loop Same-Action dynamic rollout verification against calibrated Robot Packages
+  s2r_fold_piper.py    SAEP projection on the unified Piper M5G model
 rpw1/                  Wheeled-arm (RPW1 / Luna) 213-parameter unified calibration
   model.py, fit.py     Base RPW1 kinematic/camera model and fitting utilities
   model_p.py           213-parameter kinematic, camera, and board model
   fit_p.py             Weighted MAP fitting and held-out evaluation
   cov_rpw.py           Two-level Godambe sandwich covariance for RPW1
   estimators_213/      Estimator comparison on the 213-parameter model
-  s2r_fold/            SAEP folding scripts for Piper, RPW1, and RP1 (manifold_core.py re-exports core/manifold_core.py)
+  s2r_fold/            SAEP folding script for RPW1 (s2r_fold_rpw_nu_cb.py)
 rp1/                   Humanoid (RP1) fingertip-tag calibration and SAEP folding
   exp_rp1_static_v2.py Static RP1 model loader (configured via ROBORAS_RP1_EXP_DIR / ROBORAS_RP1_URDF)
   rp1_ft2.py           Fingertip-tag visibility filtering and joint calibration
   s2r_fold_rp1_v3.py   SAEP projection on the 140-parameter RP1 model
-daily_check/           Daily geometric calibration check (boardless fingertip Mode A & dual-board Mode B), covariance audit, CLI & web UI
+daily_check/           Daily geometric calibration check CLI (boardless fingertip Mode A & dual-board Mode B) & covariance audit
   finger_check.py      Head-camera fingertip ArUco (ID=1) 3D/2D end-to-end verification module
   refine_boardless.py  Boardless base-SE(2)/J1 drift refiner (no calibration boards needed if wrist cameras are intact)
   capture_boardless_refine.py  Supervised boardless train-pose sampler (with D435 AE+AWB warmup/restore)
@@ -110,9 +111,7 @@ Cloning the repository is enough to run the zero-hardware scene reconstruction s
 | `ROBORAS_PIPER_HEAD_JSON` | Optional path to a Piper head-camera calibration JSON for `piper/simbench/piper_ft_data.py` (falls back to embedded nominal D435 values) |
 | `ROBORAS_LOCK_DIR` | Directory for hardware device lock files (defaults to `/tmp/roboras_device_locks`) |
 | `ROBORAS_CAN_LEFT` / `ROBORAS_CAN_RIGHT` | SocketCAN interface names for `piper/calib/read_feedback.py` (defaults to `can0` / `can1`) |
-| `PIPER_HOST` | SSH target (e.g., `piper@<ROBOT_IP>`) for launching the remote daily-check UI via `daily_check/piper_check.sh` |
-| `PIPER_REMOTE_DIR` | Remote daily-check directory on the Piper workstation (defaults to `~/roboras/daily_check`) |
-| `PIPER_CHECK_PORT` | Port used by the daily-check web UI (defaults to `8765`) |
+| `ROBORAS_PIPER_OUT_DIR` | Output directory for `piper/s2r_fold_piper.py` (defaults to `./piper_out`) |
 | `FT_SEED` | Optional integer seed for fingertip-tag benchmark runs in `piper/simbench/` and `rp1/rp1_ft2.py` (defaults to `0`) |
 
 ### Usage
@@ -152,7 +151,7 @@ python3 rpw1/fit_p.py ours_p
 python3 rpw1/cov_rpw.py ./fit_ours_p.json
 
 # SAEP orthogonal equivalent projection (Piper, RPW1, RP1)
-python3 rpw1/s2r_fold/s2r_fold_piper.py left
+python3 piper/s2r_fold_piper.py left
 python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
 python3 rp1/s2r_fold_rp1_v3.py
 ```
@@ -220,12 +219,6 @@ python3 daily_check/refine_boardless.py \
 - Only re-run full dual-board calibration (`Mode B` / `fast_calib`) if a wrist camera/lens was bumped, remounted, or world-frame board registration changed.
 - For photorealistic appearance rendering on top of calibrated geometry, see the optional RobotDLSS adapter guide in [`optional/robotdlss/README.md`](optional/robotdlss/README.md).
 
-To launch the passive three-camera daily-check web UI on a Piper workstation via SSH port forwarding (read-only on CAN and cameras; sends no motion commands):
-
-```sh
-PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
-```
-
 ### Modules and workflows
 
 | Task | Where to start |
@@ -233,7 +226,7 @@ PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
 | Measured workcell scene reconstruction (RGB + ruler → OpenUSD) | [`scene/`](scene/) (`build_workcell.py`, `scene_package.py`, `examples/smoke_test.py`) |
 | Bundled pure-Python detection, geometry, and schema validation | [`ras/`](ras/) |
 | Unified calibration, sandwich covariance, and planar PnP | [`core/`](core/) (`nh.py`, `s2lib.py`, `pnp_planar.py`, `ftvis.py`) |
-| Product-manifold Lie-group solver and SAEP projection | [`core/manifold_core.py`](core/manifold_core.py) and [`rpw1/s2r_fold/`](rpw1/s2r_fold/) |
+| Product-manifold Lie-group solver and SAEP projection | [`core/manifold_core.py`](core/manifold_core.py), [`piper/s2r_fold_piper.py`](piper/s2r_fold_piper.py), and [`rpw1/s2r_fold/`](rpw1/s2r_fold/) |
 | Dual-arm Piper real-robot calibration, fast TSP/capture, and package export | [`piper/calib/`](piper/calib/) and [`piper/calib/fast_calib/`](piper/calib/fast_calib/) |
 | Dual-arm Piper synthetic benchmark | [`piper/simbench/`](piper/simbench/) |
 | Closed-loop Same-Action real-to-sim dynamic verification | [`piper/verify/`](piper/verify/) |

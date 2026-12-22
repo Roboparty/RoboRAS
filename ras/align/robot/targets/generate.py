@@ -4,9 +4,6 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.units import mm
-from reportlab.pdfgen.canvas import Canvas
 
 from .spec import get_dictionary, make_board, resolve_spec
 
@@ -47,6 +44,7 @@ def render_marker(marker_id, spec=None, *, dpi=None, quiet_zone_mm=None):
 
 
 def _marker(c, dictionary, mid, x, y, side):
+    from reportlab.lib.units import mm
     # Draw modules as vectors: measured black boundary is exactly side mm.
     modules = dictionary.markerSize + 2
     bits = cv2.aruco.generateImageMarker(dictionary, int(mid), modules, borderBits=1)
@@ -58,6 +56,8 @@ def _marker(c, dictionary, mid, x, y, side):
 
 
 def _page(c, entry, spec):
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.units import mm
     dictionary = get_dictionary(spec)
     kind, key = entry
     if kind == "board":
@@ -105,12 +105,14 @@ def _page(c, entry, spec):
 
 
 def _pdf(path, entries, spec):
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfbase.pdfdoc import ViewerPreferencesPDFDictionary
+    from reportlab.pdfgen.canvas import Canvas
     c = Canvas(str(path), pagesize=A4, invariant=1, pageCompression=1)
     c.setTitle("Calibration targets - print actual size 100%")
     c.setAuthor('ras.align.robot')
     c._doc.Catalog.ViewerPreferences = None
     # PDF viewer hint; the printed measurement remains authoritative.
-    from reportlab.pdfbase.pdfdoc import ViewerPreferencesPDFDictionary
     preferences = ViewerPreferencesPDFDictionary()
     preferences["PrintScaling"] = "None"
     c._doc.Catalog.ViewerPreferences = preferences

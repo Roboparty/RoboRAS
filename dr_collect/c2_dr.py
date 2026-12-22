@@ -1,16 +1,12 @@
-"""C2 域随机化：每条轨迹的 16 维几何扰动（每臂：基座 6 + J2–J5 零位 4 + 腕部相机安装 6）。
-mode: '0' / '1' / '2' / '4' …（标定协方差的倍数 γ）或 'hand'（人工范围，同样只作用在这 16 维）。
-同一个 seed 在各 γ 下用同一组标准正态数，只是倍数不同。'fix1'…'fix6'：固定偏差，所有 seed 相同。"""
+"""C2 / SAEP 16-D (+ 6-D camera) geometric DR sampler aligned with RoboRAS paper Eq. (s2r_domain).
+Supports modes 'G1'..'G5' (G5 with gamma=1.0 is the paper SAEP posterior; G1..G4 are Table 4 baselines).
+The same seed uses the same standard normal draw z16/z6 across groups and gamma values."""
 import hashlib, json, os
 from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 F = np.diag([1., -1., -1., 1.])
-
-
-def _load_rt():
-    path = Path(os.environ.get('ROBORAS_DR16_RUNTIME', Path(__file__).resolve().parent / 'dr16_runtime.json'))
-    return json.loads(path.read_text())
+GROUPS = ('G1', 'G2', 'G3', 'G4', 'G5')
 
 
 def _pose(v):
@@ -19,13 +15,6 @@ def _pose(v):
 
 def _rng(seed, side, tag='c2-dr16'):
     return np.random.default_rng(int.from_bytes(hashlib.sha256(f'{tag}:{seed}:{side}'.encode()).digest()[:8], 'little'))
-
-
-def _trunc(rng, sigma, bound, n):
-    a = rng.normal(0., sigma, n); bad = abs(a) > bound
-    while bad.any():
-        a[bad] = rng.normal(0., sigma, bad.sum()); bad = abs(a) > bound
-    return a
 
 
 def _resolve_main5_path():
@@ -87,42 +76,6 @@ def _main5(seed, mode, gamma=1.0):
 
 
 def record(seed, mode, gamma=1.0):
-    if mode in ('G1', 'G2', 'G3', 'G4', 'G5'):
-        return _main5(seed, mode, gamma=gamma)
-    hand = mode == 'hand'; fixed = None
-    if mode.startswith('f') and '@' in mode:
-        # 'f<k>@<γ>' / 'f<k>@hand'：第 k 组固定偏差（与 seed 无关），幅度取该策略自己的训练宽度
-        k, w = mode[1:].split('@'); fixed = int(k); assert 1 <= fixed <= 6; hand = w == 'hand'; gamma = None if hand else float(w)
-    elif mode.startswith('fix'):
-        # 固定偏差（"假想真机"）：与 seed 无关。fix1–4 = 从 N(0, Σ̂) 抽的 4 组；fix5/6 = fix1/2 的同方向 2 倍
-        k = int(mode[3:]); assert 1 <= k <= 6; fixed = k if k <= 4 else k-4; gamma = 1. if k <= 4 else 2.
-    else:
-        gamma = None if hand else float(mode)
-    RT = _load_rt()
-    rec = dict(schema='shake-calibration-dr/1', group='calib-dr', applied=hand or gamma > 0,
-               c2_dr=dict(mode=mode, dims_per_arm=16, calibrated_params_per_arm=73, runtime=RT['note']), arms={}, cameras={},
-               omitted=['link 18', 'gravity 2', 'backlash 6', 'intrinsics 7', 'controller', 'gripper', 'tool mount', 'head camera', 'focal'])
-    zero3 = [0.] * 3
-    for side in ('left', 'right'):
-        bias = np.zeros(6)
-        if hand:
-            rng = _rng(f'fixed{fixed}' if fixed else seed, side, 'c2-hand')
-            base = dict(translation_m=_trunc(rng, .002, .005, 3).tolist(), rotation_vector_deg=_trunc(rng, .2, .5, 3).tolist())
-            bias[1:5] = _trunc(rng, .002, .005, 4)
-            cam = dict(translation_m=_trunc(rng, .003, .009, 3).tolist(), rotation_vector_deg=_trunc(rng, 1., 3., 3).tolist(), focal_scale=1.)
-            extra = {}
-        else:
-            a = RT['arms'][side]; x = np.array(a['mean']); xi = (_rng(f'fixed{fixed}', side, 'c2-fixed') if fixed else _rng(seed, side)).standard_normal(16)
-            d = gamma * (np.linalg.cholesky(np.array(a['cov'])) @ xi); Tn = np.array(a['base_nominal'])
-            D = np.linalg.inv(_pose(x[:6]) @ Tn) @ _pose(x[:6] + d[:6]) @ Tn
-            bias[1:5] = d[6:10]
-            C = F @ np.linalg.inv(_pose(x[10:])) @ _pose(x[10:] + d[10:]) @ F
-            base = dict(local_matrix=D.tolist(), translation_m=zero3, rotation_vector_deg=zero3)
-            cam = dict(translation_m=C[:3, 3].tolist(), rotation_vector_deg=np.degrees(R.from_matrix(C[:3, :3]).as_rotvec()).tolist(), focal_scale=1.)
-            extra = dict(xi=xi.tolist(), delta16=d.tolist())
-        rec['arms'][side] = dict(encoder_bias_rad=bias.tolist(), base=base, tool=dict(translation_m=zero3, rotation_vector_deg=zero3),
-            gripper=dict(slope_scale=[1., 1.], zero_m=[0., 0.]),
-            controller=dict(delay_delta_s=[0.] * 6, vmax_scale=[1.] * 6, amax_scale=[1.] * 6, tau_fast_scale=[1.] * 6, tau_slow_scale=[1.] * 6), **extra)
-        rec['cameras'][side + '_wrist'] = cam
-    rec['cameras']['high'] = dict(translation_m=zero3, rotation_vector_deg=zero3, focal_scale=1.)
-    return rec
+    if mode not in GROUPS:
+        raise ValueError(f'Unknown calibration DR group {mode!r}; expected one of {GROUPS}')
+    return _main5(seed, mode, gamma=gamma)

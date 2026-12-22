@@ -24,8 +24,14 @@ ARMS = ('left', 'right')
 
 
 def setup(roboras, code, solve):
-    sys.path.insert(0, str(roboras)); import ras  # noqa: F401  (this copy wins over the path r2s_common adds)
-    sys.path.insert(0, str(Path(code) / 'r2s_newalgo')); sys.path.insert(0, str(Path(code) / 'r2s_algo'))
+    roboras_dir = Path(roboras)
+    code_dir = Path(code)
+    if roboras_dir.is_dir() and str(roboras_dir) not in sys.path:
+        sys.path.insert(0, str(roboras_dir))
+    import ras  # noqa: F401  (this copy wins over the path r2s_common adds)
+    for _cand in (code_dir / 'r2s_newalgo', code_dir / 'r2s_algo', code_dir):
+        if _cand.is_dir() and str(_cand) not in sys.path:
+            sys.path.insert(0, str(_cand))
     import r2s_common
     r2s_common.DATA = str(Path(solve).resolve()); r2s_common._task = r2s_common._cal = None
     import nh
@@ -155,7 +161,7 @@ def cmd_check(a, r2s, nh):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('mode', choices=('cov', 'check')); ap.add_argument('--solve', required=True); ap.add_argument('--out', required=True)
-    ap.add_argument('--roboras', default='/tmp/roboras-1204'); ap.add_argument('--code', default=str(HERE / 'r2s_code'))
+    ap.add_argument('--roboras', default=str(HERE.parent)); ap.add_argument('--code', default=str(HERE.parent / 'core'))
     ap.add_argument('--seeds', type=int, nargs='+', default=[101, 202, 303]); ap.add_argument('--splits', type=int, default=8); ap.add_argument('--sides', nargs='+', default=list(ARMS))
     a = ap.parse_args(); r2s, nh = setup(a.roboras, a.code, a.solve)
     (cmd_cov if a.mode == 'cov' else cmd_check)(a, r2s, nh)

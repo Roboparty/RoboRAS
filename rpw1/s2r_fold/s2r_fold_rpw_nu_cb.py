@@ -35,4 +35,5 @@ fam = {}
 for i, k in enumerate(names): fam.setdefault(k.split(':')[0], []).append(i)
 out['trunc_contrib_by_block'] = {f: [1e3*math.sqrt(np.mean([np.sum((g[:, I] @ xs[I])[3:]**2) for g in Gs])), 1e3*math.sqrt(np.mean([np.sum((g[:, I] @ xs[I])[:3]**2) for g in Gs]))] for f, I in fam.items() if f not in ('cbase', 'zero', 'mount')}
 print(json.dumps(out, indent=1))
+os.makedirs(os.path.join(_OUT, 's2r'), exist_ok=True)
 json.dump(out, open(os.path.join(_OUT, 's2r/s2r_fold_rpw1_213_nu_marginalised_chainbase.json'), 'w'), indent=1)

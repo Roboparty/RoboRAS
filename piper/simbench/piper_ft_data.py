@@ -1,7 +1,11 @@
 """Generate fingertip-tag head-camera observations for the Piper synthetic benchmark (PROTOCOL_fingertip_zh.md, 补充判据 v2). Usage: piper_ft_data.py <side>
 Writes ../out_ft2/data_<side>.json (+ .npz-free plain lists)."""
 import os, sys, json, math, numpy as np, cv2
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import nh, ftvis
 from nh import M
 from scipy.spatial.transform import Rotation as R

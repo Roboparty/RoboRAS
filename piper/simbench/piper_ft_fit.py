@@ -3,7 +3,11 @@ Usage: piper_ft_fit.py <side> <a|c> <ours|conv> [all|nat]
 a: wrist board only (head pose / tag mount not used in the fit; head px scored with PnP head pose and nominal tag mount).
 c: + head board images + head tag observations; head pose (prior 0.05 rad/50 mm) and tag mount (prior 0.1 rad/20 mm around nominal) estimated."""
 import os, sys, json, math, numpy as np, cv2
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 import nh, ftvis
 from nh import M
 from scipy.optimize import least_squares

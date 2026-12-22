@@ -18,6 +18,6 @@ ROBORAS_PATH="${ROBORAS_PATH:-$(cd "$ROOT/.." && pwd)}"
 exec "$PY" "$SHOOT" \
   --solve "${ROBORAS_SOLVE_DIR:-$D/solve_joint}" \
   --cov "${ROBORAS_COV_DIR:-$D/cov}" \
-  --code "${ROBORAS_CODE_DIR:-$D/r2s_code}" \
+  --code "${ROBORAS_CODE_DIR:-$(cd "$ROOT/.." && pwd)/core}" \
   --roboras "$ROBORAS_PATH" \
   --config "${ROBORAS_CONFIG:-$D/hardware.json}" "$@"
