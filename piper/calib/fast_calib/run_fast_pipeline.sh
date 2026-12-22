@@ -19,12 +19,13 @@ set -euo pipefail
 
 KIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CALIB_DIR="$(cd "${KIT_DIR}/.." && pwd)"
+REPO_ROOT="$(cd "${CALIB_DIR}/../.." && pwd)"
 if [[ -n "${ROBORAS_ENV_SH:-}" && -f "${ROBORAS_ENV_SH}" ]]; then
   # shellcheck disable=SC1090
   source "${ROBORAS_ENV_SH}"
 fi
 PY="${PYTHON:-${P:-python3}}"
-export PYTHONPATH="${KIT_DIR}:${CALIB_DIR}:${PYTHONPATH:-}"
+export PYTHONPATH="${REPO_ROOT}:${KIT_DIR}:${CALIB_DIR}:${PYTHONPATH:-}"
 
 WORKCELL=""
 PLAN=""

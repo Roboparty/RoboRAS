@@ -51,8 +51,11 @@ core/                  Step 2 & 3: Unified calibration solver, two-level Godambe
   ftvis.py             Fingertip-tag visibility and self-occlusion filtering
 ras/                   Bundled minimal pure-Python geometry, target detection, schema validation, and robot configs
 piper/                 Dual-arm AgileX Piper platform
-  calib/               Supervised real-robot capture, joint wrist+fingertip solve, and package export
+  calib/               Supervised real-robot capture, templates, baseline builder, and joint wrist+fingertip solve
+    templates/         JSON templates for hardware.json, cameras.json, base_guess.json, and paper_error_model.json
+    build_nominal_baseline.py  Build ras/layered-input/1 nominal-baseline.json from workcell.json + RobotSpec
     fast_calib/        Zero-loss L_inf TSP tour optimizer, decoupled fast capture, and multi-core offline enricher
+  export_saep_dr_config.py     Export c2_dr/main5/1 dr_main5_config.json from calibrated covariance `.npz` files
   simbench/            Synthetic benchmark and fingertip-tag evaluation
   verify/              Closed-loop Same-Action dynamic rollout verification against calibrated Robot Packages
   s2r_fold_piper.py    SAEP projection on the unified Piper M5G model
@@ -164,18 +167,38 @@ Run the full workflow from workcell scene capture → zero-loss fast dual-board 
 # 1. Hardened D435 head-camera workcell capture (fixes cold-manual-WB color cast via freeze_awb)
 python3 scene/capture_head_workcell.py --serial <HEAD_CAMERA_SERIAL> --out ./workcell_capture
 
-# 2. Fast zero-loss dual-board capture + parallel layered solve (see piper/calib/fast_calib/README.md)
-PIPER_OPERATOR_AT_ESTOP=CONFIRMED bash piper/calib/fast_calib/run_fast_pipeline.sh \
-  --workcell ./workcell.json --plan ./plan.json --config ./hardware.json \
-  --baseline ./nominal-baseline.json --out-dir ./calib_run
+# 2. Survey dual boards (A/B), generate collision-checked pose plan, and build nominal baseline
+#    Copy & fill templates in piper/calib/templates/{hardware,cameras,base_guess}.template.json first.
+python3 -m ras robot workcell-survey \
+  --images ./workcell_capture/head_0.png \
+  --cameras ./cameras.json \
+  --base-guess ./base_guess.json \
+  --config ./hardware.json \
+  --out ./calib_run/workcell.json
+python3 -m ras robot auto-plan --workcell ./calib_run/workcell.json --out ./calib_run/plan.json
+python3 piper/calib/build_nominal_baseline.py --workcell ./calib_run/workcell.json --out ./calib_run/nominal-baseline.json
 
-# 3. Head-facing fingertip ArUco (ID=1, 15 mm) capture + joint wrist+fingertip layered solve
+# 3. Fast zero-loss dual-board capture + parallel layered solve (see piper/calib/fast_calib/README.md)
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED bash piper/calib/fast_calib/run_fast_pipeline.sh \
+  --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --config ./hardware.json \
+  --baseline ./calib_run/nominal-baseline.json \
+  --error-model piper/calib/templates/paper_error_model.json \
+  --out-dir ./calib_run
+
+# 4. Head-facing fingertip ArUco (ID=1, 15 mm) capture + joint wrist+fingertip layered solve
 python3 piper/calib/plan_finger_markers.py --work-dir ./calib_run
 PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/calib/capture_finger_markers.py --mode full --work-dir ./calib_run
 python3 piper/calib/solve_joint_markers.py --work-dir ./calib_run
 python3 piper/calib/fast_layered_solve.py --input ./calib_run/solve_joint/task_joint.json --output ./calib_run/solve_joint/calibration.json --preset top4
 
-# 4. Export Robot Package inputs & run Same-Action dynamic verification (see piper/verify/README.md)
+# 5. Compute Godambe sandwich covariance & export SAEP DR config (`dr_main5_config.json`) for Step 4 collection
+python3 daily_check/calib_cov.py cov --solve ./calib_run/solve_joint --out ./calib_run/cov
+python3 piper/export_saep_dr_config.py \
+  --cov-dir ./calib_run/cov \
+  --solve-dir ./calib_run/solve_joint \
+  --out ./calib_run/dr_main5_config.json
+
+# 6. Run Same-Action dynamic verification against the calibrated Robot Package (see piper/verify/README.md)
 python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --result ./calib_run/capture-r2/result.json --out ./traj_commands.json
 python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
 ```

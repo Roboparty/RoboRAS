@@ -14,16 +14,23 @@ Accelerates full dual-arm Piper geometric calibration (`optimize_plan_tsp.py` + 
 ## Usage
 
 ```sh
-# 1. Reorder plan.json by collision-safe shortest joint-space tour
+# 0. Copy & fill templates in piper/calib/templates/ then generate workcell.json, plan.json, and nominal-baseline.json
+python3 -m ras robot workcell-survey \
+  --images ./head_0.png --cameras ./cameras.json --base-guess ./base_guess.json --config ./hardware.json \
+  --out ./calib_run/workcell.json
+python3 -m ras robot auto-plan --workcell ./calib_run/workcell.json --out ./calib_run/plan.json
+python3 piper/calib/build_nominal_baseline.py --workcell ./calib_run/workcell.json --out ./calib_run/nominal-baseline.json
+
+# 1. Reorder plan.json by collision-safe shortest joint-space tour (optional standalone check)
 python3 piper/calib/fast_calib/optimize_plan_tsp.py \
-  --plan plan.json --workcell workcell.json --out plan_tsp.json
+  --plan ./calib_run/plan.json --workcell ./calib_run/workcell.json --out ./calib_run/plan_tsp.json
 
 # 2. End-to-end 2-round fast capture + offline enrich + parallel layered solve
 PIPER_OPERATOR_AT_ESTOP=CONFIRMED bash piper/calib/fast_calib/run_fast_pipeline.sh \
-  --workcell workcell.json \
-  --plan plan.json \
-  --config hardware.json \
-  --baseline nominal-baseline.json \
-  --error-model paper-error-model.json \
+  --workcell ./calib_run/workcell.json \
+  --plan ./calib_run/plan.json \
+  --config ./hardware.json \
+  --baseline ./calib_run/nominal-baseline.json \
+  --error-model piper/calib/templates/paper_error_model.json \
   --out-dir ./calib_run
 ```

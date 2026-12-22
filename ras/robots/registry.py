@@ -9,8 +9,8 @@ from ras.robots.spec import load_spec, RobotSpec
 @dataclass(frozen=True)
 class RobotRegistration:
     name: str
-    driver: str
-    runtime: str | None
+    driver: str | None = None
+    runtime: str | None = None
     spec_source: object = None
     collection_cli: str | None = None
     render_entrypoint: str | None = None
@@ -26,10 +26,10 @@ class RobotRegistration:
 _REGISTRY = {}
 
 
-def register_robot(name, driver, runtime=None, *, spec=None, collection_cli=None, render_entrypoint=None):
+def register_robot(name, driver=None, runtime=None, *, spec=None, collection_cli=None, render_entrypoint=None):
     if not re.fullmatch(r'[a-z][a-z0-9-]*', name) or name in _REGISTRY:
         raise ValueError('机器人名无效或重复：' + name)
-    if ':' not in driver:
+    if driver is not None and ':' not in driver:
         raise ValueError('driver 需要 module:class')
     _REGISTRY[name] = RobotRegistration(name, driver, runtime, spec, collection_cli, render_entrypoint)
 
@@ -47,18 +47,17 @@ def get_robot(name=None):
 
 
 def create_driver(name=None, **kwargs):
-    module, cls = get_robot(name).driver.split(':', 1)
+    reg = get_robot(name)
+    if reg.driver is None:
+        raise NotImplementedError(f'{reg.name} hardware driver is not bundled')
+    module, cls = reg.driver.split(':', 1)
     return getattr(import_module(module), cls)(**kwargs)
 
 
 DEFAULT_ROBOT = 'piper'
 
-for _name, _module in [('piper', 'piper'), ('rpw', 'rpw')]:
-    register_robot(
-        _name,
-        f'ras.robots.{_module}.driver:' + ('PiperDriver' if _name == 'piper' else 'Driver'),
-        'ras.robots.piper.runtime' if _name == 'piper' else None,
-    )
+register_robot('piper', 'ras.robots.piper.driver:PiperDriver', 'ras.robots.piper.runtime')
+register_robot('rpw', None, None)
 
 # Historical artifact identities are decoded here, never as import/command aliases.
 LEGACY_ARTIFACT_MODEL = 'piper-dual'
@@ -85,7 +84,5 @@ MODEL_FAMILIES = {
     'piper-layered-v1': ModelFamily(
         'ras.robots.piper.calibration.selection:solve_layered',
         'ras.robots.piper.calibration.geometry:Geometry',
-        'ras.robots.piper.calibration.artifacts:build_holdout',
-        'ras.robots.piper.calibration.evaluation:evaluation_models',
-        'ras.robots.piper.calibration.error_options:options')}
+        preparation_options_entrypoint='ras.robots.piper.calibration.error_options:options')}
 ARTIFACT_EXPORTERS = {}

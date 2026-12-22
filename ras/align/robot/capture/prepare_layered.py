@@ -76,9 +76,12 @@ def _row(record, frame, board_name, board, split):
 def _roots(value):
     if value is None:
         return []
-    if isinstance(value, (str, Path)):
-        return [Path(value).resolve()]
-    return [Path(item).resolve() for item in value]
+    items = [value] if isinstance(value, (str, Path)) else list(value)
+    out = []
+    for item in items:
+        p = Path(item).resolve()
+        out.append(p.parent if p.name == "capture.json" else p)
+    return out
 
 
 def _marker_observation(record, frame, marker_id, marker):

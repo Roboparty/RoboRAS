@@ -6,6 +6,7 @@ import ast
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -97,11 +98,11 @@ def test_imports() -> list[str]:
         "ras.robots.registry",
         "piper.calib.fast_layered_solve",
         "piper.calib.fast_calib.optimize_plan_tsp",
+        "piper.calib.build_nominal_baseline",
+        "piper.export_saep_dr_config",
         "piper.verify.eval_dynamics_only",
     ]
-    optional_viz_modules = [
-        "piper.verify.eval_dynamics_only",
-    ]
+    optional_viz_modules: list[str] = []
     loaded: list[str] = []
     skipped_optional: list[str] = []
     for name in modules:
@@ -261,12 +262,40 @@ def test_repo_contracts() -> dict:
     specs = [ras_registry.get_robot(n).spec() for n in names]
     assert len(specs) == 2
 
+    # Verify every dynamic registry entrypoint resolves to real bundled code.
+    resolved_entrypoints: list[str] = []
+    for name in names:
+        reg = ras_registry.get_robot(name)
+        if reg.driver is not None:
+            mod_name, attr = reg.driver.split(":", 1)
+            mod = importlib.import_module(mod_name)
+            assert hasattr(mod, attr), f"Missing driver attribute {reg.driver}"
+            resolved_entrypoints.append(reg.driver)
+        if reg.runtime is not None:
+            importlib.import_module(reg.runtime)
+            resolved_entrypoints.append(reg.runtime)
+    for fam_name, fam in ras_registry.MODEL_FAMILIES.items():
+        for field in (
+            "solve_entrypoint",
+            "geometry_entrypoint",
+            "build_entrypoint",
+            "evaluation_entrypoint",
+            "preparation_options_entrypoint",
+        ):
+            target = getattr(fam, field)
+            if target is None:
+                continue
+            mod_name, attr = target.split(":", 1)
+            mod = importlib.import_module(mod_name)
+            assert hasattr(mod, attr), f"Missing ModelFamily({fam_name}).{field}: {target}"
+            resolved_entrypoints.append(target)
+
     schema_dir = REPO_ROOT / "ras" / "core" / "schemas"
     for schema_id, fname in ras_validate.KINDS.items():
         path = schema_dir / fname
         assert path.is_file(), f"Missing schema file for {schema_id}: {path}"
 
-    # Static AST local-import audit across all non-project_page Python files.
+    # Full dotted + relative AST import resolution across all non-project_page Python files.
     stdlib = set(sys.stdlib_module_names)
     third_party = {
         "numpy", "scipy", "cv2", "yaml", "jsonschema", "referencing",
@@ -281,6 +310,9 @@ def test_repo_contracts() -> dict:
         REPO_ROOT / "rpw1",
         REPO_ROOT / "rp1",
         REPO_ROOT / "daily_check",
+        REPO_ROOT / "piper" / "calib",
+        REPO_ROOT / "piper" / "calib" / "fast_calib",
+        REPO_ROOT / "piper" / "verify",
         REPO_ROOT / "dr_collect",
         REPO_ROOT / "dr_collect" / "mj_code",
         REPO_ROOT / "dr_collect" / "mj_code" / "reach_g5",
@@ -288,6 +320,24 @@ def test_repo_contracts() -> dict:
         pkg_dir / "code" / "v3_helpers",
         pkg_dir / "scene",
     ]
+
+    def _resolve_mod(parts: list[str], bases: list[Path]) -> Path | None:
+        for base in bases:
+            cur = base
+            ok = True
+            for i, part in enumerate(parts):
+                last = i == len(parts) - 1
+                if (cur / part).is_dir():
+                    cur = cur / part
+                elif last and (cur / f"{part}.py").is_file():
+                    cur = cur / f"{part}.py"
+                else:
+                    ok = False
+                    break
+            if ok:
+                return cur
+        return None
+
     missing: list[str] = []
     scanned = 0
     for py_path in sorted(REPO_ROOT.rglob("*.py")):
@@ -298,22 +348,295 @@ def test_repo_contracts() -> dict:
         search_dirs = [py_path.parent, *common_dirs]
         tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(rel))
         for node in ast.walk(tree):
-            tops: list[str] = []
             if isinstance(node, ast.Import):
-                tops = [alias.name.split(".")[0] for alias in node.names]
-            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                tops = [node.module.split(".")[0]]
-            for top in tops:
-                if top in stdlib or top in third_party:
-                    continue
-                if not any((d / f"{top}.py").is_file() or (d / top).is_dir() for d in search_dirs):
-                    missing.append(f"{rel}:{node.lineno} -> {top}")
-    assert not missing, "Unresolved local imports:\n" + "\n".join(missing)
+                for alias in node.names:
+                    parts = alias.name.split(".")
+                    if parts[0] in stdlib or parts[0] in third_party:
+                        continue
+                    if _resolve_mod(parts, search_dirs) is None:
+                        missing.append(f"{rel}:{node.lineno} -> import {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                if node.level > 0:
+                    anchor = py_path.parent
+                    for _ in range(node.level - 1):
+                        anchor = anchor.parent
+                    mod_parts = node.module.split(".") if node.module else []
+                    target = _resolve_mod(mod_parts, [anchor]) if mod_parts else anchor
+                    if target is None:
+                        missing.append(f"{rel}:{node.lineno} -> from {'.' * node.level}{node.module or ''}")
+                    elif target.is_dir():
+                        init_py = target / "__init__.py"
+                        init_txt = init_py.read_text(encoding="utf-8") if init_py.is_file() else ""
+                        for alias in node.names:
+                            if alias.name == "*":
+                                continue
+                            if not (
+                                (target / f"{alias.name}.py").is_file()
+                                or (target / alias.name).is_dir()
+                                or alias.name in init_txt
+                            ):
+                                missing.append(
+                                    f"{rel}:{node.lineno} -> from {'.' * node.level}{node.module or ''} import {alias.name}"
+                                )
+                else:
+                    if not node.module:
+                        continue
+                    parts = node.module.split(".")
+                    if parts[0] in stdlib or parts[0] in third_party:
+                        continue
+                    target = _resolve_mod(parts, search_dirs)
+                    if target is None:
+                        missing.append(f"{rel}:{node.lineno} -> from {node.module}")
+                    elif target.is_dir():
+                        init_py = target / "__init__.py"
+                        init_txt = init_py.read_text(encoding="utf-8") if init_py.is_file() else ""
+                        for alias in node.names:
+                            if alias.name == "*":
+                                continue
+                            if not (
+                                (target / f"{alias.name}.py").is_file()
+                                or (target / alias.name).is_dir()
+                                or alias.name in init_txt
+                            ):
+                                missing.append(f"{rel}:{node.lineno} -> from {node.module} import {alias.name}")
+    assert not missing, "Unresolved local/relative imports:\n" + "\n".join(missing)
     return {
         "robots": list(names),
         "schemas": sorted(ras_validate.KINDS.values()),
+        "entrypoints_resolved": len(resolved_entrypoints),
         "python_files_import_audited": scanned,
     }
+
+
+def _synthesize_dual_board_image(width: int, height: int, K: np.ndarray, T_head_A: np.ndarray, T_head_B: np.ndarray):
+    import cv2
+    from ras.align.robot.targets import make_board, resolve_spec
+
+    spec = resolve_spec(None)
+    canvas = np.full((height, width, 3), 245, dtype=np.uint8)
+
+    def warp_board(name: str, T_cam_board: np.ndarray) -> None:
+        b = spec["boards"][name]
+        bw_m = b["cols"] * b["square_mm"] / 1000.0
+        bh_m = b["rows"] * b["square_mm"] / 1000.0
+        tex_w, tex_h = 800, max(1, round(800 * bh_m / bw_m))
+        gray = make_board(name, spec).generateImage((tex_w, tex_h), marginSize=0, borderBits=1)
+        bgr = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        # Add white quiet margin around the board pattern for crisp marker detection.
+        pad = 24
+        bgr = cv2.copyMakeBorder(bgr, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+        sx = bw_m / tex_w
+        sy = bh_m / tex_h
+        world_quad = np.array(
+            [
+                [-pad * sx, -pad * sy, 0.0],
+                [(tex_w + pad) * sx, -pad * sy, 0.0],
+                [(tex_w + pad) * sx, (tex_h + pad) * sy, 0.0],
+                [-pad * sx, (tex_h + pad) * sy, 0.0],
+            ],
+            dtype=np.float64,
+        )
+        rvec, _ = cv2.Rodrigues(T_cam_board[:3, :3])
+        tvec = T_cam_board[:3, 3]
+        dst, _ = cv2.projectPoints(world_quad, rvec, tvec, K, np.zeros(5))
+        src = np.array([[0, 0], [bgr.shape[1] - 1, 0], [bgr.shape[1] - 1, bgr.shape[0] - 1], [0, bgr.shape[0] - 1]], dtype=np.float32)
+        H = cv2.getPerspectiveTransform(src, dst.reshape(4, 2).astype(np.float32))
+        warped = cv2.warpPerspective(bgr, H, (width, height), borderValue=(255, 255, 255))
+        mask = np.zeros((height, width), dtype=np.uint8)
+        cv2.fillConvexPoly(mask, np.rint(dst.reshape(4, 2)).astype(np.int32), 255)
+        canvas[mask > 0] = warped[mask > 0]
+
+    warp_board("A", T_head_A)
+    warp_board("B", T_head_B)
+    return canvas
+
+
+def test_end_to_end_bridges() -> dict:
+    import cv2
+    from scipy.spatial.transform import Rotation
+    from ras.robots.piper.calibration.geometry import Geometry, layout
+
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    clean_env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    with tempfile.TemporaryDirectory(prefix="roboras_e2e_bridges_") as tmp:
+        tmp_path = Path(tmp)
+        # 1. Synthetic dual-board image -> workcell-survey -> build_nominal_baseline.py -> Geometry
+        width, height = 1280, 720
+        K = np.array([[910.0, 0.0, 640.0], [0.0, 910.0, 360.0], [0.0, 0.0, 1.0]], dtype=float)
+        # Camera above midpoint looking cleanly at Board A and 35-deg inclined Board B (z_head < 0 in Board-A frame).
+        T_wb = np.eye(4)
+        T_wb[:3, :3] = Rotation.from_euler("y", np.deg2rad(-35.0)).as_matrix()
+        T_wb[:3, 3] = np.array([0.36, 0.0, -0.02], dtype=float)
+        eye = np.array([0.28, 0.20, -0.78], dtype=float)
+        target = np.array([0.28, 0.09, -0.03], dtype=float)
+        z_cam = target - eye
+        z_cam /= np.linalg.norm(z_cam)
+        x_cam = np.array([1.0, 0.0, 0.0])
+        y_cam = np.cross(z_cam, x_cam)
+        y_cam /= np.linalg.norm(y_cam)
+        x_cam = np.cross(y_cam, z_cam)
+        T_wh = np.eye(4)
+        T_wh[:3, :3] = np.column_stack([x_cam, y_cam, z_cam])
+        T_wh[:3, 3] = eye
+        T_ha = np.linalg.inv(T_wh)
+        T_hb = np.linalg.inv(T_wh) @ T_wb
+
+        img = _synthesize_dual_board_image(width, height, K, T_ha, T_hb)
+        img_path = tmp_path / "head_0.png"
+        assert cv2.imwrite(str(img_path), img)
+
+        cams_cfg = json.loads((REPO_ROOT / "piper/calib/templates/cameras.template.json").read_text(encoding="utf-8"))
+        base_guess = json.loads((REPO_ROOT / "piper/calib/templates/base_guess.template.json").read_text(encoding="utf-8"))
+        cams_path = tmp_path / "cameras.json"
+        bg_path = tmp_path / "base_guess.json"
+        wc_path = tmp_path / "workcell.json"
+        nb_path = tmp_path / "nominal-baseline.json"
+        cams_path.write_text(json.dumps(cams_cfg), encoding="utf-8")
+        bg_path.write_text(json.dumps(base_guess), encoding="utf-8")
+
+        subprocess.run(
+            [
+                sys.executable, "-m", "ras", "robot", "workcell-survey",
+                "--images", str(img_path),
+                "--cameras", str(cams_path),
+                "--base-guess", str(bg_path),
+                "--out", str(wc_path),
+            ],
+            cwd=str(REPO_ROOT),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        wc = json.loads(wc_path.read_text(encoding="utf-8"))
+        assert wc["accepted"] is True, f"workcell-survey failed: {wc}"
+
+        subprocess.run(
+            [sys.executable, str(REPO_ROOT / "piper/calib/build_nominal_baseline.py"), "--workcell", str(wc_path), "--out", str(nb_path)],
+            cwd=str(tmp_path),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        for side in ("left", "right"):
+            Geometry(nb["baseline"], nb["boards"], side)
+
+        # 2. Synthetic head_pnp calibration via `python3 -m ras robot calibrate --mode head_pnp`
+        pts = np.array([[0.0, 0.0, 0.0], [0.2, 0.0, 0.0], [0.2, 0.15, 0.0], [0.0, 0.15, 0.0], [0.1, 0.075, 0.0]], dtype=float)
+        rvec, _ = cv2.Rodrigues(T_ha[:3, :3])
+        uv, _ = cv2.projectPoints(pts, rvec, T_ha[:3, 3], K, np.zeros(5))
+        hpnp_in = tmp_path / "head_pnp_in.json"
+        hpnp_out = tmp_path / "head.json"
+        hpnp_in.write_text(
+            json.dumps(
+                {
+                    "mode": "head_pnp",
+                    "points_world_m": pts.tolist(),
+                    "image_points_px": uv.reshape(-1, 2).tolist(),
+                    "K": K.tolist(),
+                    "D": [0.0] * 5,
+                }
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run(
+            [sys.executable, "-m", "ras", "robot", "calibrate", "--mode", "head_pnp", "--input", str(hpnp_in), "--output", str(hpnp_out)],
+            cwd=str(REPO_ROOT),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        head_doc = json.loads(hpnp_out.read_text(encoding="utf-8"))
+        head_rms = float(head_doc["solver_result"]["rms_px"])
+        assert head_rms < 1e-3, f"Expected head_pnp rms_px < 1e-3, got {head_rms}"
+
+        # 3. Export SAEP DR config from synthetic 73-param cov_{left,right}.npz -> saep_dr.sample & c2_dr.record
+        pkg_dir = REPO_ROOT / "dr_collect" / "packages" / "rp121-calib1204" / "fast" / "package"
+        rm_path = pkg_dir / "scene" / "calibration" / "runtime_model.json"
+        lay_map, _, _ = layout("M5G", "strong")
+        names = []
+        for k, sl in sorted(lay_map.items(), key=lambda kv: kv[1].start):
+            names.extend([f"{k}[{i}]" for i in range(sl.stop - sl.start)])
+        for k, cnt in (("backlash", 6), ("session:r1", 6), ("session:r2", 6), ("board:B1", 6), ("board:B2", 6), ("intrinsics", 7)):
+            names.extend([f"{k}[{i}]" for i in range(cnt)])
+        assert len(names) == 73
+        cov_dir = tmp_path / "cov"
+        cov_dir.mkdir()
+        rng = np.random.default_rng(7)
+        for side in ("left", "right"):
+            A = rng.normal(scale=1e-3, size=(73, 73))
+            V = A @ A.T + 1e-6 * np.eye(73)
+            Ai = 0.05 * V
+            Sb = 1e-5 * np.eye(6)
+            np.savez(
+                cov_dir / f"cov_{side}.npz",
+                names=np.asarray(names),
+                x_map=np.zeros(73),
+                V_actual=V,
+                V_laplace=Ai,
+                prior_sigma=np.full(73, 0.05),
+                Sigma_b=Sb,
+            )
+        dr_out = tmp_path / "dr_main5_config.json"
+        subprocess.run(
+            [
+                sys.executable, str(REPO_ROOT / "piper/export_saep_dr_config.py"),
+                "--cov-dir", str(cov_dir),
+                "--runtime-model", str(rm_path),
+                "--n-cfg", "12",
+                "--out", str(dr_out),
+            ],
+            cwd=str(tmp_path),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        from dr_collect import c2_dr
+        from dr_collect.mj_code import saep_dr
+
+        saep_rec = saep_dr.sample(11, group="G5", gamma=1.0, config_path=dr_out)
+        assert saep_rec["calib_group"] == "G5"
+        prev_cfg = os.environ.get("R6_CALIB_DR_CONFIG")
+        try:
+            os.environ["R6_CALIB_DR_CONFIG"] = str(dr_out)
+            c2_rec = c2_dr.record(11, "G5", gamma=1.0)
+            assert c2_rec["c2_dr"]["mode"] == "G5"
+        finally:
+            if prev_cfg is None:
+                os.environ.pop("R6_CALIB_DR_CONFIG", None)
+            else:
+                os.environ["R6_CALIB_DR_CONFIG"] = prev_cfg
+
+        # 4. Closed-loop dynamics sim against open-source package layout (`scene/control.json` + `scene/calibration/*`)
+        from piper.verify.eval_dynamics_only import run_closed_loop_sim
+
+        t_grid = np.arange(0.0, 0.1, 0.005)
+        sim = run_closed_loop_sim(
+            t_grid,
+            [(0.0, np.zeros(6))],
+            [(0.0, np.zeros(6))],
+            [(0.0, 0.04)],
+            [(0.0, 0.04)],
+            np.zeros(6),
+            np.zeros(6),
+            40.0,
+            40.0,
+            pkg_dir,
+        )
+        assert sim["q_AB_left"].shape == (len(t_grid), 6)
+        assert sim["g_C_right_mm"].shape == (len(t_grid),)
+
+        return {
+            "workcell_survey_accepted": True,
+            "head_pnp_rms_px": round(head_rms, 6),
+            "exported_dr_groups": sorted(json.loads(dr_out.read_text(encoding="utf-8"))["groups"].keys()),
+            "eval_dynamics_steps": int(len(t_grid)),
+        }
 
 
 def main() -> None:
@@ -327,6 +650,7 @@ def main() -> None:
         "scene_smoke": test_scene_smoke(),
         "saep_projection": test_saep_projection(),
         "repo_contracts": test_repo_contracts(),
+        "end_to_end_bridges": test_end_to_end_bridges(),
         "dr_collect_backbone": test_dr_collect_backbone(),
     }
     print(json.dumps(report, indent=2))

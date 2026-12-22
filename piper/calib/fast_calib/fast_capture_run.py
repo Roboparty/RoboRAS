@@ -17,6 +17,12 @@ import sys
 import time
 from pathlib import Path
 
+_KIT_DIR = str(Path(__file__).resolve().parent)
+_REPO_ROOT = str(Path(__file__).resolve().parents[3])
+for _p in (_REPO_ROOT, _KIT_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
 import cv2
 import numpy as np
 

@@ -1,0 +1,31 @@
+{
+  "buses": {
+    "left": "can0",
+    "right": "can1"
+  },
+  "cameras": {
+    "head": {
+      "serial": "<HEAD_D435_SERIAL>",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "depth": false
+    },
+    "left": {
+      "serial": "<LEFT_WRIST_D435_SERIAL>",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "depth": false
+    },
+    "right": {
+      "serial": "<RIGHT_WRIST_D435_SERIAL>",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "depth": false
+    }
+  },
+  "lock_dir": "/tmp/roboras_device_locks",
+  "gripper_max_opening_m": 0.070
+}

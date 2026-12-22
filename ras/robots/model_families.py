@@ -12,8 +12,8 @@ def _call(target, *args, **kwargs):
 class ModelFamily:
     solve_entrypoint: str
     geometry_entrypoint: str
-    build_entrypoint: str
-    evaluation_entrypoint: str
+    build_entrypoint: str | None = None
+    evaluation_entrypoint: str | None = None
     preparation_options_entrypoint: str | None = None
 
     def preparation_options(self, value=None):
@@ -26,9 +26,13 @@ class ModelFamily:
         return _call(self.geometry_entrypoint, *args, **kwargs)
 
     def build_holdout(self, *args, **kwargs):
+        if not self.build_entrypoint:
+            raise NotImplementedError('build_holdout entrypoint is not bundled')
         return _call(self.build_entrypoint, *args, **kwargs)
 
     def evaluation_models(self, *args, **kwargs):
+        if not self.evaluation_entrypoint:
+            raise NotImplementedError('evaluation_models entrypoint is not bundled')
         return _call(self.evaluation_entrypoint, *args, **kwargs)
 
 

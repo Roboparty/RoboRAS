@@ -8,6 +8,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+_REPO_ROOT = str(HERE.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 ARMS = ('left', 'right'); CN = dict(left='左臂', right='右臂')
 
 

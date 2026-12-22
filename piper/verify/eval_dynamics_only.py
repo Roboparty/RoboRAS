@@ -4,9 +4,6 @@ import argparse
 import json
 from pathlib import Path
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -79,11 +76,56 @@ class GripperSimC:
         return self.feedback_mm
 
 
+def _first_existing(candidates):
+    for p in candidates:
+        if p.is_file():
+            return p
+    raise FileNotFoundError(f'None of expected package files exist: {[str(p) for p in candidates]}')
+
+
+def _load_package_dynamics(pkg_dir: Path):
+    """Load A/B/C dynamics from open-source `scene/` package layout (or legacy `intact_profile/`)."""
+    ctrl = {}
+    for s in ('left', 'right'):
+        cp = _first_existing([
+            pkg_dir / f'scene/calibration/{s}_100.json',
+            pkg_dir / f'calibration/{s}_100.json',
+            pkg_dir / f'intact_profile/{s}_100.json',
+        ])
+        doc = json.loads(cp.read_text(encoding='utf-8'))
+        ctrl[s] = doc.get('parameters') or doc['solver_result']['parameters']
+
+    gp = _first_existing([
+        pkg_dir / 'scene/calibration/gripper.json',
+        pkg_dir / 'calibration/gripper.json',
+        pkg_dir / 'intact_profile/selected-C.json',
+    ])
+    sc = json.loads(gp.read_text(encoding='utf-8'))
+
+    b_defaults = dict(stiffness=1000.0, damping=200.0, armature=0.01, velocity_limit_rad_s=3.0, max_force=100.0)
+    control_json = next(
+        (p for p in (pkg_dir / 'scene/control.json', pkg_dir / 'control.json') if p.is_file()),
+        None,
+    )
+    if control_json is not None:
+        ctrl_doc = json.loads(control_json.read_text(encoding='utf-8'))
+        b_cfg = {**b_defaults, **(ctrl_doc.get('B') or {})}
+    else:
+        prof_path = pkg_dir / 'intact_profile/profile.json'
+        prof = json.loads(prof_path.read_text(encoding='utf-8')) if prof_path.is_file() else {}
+        b_src = prof.get('b_control') or {}
+        b_cfg = {
+            **b_defaults,
+            **b_src,
+            'velocity_limit_rad_s': prof.get('b_velocity_limit_rad_s', b_defaults['velocity_limit_rad_s']),
+        }
+    return ctrl, sc, b_cfg
+
+
 def run_closed_loop_sim(t_grid, cmd_events_L, cmd_events_R, grip_events_L, grip_events_R, q0_L, q0_R, g0_L_mm, g0_R_mm, pkg_dir):
     """Strictly consumes ONLY commands + t=0 initial states (ZERO q_real(t>0) access!)."""
-    prof = json.loads((pkg_dir / 'intact_profile/profile.json').read_text())
-    ctrl = {s: json.loads((pkg_dir / f'intact_profile/{s}_100.json').read_text())['parameters'] for s in ('left', 'right')}
-    sc = json.loads((pkg_dir / 'intact_profile/selected-C.json').read_text())
+    pkg_dir = Path(pkg_dir)
+    ctrl, sc, b_cfg = _load_package_dynamics(pkg_dir)
 
     arm_A = {'left': StreamingAccelMoveJ(ctrl['left'], q0_L), 'right': StreamingAccelMoveJ(ctrl['right'], q0_R)}
     grip_C = {
@@ -91,12 +133,12 @@ def run_closed_loop_sim(t_grid, cmd_events_L, cmd_events_R, grip_events_L, grip_
         'right': GripperSimC(sc['arms']['right']['dynamics_source']['shared_dynamic'], g0_R_mm),
     }
 
-    # B-layer PD parameters from robot package profile.json
-    kp = float(prof['b_control']['stiffness']) if 'b_control' in prof else 1000.0
-    kd = float(prof['b_control']['damping']) if 'b_control' in prof else 200.0
-    armature = float(prof['b_control']['armature']) if 'b_control' in prof else 0.01
-    vmax_b = float(prof.get('b_velocity_limit_rad_s', 3.0))
-    effort_lim = 100.0
+    # B-layer PD parameters from calibrated Robot Package
+    kp = float(b_cfg['stiffness'])
+    kd = float(b_cfg['damping'])
+    armature = float(b_cfg['armature'])
+    vmax_b = float(b_cfg['velocity_limit_rad_s'])
+    effort_lim = float(b_cfg['max_force'])
 
     q_B = {'left': np.asarray(q0_L, float).copy(), 'right': np.asarray(q0_R, float).copy()}
     dq_B = {'left': np.zeros(6), 'right': np.zeros(6)}
@@ -288,6 +330,10 @@ def main():
     )
 
     # Plot tracking comparison curves
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(7, 2, figsize=(15, 16), sharex=True)
     for col, (side, qR, qC, qAB, gR, gC, gS) in enumerate(
         [('Left Arm (can0)', qReal_L, qCmd_L, sim['q_AB_left'], gReal_L, gCmd_L, sim['g_C_left_mm']),
@@ -297,7 +343,7 @@ def main():
         ms = metrics['arms'][s_key]
         axes[0, col].set_title(
             f"{side} | Cmd RMSE={ms['command_vs_real']['rmse_deg']:.2f}° (lag {ms['command_vs_real']['mean_abs_lag_ms']:.0f}ms) -> "
-            f"12-11 Sim RMSE={ms['sim_AB_vs_real']['rmse_deg']:.2f}° (lag {ms['sim_AB_vs_real']['mean_abs_lag_ms']:.0f}ms)",
+            f"Closed-Loop Sim RMSE={ms['sim_AB_vs_real']['rmse_deg']:.2f}° (lag {ms['sim_AB_vs_real']['mean_abs_lag_ms']:.0f}ms)",
             fontsize=10.5,
             fontweight='bold',
         )
@@ -305,7 +351,7 @@ def main():
             ax = axes[j, col]
             ax.plot(t_grid, np.degrees(qC[:, j]), '--', color='#888888', lw=1.2, label='Command')
             ax.plot(t_grid, np.degrees(qR[:, j]), '-', color='#1f77b4', lw=1.9, label='Real CAN')
-            ax.plot(t_grid, np.degrees(qAB[:, j]), '-', color='#ff7f0e', lw=1.5, label='Closed-Loop Sim (12-11)')
+            ax.plot(t_grid, np.degrees(qAB[:, j]), '-', color='#ff7f0e', lw=1.5, label='Closed-Loop Sim')
             ax.set_ylabel(f'J{j+1} (deg)', fontsize=9)
             ax.grid(True, alpha=0.3)
             if j == 0 and col == 0:
@@ -320,7 +366,7 @@ def main():
         axg.legend(loc='lower left', fontsize=8)
 
     fig.suptitle(
-        'Free-Space Same-Action Closed-Loop Rollout (12-11 Robot Package, No q_real Leakage)',
+        'Free-Space Same-Action Closed-Loop Rollout (Calibrated Robot Package, No q_real Leakage)',
         fontsize=13,
         fontweight='bold',
         y=0.995,
