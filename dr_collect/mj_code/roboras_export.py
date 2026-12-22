@@ -1,6 +1,7 @@
 """Export and audit a SAEP-randomized episode with the package exporter."""
 import argparse
 import json
+import os
 from pathlib import Path
 from types import FunctionType
 
@@ -12,6 +13,7 @@ from saep_dr import DEFAULT_SIM_DT, sample
 
 _standard = frozen.validate_standard_readback
 ATTRS = ("saep_dr", "saep_dr_readback", "saep_dr_render_readback")
+_CONFIG_PATH: Path | None = None
 
 
 def validate(root, domain, split, case):
@@ -19,10 +21,12 @@ def validate(root, domain, split, case):
     if rec is None:
         return _standard(root, domain, split, case)
     ep = root / "episode"
+    cfg_path = _CONFIG_PATH or (Path(os.environ["R6_CALIB_DR_CONFIG"]) if os.environ.get("R6_CALIB_DR_CONFIG") else None)
     draw = sample(
         case["seed"],
         rec["calib_group"],
         gamma=rec.get("gamma", 1.0),
+        config_path=cfg_path,
         sim_dt=rec.get("sim_dt_s", DEFAULT_SIM_DT),
     )
     if any(rec[k] != v for k, v in draw.items()) or frozen.read(ep / "saep_dr.json") != rec:
@@ -100,6 +104,9 @@ def main():
     p.add_argument("--release-manifest", type=Path, required=True)
     p.add_argument("--split", choices=frozen.SPLITS)
     args = p.parse_args()
+    global _CONFIG_PATH
+    cfg_candidate = args.release_manifest.resolve().parent / "config" / "dr_main5_config.json"
+    _CONFIG_PATH = Path(os.environ["R6_CALIB_DR_CONFIG"]) if os.environ.get("R6_CALIB_DR_CONFIG") else (cfg_candidate if cfg_candidate.is_file() else None)
     frozen.validate_standard_readback = validate
     release = frozen.release_metadata_from_manifest(args.release_manifest)
     if args.action == "export":

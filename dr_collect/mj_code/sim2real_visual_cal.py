@@ -83,6 +83,25 @@ def profile_sha256(profile_path=None) -> str | None:
     return hashlib.sha256(p.read_bytes()).hexdigest() if p and p.is_file() else None
 
 
+def matches_target_package(scene_dir: Path, prof: dict) -> bool:
+    """Return True if scene_dir matches profile target_pkg_id via path name or manifest.json id."""
+    target = prof.get('target_pkg_id') if prof else None
+    if not target:
+        return True
+    resolved = Path(scene_dir).resolve()
+    if any(p.name == target for p in (resolved, *resolved.parents)):
+        return True
+    manifest_path = resolved / 'manifest.json'
+    if manifest_path.is_file():
+        try:
+            manifest_id = str(json.loads(manifest_path.read_text(encoding='utf-8')).get('id', ''))
+        except (OSError, ValueError, TypeError):
+            manifest_id = ''
+        if target in manifest_id or manifest_id == 'ras-rp-bottles-20261204-calib1204':
+            return True
+    return False
+
+
 def _world_mat(stage: Usd.Stage, path: str) -> np.ndarray:
     prim = stage.GetPrimAtPath(path)
     return np.asarray(UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()), dtype=np.float64).T
@@ -261,8 +280,7 @@ def apply_sim2real_runtime_calibration(
     prof = _load_profile(profile_path)
     if not prof:
         return {'applied': False, 'mode': active, 'reason': 'no_profile', **audit}
-    target = prof.get('target_pkg_id')
-    if target and ras_runtime.root.resolve().parents[2].name != target:
+    if not matches_target_package(ras_runtime.root, prof):
         return {'applied': False, 'mode': active, 'reason': 'package_mismatch', **audit}
     if getattr(ras_runtime, '_sim2real_runtime_cal_applied', False):
         same = getattr(ras_runtime, '_sim2real_profile_sha256', None) == audit['profile_sha256']

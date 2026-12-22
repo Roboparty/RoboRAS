@@ -19,10 +19,10 @@ from scipy.spatial.transform import Rotation
 
 CODE_DIR = Path(__file__).resolve().parent
 V3_HELPERS = CODE_DIR / 'v3_helpers'
-if str(V3_HELPERS) not in sys.path:
-    sys.path.insert(0, str(V3_HELPERS))
-if str(CODE_DIR) not in sys.path:
-    sys.path.insert(0, str(CODE_DIR))
+MJ_CODE = Path(__file__).resolve().parents[4] / 'mj_code'
+for _p in (V3_HELPERS, CODE_DIR, MJ_CODE):
+    if _p.is_dir() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import v3_config as V3
 from basket_geometry import sections

@@ -124,7 +124,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom
 
 PKG_DIR = ARGS.pkg.resolve()
 R6_SCENE_DIR = PKG_DIR / 'scene'
-for _p in (Path(__file__).resolve().parent, PKG_DIR / 'code/v3_helpers', PKG_DIR / 'code', R6_SCENE_DIR, Path(__file__).resolve().parent / 'pkg_override'):
+for _p in (Path(__file__).resolve().parent, PKG_DIR / 'code/v3_helpers', PKG_DIR / 'code', R6_SCENE_DIR):
     if str(_p) in sys.path:
         sys.path.remove(str(_p))
     sys.path.insert(0, str(_p))

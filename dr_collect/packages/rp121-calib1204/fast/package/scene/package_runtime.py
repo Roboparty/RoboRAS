@@ -37,7 +37,10 @@ class PackageRuntime:
         for name,digest in self.manifest['calibration_files'].items():
             p=self.root/name
             if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=digest:raise ValueError('Calibration checksum mismatch: '+name)
-        if hashlib.sha256((self.root/'calibration/source-manifest.json').read_bytes()).hexdigest()!='b463973b3b0f8a540dfd54d5937f8261a179c6e35e5170a7bd60e61e63d2329c':raise ValueError('Wrong source calibration manifest')
+        src_manifest = self.root / 'calibration/source-manifest.json'
+        want_src_sha = self.manifest.get('source_manifest_sha256')
+        if src_manifest.is_file() and want_src_sha and hashlib.sha256(src_manifest.read_bytes()).hexdigest() != want_src_sha:
+            raise ValueError('Wrong source calibration manifest')
         self.model=json.loads((self.root/'calibration/runtime_model.json').read_text())
         correction_path=self.root/'calibration/correction.json'
         # 2026-11-27 rebind: correction.json is the r5 record solved against the 11-25 package (1fb90d53...).

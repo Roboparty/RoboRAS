@@ -19,7 +19,6 @@ import socket
 import sys
 import time
 import uuid
-from dataclasses import dataclass, asdict
 from pathlib import Path
 
 from pxr import Usd, UsdGeom, UsdPhysics
@@ -59,41 +58,6 @@ SPEED_LOCK_DEFAULTS = {
 }
 
 
-@dataclass
-class TakeoverSpec:
-    k_tick: int
-    ckpt_hash: str
-    round_id: str
-    trigger_reason: str
-    already_placed_objects: list
-    remaining_objects: list
-    a_model_schedule: list
-
-
-def install_reach_planner():
-    from reach_g5 import reach_dense, level_plan
-    sys.modules['dense_motion'] = reach_dense
-    sys.modules['sampled_plan'] = level_plan
-
-
-def adopt_policy_lock(arm_i, obj, tick, state, positions, limits, relative, events, prefix_events):
-    """Transfer a grounded target's existing equality constraint without disengaging it."""
-    if state.get('object') != obj or state['lock_tick'] >= tick:
-        raise ValueError('policy lock does not predate takeover on current target')
-    target=np.asarray(state['positions']).copy()
-    measured=np.asarray(positions)
-    if np.max(abs(target-measured))>.00005:
-        raise ValueError('policy lock slide error at handover')
-    side=SIDES[arm_i]
-    event=dict(object=obj,arm=side,source='policy_handover',lock_tick=tick,
-               lock_positions_m=target.tolist(),preload_positions_m=measured.tolist(),preload_ticks=0,
-               max_slide_error_mm=0.,max_bottle_shift_mm=0.,max_bottle_rotation_deg=0.)
-    events.append(event)
-    prefix_events.append(dict(event='handover',arm=side,object=obj,tick=tick))
-    return dict(arm=arm_i,obj=obj,positions=target,relative=relative.copy(),original=limits.copy(),
-                limits=np.stack((target-.000005,target+.000005),axis=1),event=event)
-
-
 def _sha(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -119,15 +83,8 @@ def _body_row_mat(d, bid):
 
 
 def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_replay: bool = True,
-                       recovery_offset_m=None, policy_loop=None,
-                       recovery_mode=None, recovery_obj_idx: int = 1,
-                       recovery_lat_mm: float = 0.0, recovery_depth_mm: float = 0.0,
-                       recovery_dz_mm: float = 0.0, recovery_test_lift_mm: float = 40.0,
-                       speed_profile: str = None, preload_distance_m: float = None,
-                       gripper_hold: str = 'auto'):
+                       speed_profile: str = None, preload_distance_m: float = None):
     t_wall0 = time.time()
-    if gripper_hold not in ('auto', 'off'):
-        raise ValueError(f'Unknown gripper_hold={gripper_hold!r}; expected auto or off')
     active_speed_profile = os.environ.get('REACH_SPEED_PROFILE', 'medium') if speed_profile is None else str(speed_profile)
     if active_speed_profile not in SPEED_LOCK_DEFAULTS:
         raise ValueError(f'Unknown speed_profile={active_speed_profile!r}; expected {sorted(SPEED_LOCK_DEFAULTS)}')
@@ -180,13 +137,7 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
     shutil.copy2(case_dir / 'plan.json', ep / 'plan.json')
     _write_json(ep / 'task.json', case_meta)
 
-    work_case_stamp = case_dir / 'eval_work_case.json'
-    if policy_loop is not None and work_case_stamp.is_file():
-        ws = _load_json(work_case_stamp)
-        assert ws['source_scene_usda_sha256'] == plan['scene_sha256'] == scene['stage_sha256']
-        assert _sha(case_dir / 'scene.usda') == ws['work_scene_usda_sha256']
-    else:
-        assert _sha(case_dir / 'scene.usda') == plan['scene_sha256'] == scene['stage_sha256']
+    assert _sha(case_dir / 'scene.usda') == plan['scene_sha256'] == scene['stage_sha256']
 
     # Open USD stage in memory (no SimulationApp!) for exact calibration, coordinates, basket sections & bottle vertices
     stage = Usd.Stage.Open(str(case_dir / 'scene.usda'))
@@ -341,11 +292,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         stage, q0_by_side, ep, scene_dir=r6_scene_dir,
         calibration_dr_applied=(calib_dr16 is not None and calib_dr16.group != 'G1'),
     )
-    if policy_loop is not None:
-        # MOVEJ60 uses the original speed100 calibration, not the dense expert ceilings.
-        for side in SIDES:
-            params = _load_json(ep / f'a_model_source_{side}.json')['parameters']
-            controllers[side] = ABC.MoveJ250(ABC.StreamingAccelMoveJ(params, q0_by_side[side][:6]))
     if rec:
         control_check = full.apply_controls(controllers, gripper_controllers, ras_runtime, rec, sim_dt=DT)
         alignment = _load_json(ep / 'alignment_control.json')
@@ -560,10 +506,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
     lock_events = []
     active_lock = None
     releasing_lock = None
-    policy_locks = [None, None]
-    policy_unlocks = [None, None]
-    policy_bilat_streak = [0, 0]
-    policy_lock_events = []
     unlock_ramp_ticks = 25
     preload_ticks = resolved_preload_ticks
     preload_distance_m = resolved_preload_m
@@ -603,37 +545,15 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
                 m.eq_solimp[eqid, 1] = d1
             d.eq_active[eqid] = 1 if active else 0
 
-    adc_wrenches = [] if recovery_mode == 'adc_approach_push' else None
-    takeover = None
-
     def execute_command(action14: np.ndarray, phase: str, obj_i: int, capture_now: bool = True):
         nonlocal cmd_idx, phys_tick
-        if adc_wrenches is not None:
-            adc_wrenches.append(d.xfrc_applied[bottle_bids].copy())
-        elif recovery_mode == 'midflight_retarget' and d.xfrc_applied.any():
-            raise RuntimeError('retarget control received external force')
         action14 = np.asarray(action14, dtype=float).copy()
-        if policy_loop is None:
-            command_limits.check(action14)
-        if policy_loop is None or phys_tick % OBS_STEPS == 0:
-            for i, s in enumerate(SIDES):
-                controllers[s].command(action14[i * 7:i * 7 + 6])
-                gripper_controllers[s].command(action14[i * 7 + 6])
+        command_limits.check(action14)
+        for i, s in enumerate(SIDES):
+            controllers[s].command(action14[i * 7:i * 7 + 6])
+            gripper_controllers[s].command(action14[i * 7 + 6])
         cmd_start_tick = phys_tick
         t_tick = phys_tick * DT
-
-        if policy_loop is not None:
-            for _ai in range(2):
-                _ul = policy_unlocks[_ai]
-                if _ul is not None:
-                    _el = phys_tick - _ul['unlock_tick']
-                    if _el < unlock_ramp_ticks:
-                        _u = _el / unlock_ramp_ticks
-                        _b = _u * _u * (3.0 - 2.0 * _u)
-                        set_finger_eq(_ai, True, solimp_scale=(1.0 - _b))
-                    elif _el >= unlock_ramp_ticks:
-                        set_finger_eq(_ai, False, solimp_scale=1.0)
-                        policy_unlocks[_ai] = None
 
         if releasing_lock is not None and phase == 'release':
             event = releasing_lock['event']
@@ -676,55 +596,11 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         br_str = '|'.join(gripper_controllers[s].branch for s in SIDES)
         sl4 = np.concatenate(slide_targets)
 
-        any_plock = (policy_loop is not None) and (
-            any(st is not None for st in policy_locks) or any(st is not None for st in policy_unlocks)
-        )
-        n_sub = lock_substeps if (active_lock is not None or releasing_lock is not None or any_plock) else MJ_SUBSTEPS
+        n_sub = lock_substeps if (active_lock is not None or releasing_lock is not None) else MJ_SUBSTEPS
         if verify_replay:
             replay_inputs.append((n_sub, d.eq_active.copy(),
                                   [getattr(m, key).copy() for key in replay_fields]))
         ff, bf, body_f, out_f = step_4ms_and_contacts(substeps=n_sub)
-        if policy_loop is not None and gripper_hold == 'auto':
-            _, _sl_p = measured_q_and_slides()
-            _q14_p = measured14()
-            for _ai, _s in enumerate(SIDES):
-                _cmd_w = float(action14[_ai * 7 + 6])
-                _meas_w = float(_q14_p[_ai * 7 + 6])
-                _f7 = float(ff[:, _ai, 0].sum())
-                _f8 = float(ff[:, _ai, 1].sum())
-                _bilat = (_f7 > FORCE_THRESH_N and _f8 > FORCE_THRESH_N)
-                _vsl = max(abs(float(d.qvel[m.jnt_dofadr[jid]])) for jid in fin_jids[_s])
-                if policy_locks[_ai] is None:
-                    if policy_unlocks[_ai] is None and _bilat and (_cmd_w < _meas_w - 0.005) and (_vsl < 0.015):
-                        policy_bilat_streak[_ai] += 1
-                    else:
-                        policy_bilat_streak[_ai] = 0
-                    if policy_bilat_streak[_ai] >= 8:
-                        _pos = np.asarray(_sl_p[_ai], dtype=float)
-                        _tgt = np.clip(
-                            _pos + np.array([-1.0, 1.0]) * preload_distance_m,
-                            [m.jnt_range[j, 0] for j in fin_jids[_s]],
-                            [m.jnt_range[j, 1] for j in fin_jids[_s]],
-                        )
-                        set_finger_eq(_ai, True, _tgt)
-                        policy_locks[_ai] = dict(width_m=_meas_w, positions=_tgt, lost_streak=0, lock_tick=phys_tick)
-                        policy_lock_events.append(dict(event='lock', arm=_s, tick=phys_tick, width_mm=round(_meas_w * 1000.0, 2)))
-                        if getattr(policy_loop,'dagger',False):
-                            oi = int(np.argmax(ff[:,_ai,:].min(axis=-1)))
-                            policy_locks[_ai]['object'] = oi
-                            policy_lock_events[-1]['object'] = oi
-                        policy_bilat_streak[_ai] = 0
-                else:
-                    _pl = policy_locks[_ai]
-                    if _bilat:
-                        _pl['lost_streak'] = 0
-                    else:
-                        _pl['lost_streak'] += 1
-                    if (_cmd_w > _pl['width_m'] + 0.002) or (_pl['lost_streak'] >= 15):
-                        _reason = 'open_cmd' if (_cmd_w > _pl['width_m'] + 0.002) else 'contact_lost'
-                        policy_lock_events.append(dict(event='unlock', arm=_s, tick=phys_tick, reason=_reason))
-                        policy_locks[_ai] = None
-                        policy_unlocks[_ai] = dict(unlock_tick=phys_tick)
         _, _sl_now = measured_q_and_slides()
         for _ai, _s in enumerate(SIDES):
             _sum_m = float(_sl_now[_ai][0] + _sl_now[_ai][1])
@@ -843,646 +719,12 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         lock_events.append(event)
         return dict(arm=arm_i, obj=obj, original=original, limits=limits, positions=positions, relative=relative, event=event)
 
-    if policy_loop is not None:
-        import inspect
-        clip_state = {'clipped_steps': 0, 'clipped_columns': 0}
-
-        def observe_live():
-            poses = dict(
-                time_s=np.float64(obs_times[-1]),
-                link_names=np.asarray(link_names_full),
-                link_mats=pose_link_mats[-1],
-                bottle_prims=np.asarray([b['prim'] for b in map_info['bottles']]),
-                bottle_mats=pose_bottle_mats[-1],
-                clutter_prims=np.asarray([c['prim'] for c in map_info['clutter']], dtype=str),
-                clutter_mats=pose_clutter_mats[-1],
-            )
-            return poses, obs_q14[-1].copy()
-
-        def movej60(sent):
-            arr = np.asarray(sent, dtype=np.float64).copy()
-            if arr.shape != (14,) or not np.isfinite(arr).all():
-                raise ValueError('Deployment command is not finite float64[14]')
-            n_col = 0
-            for gcol in (6, 13):
-                clipped_g = float(np.clip(arr[gcol], 0.0, 0.070))
-                if abs(clipped_g - float(arr[gcol])) > 1e-12:
-                    n_col += 1
-                    arr[gcol] = clipped_g
-            if n_col:
-                clip_state['clipped_steps'] += 1
-                clip_state['clipped_columns'] += n_col
-            for _ in range(OBS_STEPS):
-                execute_command(arr, 'policy', -1)
-            if not np.isfinite(obs_q14[-1]).all():
-                raise ValueError('Nonfinite Piper feedback')
-            return arr
-
-        def score_live():
-            tail_250 = dense_rows[-250:] if len(dense_rows) >= 250 else []
-            tail_150 = dense_rows[-150:] if len(dense_rows) >= 150 else []
-            per_bottle = []
-            for i, bid in enumerate(bottle_bids):
-                pose = _body_row_mat(d, bid)
-                shape = collision_vertices[i] @ pose
-                clearance = float(minimum_clearance(shape, binxy, profile))
-                inside = bool(clearance >= 0.0)
-                bottom_gap_m = float(shape[:, 2].min() - bin_floor)
-                bin_force_peak = float(max((r['bin_force_n'][i] for r in tail_250), default=0.0))
-                bottom_contact = bool(len(tail_250) == 250 and abs(bottom_gap_m) < 0.007 and bin_force_peak > 0.01)
-                up = np.array([0.0, 1.0, 0.0]) @ pose[:3, :3]
-                up /= max(float(np.linalg.norm(up)), 1e-12)
-                upright = bool(up[2] > 0.96)
-                end_xyz = pose[3, :3]
-                stable_range_m = float(max((np.linalg.norm(r['obj_world'][i, 3, :3] - end_xyz) for r in tail_250), default=999.0))
-                stable = bool(len(tail_250) == 250 and stable_range_m < 0.003)
-                finger_force_peak_150 = float(max((r['finger_force_n'][i].max() for r in tail_150), default=999.0))
-                released = bool(len(tail_150) == 150 and finger_force_peak_150 < FORCE_THRESH_N)
-                passed_b = bool(inside and bottom_contact and upright and stable and released)
-                per_bottle.append(dict(
-                    sku=objs[i]['model_id'],
-                    clearance_m=clearance,
-                    inside=inside,
-                    bottom_gap_m=bottom_gap_m,
-                    bin_force_peak_n=bin_force_peak,
-                    bottom_contact=bottom_contact,
-                    upright_col1_z=float(up[2]),
-                    upright=upright,
-                    stable_range_m=stable_range_m,
-                    stable=stable,
-                    finger_force_peak_150_n=finger_force_peak_150,
-                    released=released,
-                    passed=passed_b,
-                ))
-            q_end = obs_q14[-1] if obs_q14 else measured14()
-            grippers_open = bool(min(float(q_end[6]), float(q_end[13])) >= release_open_thresh)
-            goal_satisfied = bool(per_bottle and all(b['passed'] for b in per_bottle) and grippers_open)
-            return dict(
-                goal_satisfied=goal_satisfied,
-                grippers_open=grippers_open,
-                widths_m={'left': float(q_end[6]), 'right': float(q_end[13])},
-                release_open_thresh_m=release_open_thresh,
-                per_bottle=per_bottle,
-                physics_ticks=phys_tick,
-                score='released_stable_in_basket_v2',
-            )
-
-        eval_ctx = dict(
-            case_meta=case_meta,
-            initial_state_sha256=case_meta['initial_state_sha256'],
-            joint_bounds=np.concatenate([coordinates[s].limits for s in SIDES]).tolist(),
-            gripper_hold=gripper_hold,
-            speed_profile=active_speed_profile,
-            mujoco_version=mujoco.__version__,
-            release_open_thresh_m=release_open_thresh,
-            clip_state=clip_state,
-            policy_lock_events=policy_lock_events,
-        )
-        if getattr(policy_loop, 'dagger', False):
-            raise NotImplementedError('DAgger branch removed from core open-source collection release')
-            initial_xyz = pose_bottle_mats[0][:,:3,3].copy()
-            def tcp_at(side, q):
-                # Measure fixed link6 -> gripper_base from the calibrated model.
-                link = _body_T(d,m.body(side+'_link6').id)
-                wrist = _body_T(d,gb_bids[side])
-                tip = ras_runtime.predict_links(side,q)[-1] @ np.linalg.solve(link,wrist)
-                return (tip @ np.array([0.,-.5*sync_c0[side],tool_offset[side],1.]))[:3]
-            tool_offset = {s:next((p['grasp_tcp_tool_offset_m'] for p in plan_objects if p['arm']==s),
-                                  plan_objects[0]['grasp_tcp_tool_offset_m']) for s in SIDES}
-            def live_inputs(score):
-                remaining = [i for i,b in enumerate(score['per_bottle']) if not b['passed']]
-                placed = [i for i in range(count) if i not in remaining]
-                if not remaining: return placed,remaining,{}
-                outside=[i for i in remaining if not score['per_bottle'][i]['inside']]
-                target=outside[0] if outside else remaining[0]
-                side=objs[target]['arm']
-                ai=SIDES.index(side)
-                xyz=d.xpos[bottle_bids]
-                grasp=xyz[target]+objs[target]['grasp_height']*d.xmat[bottle_bids[target]].reshape(3,3)[:,1]
-                q=measured14()
-                last=dense_rows[-1] if dense_rows else None
-                return placed,remaining,dict(remaining=remaining,locks=[v is not None for v in policy_locks],
-                    contact=last['finger_force_n']>FORCE_THRESH_N if last else np.zeros((count,2,2),bool),
-                    airborne=(xyz[:,2]-initial_xyz[:,2]>.015)&np.array([not b['inside'] for b in score['per_bottle']]),
-                    speeds=[np.linalg.norm(velocity(m,d,b)[3:]) for b in bottle_bids],
-                    tilt=np.rad2deg(np.arccos(np.clip(d.xmat[bottle_bids,7],-1,1))),
-                    shift=np.linalg.norm(xyz[:,:2]-initial_xyz[:,:2],axis=1),target=target,
-                    inside=[b['inside'] for b in score['per_bottle']],
-                    measured=q[ai*7+6],commanded=last['action_qpos_target'][ai*7+6] if last else .07,
-                    distance=np.linalg.norm(tcp_at(side,q[ai*7:ai*7+6])-grasp))
-            eval_ctx['live_inputs']=live_inputs
-        n_params = len(inspect.signature(policy_loop).parameters)
-        if n_params >= 5:
-            result = policy_loop(observe_live, movej60, home_cmd14.copy(), score_live, eval_ctx)
-        else:
-            result = policy_loop(observe_live, movej60, home_cmd14.copy())
-        if not isinstance(result,TakeoverSpec):
-            final_score = score_live()
-            end_checks = final_score['per_bottle']
-            return result, end_checks
-        takeover = result
-        if not getattr(policy_loop,'dagger',False) or takeover.k_tick!=phys_tick or not phys_tick or phys_tick%15:
-            raise ValueError('Invalid takeover clock')
-        placed,remaining,state_at_k = live_inputs(score_live())
-        if placed!=takeover.already_placed_objects or remaining!=takeover.remaining_objects or not remaining:
-            raise ValueError('Invalid takeover partition')
-        prev = dense_rows[-1]['action_qpos_target'].copy()
-        cmd14[:] = prev
-        rs = RunState(phys_tick=phys_tick,cmd_idx=cmd_idx,cmd14=cmd14,controllers=controllers,
-                      gripper_controllers=gripper_controllers,command_limits=CommandLimits(prev),
-                      policy_locks=policy_locks,policy_unlocks=policy_unlocks,policy_lock_events=policy_lock_events,
-                      plan_objects=plan_objects,entry_poses=entry_poses,finger_center_stats=finger_center_stats,
-                      dense_rows=dense_rows,events=events,obs_times=obs_times,obs_ticks=obs_ticks,obs_q14=obs_q14,
-                      obs_usd_q12=obs_usd_q12,obs_phases=obs_phases,obs_all_objs=obs_all_objs,
-                      pose_link_mats=pose_link_mats,pose_bottle_mats=pose_bottle_mats,pose_clutter_mats=pose_clutter_mats,
-                      pose_robot_q12=pose_robot_q12,pose_robot_slides4=pose_robot_slides4,
-                      lock_events=lock_events,timeline=timeline,hold_log=hold_log,clip_state=clip_state)
-        command_limits=rs.command_limits
-        for side, c in controllers.items():
-            scale = rec['arms'][side]['controller'] if rec else None
-            retune_a_layer(c, 3.*np.asarray(scale['vmax_scale']) if scale else 3.,
-                             15.*np.asarray(scale['amax_scale']) if scale else 15.)
-        def sweep(side,path):
-            oi=remaining[0]
-            obstacles=[(j,d.xpos[b],objs[j]['footprint_radius_m']) for j,b in enumerate(bottle_bids)]
-            for b in [basket_bid,*clutter_bids]:
-                obstacles.extend([(-1,d.geom_xpos[g],m.geom_rbound[g]) for g in np.flatnonzero(m.geom_bodyid==b)])
-            grasp=d.xpos[bottle_bids[oi]]+objs[oi]['grasp_height']*d.xmat[bottle_bids[oi]].reshape(3,3)[:,1]
-            return sweep_clear(np.array([tcp_at(side,q) for q in path]), obstacles,
-                oi if objs[oi]['arm']==side else -2,grasp,np.array(plan_objects[oi]['planned_approach_direction_world']))
-        servo={s:(c.position.copy(),c.velocity.copy()) for s,c in controllers.items()}
-        free={s:sweep(s,np.linspace(servo[s][0],prev[7*i:7*i+6],12)) for i,s in enumerate(SIDES)}
-        policy_loop=None
-        # Finish any in-flight unlock with exactly the original timeline, then disable prefix locks.
-        active_arms=[i for i,lock in enumerate(policy_locks) if lock is not None]
-        if active_arms:
-            oi=remaining[0]
-            ai=SIDES.index(objs[oi]['arm'])
-            if active_arms!=[ai] or state_at_k['airborne'][oi] or state_at_k['speeds'][oi]>=.05:
-                raise ValueError('discarded_midair_hold: unsafe policy lock transfer')
-            _,slides=measured_q_and_slides()
-            active_lock=adopt_policy_lock(ai,oi,phys_tick,policy_locks[ai],slides[ai],
-                np.asarray(fin_orig_ranges[SIDES[ai]]),
-                np.linalg.solve(_body_T(d,gb_bids[SIDES[ai]]),_body_T(d,bottle_bids[oi])),
-                lock_events,policy_lock_events)
-            policy_locks[ai]=None
-        commands,modes=takeover_commands(prev,servo,free)
-        stable=0
-        for tick in range(len(commands)+500):
-            cmd14[:]=commands[min(tick,len(commands)-1)]
-            for ai,r in enumerate(policy_unlocks):
-                if r is not None:
-                    u=np.clip((phys_tick-r['unlock_tick'])/unlock_ramp_ticks,0.,1.)
-                    set_finger_eq(ai,u<1,solimp_scale=1-u*u*(3-2*u))
-                    if u>=1: policy_unlocks[ai]=None
-            execute_command(cmd14,'takeover_brake',remaining[0])
-            still=all(np.max(abs(c.velocity))<.02 and np.max(abs(d.qvel[m.jnt_dofadr[arm_jids[s]]]))<.05
-                      for s,c in controllers.items())
-            stable=stable+1 if still else 0
-            if tick>=len(commands)-1 and stable>=5 and not any(policy_unlocks): break
-        else: raise ValueError('takeover brake failed to settle')
-
-        def move_tcp(side,delta,label,oi):
-            ai=SIDES.index(side)
-            sl=slice(ai*7,ai*7+6)
-            q=cmd14[sl].copy()
-            goal=tcp_at(side,q)+delta
-            lo,hi=coordinates[side].limits.T
-            seed=np.clip(q,lo,hi)
-            if not np.array_equal(seed,q):
-                print(f'{label} {side} IK seed: max_bound_excess_rad={np.max(abs(seed-q)):.12g}',flush=True)
-            sol=least_squares(lambda x: np.r_[tcp_at(side,x)-goal,.0003*(x-q)],seed,
-                              bounds=(lo,hi),max_nfev=150)
-            if np.linalg.norm(tcp_at(side,sol.x)-goal)>.003: raise ValueError(label+' IK failed')
-            for target in interpolate_rest(q,sol.x,80):
-                cmd14[sl]=target
-                execute_command(cmd14,label,oi)
-
-        for ai,s in enumerate(SIDES):
-            wc=ai*7+6
-            if active_lock is not None and active_lock['arm']==ai: continue
-            contact=any(row['finger_force_n'][:,ai].max()>FORCE_THRESH_N
-                        for row in dense_rows[max(0,takeover.k_tick-15):takeover.k_tick])
-            if prev[wc]<.04 or contact or not free[s]:
-                for w in np.linspace(cmd14[wc],.070,91)[1:]:
-                    cmd14[wc]=w
-                    execute_command(cmd14,'takeover_open',remaining[0])
-                move_tcp(s,-.05*np.array(plan_objects[remaining[0]]['planned_approach_direction_world']),
-                         'takeover_retract',remaining[0])
-        retry=phys_tick
-        take_rec=dict(**asdict(takeover), fault_type='dagger_takeover',recovery_family='dagger_takeover',
-                      snapshot_A_tick=0,train_start_index=takeover.k_tick//15,
-                      train_start_tick=takeover.k_tick,replan_tick=retry,command_at_replan=cmd14.tolist(),
-                      object=remaining[0],live_pose=_body_T(d,bottle_bids[remaining[0]]).tolist(),brake_modes=modes)
-
     entry_motion = []
     recoveries = []
-    V2_RECOVERY_MODES = ('lateral_graze_miss', 'shallow_bump_miss', 'shallow_empty_miss', 'overshoot_bump_miss', 'high_shoulder_slip')
-    is_recovery_v2 = recovery_mode in V2_RECOVERY_MODES
-    adversarial = recovery_mode in ('midflight_retarget', 'adc_approach_push')
-    is_recovery = takeover is not None or adversarial or is_recovery_v2 or (recovery_offset_m is not None)
     for obj_i, p_obj in enumerate(plan['objects']):
-        if takeover is not None and obj_i not in remaining: continue
         arm_idx = SIDES.index(p_obj['arm'])
         base_col = arm_idx * 7
-        if not is_recovery:
-            phases = sample_dense_commands(p_obj, np.zeros(6), 0.070)
-        else:
-            raise NotImplementedError('Recovery fault-injection branch removed from core open-source collection release')
-            live = None
-            bid = bottle_bids[obj_i]
-            O = _body_T(d, bid)
-            target_fault_idx = int(recovery_obj_idx) if adversarial or is_recovery_v2 else 1
-            if takeover is None and obj_i == target_fault_idx:
-                if active_lock is not None or releasing_lock is not None:
-                    raise RuntimeError('Node A did not release')
-                a_tick = phys_tick
-                initial_pose = O.copy()
-                initial_other_poses = {j: _body_T(d, bottle_bids[j]).copy() for j in range(count) if j != obj_i}
-                begin = time.monotonic()
-                _write_json(ep / 'branch_start.json', {'monotonic_s': begin, 'tick': a_tick})
-                axis = np.asarray(p_obj['planned_approach_direction_world'], dtype=float)
-                axis = axis / np.linalg.norm(axis)
-                arm = slice(base_col, base_col + 6)
-                width = base_col + 6
-
-                if adversarial:
-                    cfg = None
-                    push = recovery_mode == 'adc_approach_push'
-                    side = SIDES[arm_idx]
-                    lateral = np.cross([0.,0.,1.], axis)
-                    lateral /= np.linalg.norm(lateral)
-                    offset = lateral * (recovery_lat_mm*.001)
-                    if not .022-1e-10 <= np.linalg.norm(offset) <= .040+1e-10:
-                        raise ValueError('fault offset outside configured range')
-                    others = [(d.xpos[b,:2],objs[j]['footprint_radius_m']) for j,b in
-                              enumerate(bottle_bids) if j!=obj_i]
-                    outlines=[mesh_outline(m,d,b) for b in [basket_bid,*clutter_bids]]
-                    for direction in (offset, -offset):
-                        if check_push_corridor(O[:2,3],O[:2,3]+direction[:2],None,others,[],
-                                bottle_radius=objs[obj_i]['footprint_radius_m'],outlines=outlines):
-                            offset = direction
-                            break
-                    else:
-                        raise ValueError('fault push corridor obstructed')
-                    _, path = live.replan_from_state(cmd14,O,'adc_plan',np.zeros(3) if push else offset)
-                    entry = []
-                    for seg in path:
-                        if seg['kind']!='fixed': break
-                        entry.extend(seg['qs'])
-                    qs = np.asarray(entry)
-                    idx = 0
-                    hist = []
-                    def tcp_dist():
-                        tip = d.xpos[gb_bids[side]] + d.xmat[gb_bids[side]].reshape(3,3) @ np.array(
-                                [0., -.5*sync_c0[side], p_obj['grasp_tcp_tool_offset_m']])
-                        return np.linalg.norm(tip - (O[:3,3] + objs[obj_i]['grasp_height']*O[:3,1]))
-                    def advance_path(label):
-                        nonlocal idx
-                        if idx >= len(qs):
-                            raise ValueError('fault approach ended before trigger')
-                        cmd14[arm] = qs[idx]
-                        idx += 1
-                        execute_command(cmd14,label,obj_i)
-                    hist.append(tcp_dist())
-                    while not window_entered(hist):
-                        advance_path('adc_entry' if push else 'retarget_entry')
-                        hist.append(tcp_dist())
-                    window_tick = phys_tick
-                    st = PushState(bid,O[:2,3].copy(),O[:2,3]+offset[:2],
-                                   objs[obj_i]['collision_bottom_actor_m'],m.body_mass[bid],
-                                   neighbors={bottle_bids[j]:v[:3,3] for j,v in initial_other_poses.items()})
-                    assert active_lock is None and not d.xfrc_applied.any()
-                    if not push:
-                        while phys_tick % OBS_STEPS: advance_path('retarget_entry')
-                        start = phys_tick
-                        cam = ras_runtime.camera_from_link(side,_body_T(d,m.body(side+'_link6').id))
-                        camprim = UsdGeom.Camera(stage.GetPrimAtPath(scene['cameras'][side+'_camera']))
-                        fx = 320 * camprim.GetFocalLengthAttr().Get()/camprim.GetHorizontalApertureAttr().Get()
-                        points = O[:3,3]+objs[obj_i]['grasp_height']*O[:3,1] + np.array([np.zeros(3),offset])
-                        uv = (points-cam[:3,3]) @ cam[:3,:3]
-                        px = abs(np.diff(fx*uv[:,0]/uv[:,2])[0])
-                        if np.min(uv[:,2])<=0 or px<6:
-                            raise ValueError(f'fault retarget wrist projection: {px:.2f}px')
-                    def push_tick():
-                        if push and not st.finished:
-                            d.xfrc_applied[bid] = adc_push_step(m,d,bid,st,cfg)
-                        elif push:
-                            d.xfrc_applied[:] = 0
-                            guard_push(d,st,cfg)
-                    try:
-                        if push:
-                            while np.linalg.norm(d.xpos[bid,:2]-st.p_start_xy)<cfg.disp_brake_thresh_m:
-                                if st.finished or tcp_dist()<.069:
-                                    raise ValueError('fault insufficient displacement before brake')
-                                push_tick()
-                                advance_path('adc_push')
-                        brake_tick = phys_tick
-                        brake_displacement = float(np.linalg.norm(d.xpos[bid,:2]-st.p_start_xy))
-                        brake = brake_along_path(command_limits.history,qs[idx:],base_col)
-                        for q in brake:
-                            push_tick()
-                            cmd14[arm] = q
-                            execute_command(cmd14,'adc_brake' if push else 'retarget_brake',obj_i)
-                            if st.finished: d.xfrc_applied[:] = 0.
-                        if push:
-                            while not st.finished:
-                                push_tick()
-                                execute_command(cmd14,'adc_push',obj_i)
-                    finally:
-                        d.xfrc_applied[:] = 0.
-                    assert not d.xfrc_applied.any()
-                    stable = 0
-                    for _ in range(cfg.settle_max_ticks):
-                        execute_command(cmd14,'adc_settle' if push else 'retarget_brake',obj_i)
-                        guard_push(d,st,cfg)
-                        v = velocity(m,d,bid)
-                        stable = stable+1 if np.linalg.norm(v[3:])<.005 and np.linalg.norm(v[:3])<.05 else 0
-                        if max(abs(controllers[side].velocity))<.02 and (not push or stable>=25): break
-                    else:
-                        raise ValueError('fault settle timeout')
-                    if push:
-                        while phys_tick % OBS_STEPS: execute_command(cmd14,'adc_settle',obj_i)
-                        start = phys_tick
-                        for _ in range(OBS_STEPS): execute_command(cmd14,'adc_hold',obj_i)
-                    guard_push(d,st,cfg)
-                    O = _body_T(d,bid)
-                    delta = float(np.linalg.norm(O[:2,3]-st.p_start_xy))
-                    if push and not .020 <= delta <= .045:
-                        raise ValueError(f'fault displacement {delta:.6f} m')
-                    attempt = dict(fault_type=recovery_mode, recovery_family='adc_external_force' if push else recovery_mode,
-                        object=obj_i, arm=side, trainable=True, snapshot_A_tick=a_tick, window_tick=window_tick,
-                        brake_tick=brake_tick, brake_displacement_m=brake_displacement,
-                        train_start_tick=start,train_start_index=start//15,replan_tick=phys_tick,
-                        offset_world=offset.tolist(),offset_m=float(np.linalg.norm(offset)),displacement_m=delta,
-                        tilt_deg=st.peak_tilt_deg,other_bottle_shift_mm=st.peak_other_mm,external_force_zero=not d.xfrc_applied.any(),
-                        original_pose=initial_pose.tolist(),live_pose=O.tolist(),command_at_replan=cmd14.tolist())
-                    if not push: attempt['wrist_offset_x_px'] = float(px)
-                    recoveries.append(attempt)
-                    _write_json(ep/'fault_observation.json',attempt)
-                elif not is_recovery_v2:
-                    bias = np.cross([0., 0., 1.], axis) * recovery_offset_m
-                    faulty, fault_path = live.replan_from_state(cmd14, O, 'fault_grasp', bias * 0.10)
-                    for seg in fault_path:
-                        if seg['kind'] != 'fixed':
-                            break
-                        for q in seg['qs']:
-                            cmd14[arm] = q
-                            execute_command(cmd14, 'fault_entry', obj_i)
-                    for w in np.linspace(cmd14[width], 0.0, 100)[1:]:
-                        cmd14[width] = w
-                        execute_command(cmd14, 'fault_close', obj_i)
-                    # Eccentric, unlocked pinch drags the bottle slightly off its mark.
-                    drag = live.waypoints(cmd14, _body_T(d, bid), 'fault_drag',
-                                          bias + np.array([0., 0., .009]))
-                    drag_q = np.array(next(r['q'] for r in drag['phases'] if r['phase'] == 'close'))
-                    for q in interpolate_rest(cmd14[arm].copy(), drag_q, 100):
-                        cmd14[arm] = q
-                        execute_command(cmd14, 'fault_drag', obj_i)
-                    # Keep the entire first corrective action interval trainable.
-                    while phys_tick % OBS_STEPS:
-                        execute_command(cmd14, 'fault_drag', obj_i)
-                    start = phys_tick
-                    contact = max(row['finger_force_n'][obj_i, arm_idx].max() for row in dense_rows[a_tick:start])
-                    touched_pose = _body_T(d, bid)
-                    touch_shift, touch_tilt = fault_metrics(initial_pose, touched_pose)
-                    if contact <= FORCE_THRESH_N or (touch_shift < 0.010 and touch_tilt < 10):
-                        raise RuntimeError(f'fault not observed at contact: shift={touch_shift:.5f}, tilt={touch_tilt:.2f}, force={contact:.2f}')
-                    for w in np.linspace(cmd14[width], 0.070, 100)[1:]:
-                        cmd14[width] = w
-                        execute_command(cmd14, 'fault_release', obj_i)
-                    for _ in range(400):
-                        execute_command(cmd14, 'fault_release', obj_i)
-                        if all(r['measured_q14'][width] >= release_open_thresh and
-                               np.all(r['finger_force_n'][obj_i, arm_idx] < FORCE_THRESH_N)
-                               for r in dense_rows[-15:]):
-                            break
-                    else:
-                        raise RuntimeError('Fault release: opening/unloading did not confirm')
-                    hover = next((row['q'] for row in faulty['phases'] if row['phase'] == 'ready'),
-                                 next(row['q'] for row in faulty['phases'] if row['phase'] == 'pregrasp'))
-                    for q in interpolate_rest(cmd14[arm].copy(), np.array(hover), 160):
-                        cmd14[arm] = q
-                        execute_command(cmd14, 'fault_retract', obj_i)
-                    for _ in range(90):
-                        execute_command(cmd14, 'safe_rest', obj_i)
-                    O = _body_T(d, bid)
-                    delta, tilt = fault_metrics(initial_pose, O)
-                    attempt = dict(fault_type='eccentric_misgrasp_drag', object=obj_i, snapshot_A_tick=a_tick,
-                                   train_start_index=start // OBS_STEPS, train_start_tick=start,
-                                   replan_tick=phys_tick, command_at_replan=cmd14.tolist(),
-                                   offset_m=recovery_offset_m, displacement_m=delta, tilt_deg=tilt,
-                                   peak_contact_N=float(contact), original_pose=initial_pose.tolist(),
-                                   touch_pose=touched_pose.tolist(), live_pose=O.tolist(),
-                                   elapsed_to_replan_s=time.monotonic() - begin)
-                    _write_json(ep / 'fault_observation.json', attempt)
-                    if tilt > 30 or contact <= FORCE_THRESH_N or not (0.01 <= delta <= 0.04 or 10 <= tilt <= 30):
-                        raise RuntimeError(f'fault outside recovery envelope: shift={delta:.5f}, tilt={tilt:.2f}, force={contact:.2f}')
-                    recoveries.append(attempt)
-                else:
-                    # Recovery v2: 3D noisy-pose fault + close + short test-lift -> strict observability gate at k
-                    lat_dir = np.cross([0., 0., 1.], axis)
-                    lat_dir = lat_dir / np.linalg.norm(lat_dir)
-                    net_depth_m = float(recovery_depth_mm) * 1e-3 - float(p_obj.get('depth', 0.0))
-                    offset_world = (
-                        lat_dir * (float(recovery_lat_mm) * 1e-3)
-                        + axis * net_depth_m
-                        + np.array([0.0, 0.0, float(recovery_dz_mm) * 1e-3])
-                    )
-                    diag = dict(
-                        fault_type=str(recovery_mode), object=int(obj_i), arm=p_obj['arm'],
-                        sku=int(objs[obj_i]['model_id']),
-                        D_grip_m=float(objs[obj_i]['body_jaw_profile']['width_max_m']),
-                        lat_offset_mm=float(recovery_lat_mm), depth_offset_mm=float(recovery_depth_mm),
-                        dz_offset_mm=float(recovery_dz_mm), test_lift_mm=float(recovery_test_lift_mm),
-                        snapshot_A_tick=int(a_tick), outcome_class='ik_fail', not_grasped_verified=False,
-                    )
-                    def _abort_v2(o_cls: str, msg: str):
-                        diag['outcome_class'] = o_cls
-                        _write_json(ep / 'fault_diag.json', diag)
-                        raise RuntimeError(f'Fault rejected ({o_cls}): {msg}')
-
-                    try:
-                        faulty, fault_path = live.replan_from_state(cmd14, O, 'fault_grasp', offset_world)
-                    except ValueError as e:
-                        _abort_v2('ik_fail', f'fault IK unreachable: {e}')
-
-                    for seg in fault_path:
-                        if seg['kind'] != 'fixed':
-                            break
-                        for q in seg['qs']:
-                            cmd14[arm] = q
-                            execute_command(cmd14, 'fault_entry', obj_i)
-
-                    w0_close = float(cmd14[width])
-                    n_close = max(60, int(math.ceil(abs(0.0 - w0_close) / sm.GRIPPER_RAMP_SPEED_M_S / CMD_PERIOD - 1e-9)))
-                    for w_val in np.linspace(w0_close, 0.0, n_close + 1)[1:]:
-                        cmd14[width] = float(w_val)
-                        execute_command(cmd14, 'fault_close', obj_i)
-                    for _ in range(15):
-                        execute_command(cmd14, 'fault_close', obj_i)
-                    w_before_lift_m = float(dense_rows[-1]['measured_q14'][width])
-                    bi_before_lift = bool(np.all(dense_rows[-1]['finger_force_n'][obj_i, arm_idx] > FORCE_THRESH_N))
-
-                    lift_rows = [r for r in faulty['phases'] if r['phase'] == 'lift']
-                    q_close_ref = cmd14[arm].copy()
-                    dq_lift_delta = np.zeros(6, dtype=float)
-                    if recovery_test_lift_mm > 0.0 and lift_rows:
-                        frac = float(np.clip(recovery_test_lift_mm / 167.0, 0.12, 0.45))
-                        dq_lift_delta = frac * (np.asarray(lift_rows[-1]['q'], dtype=float) - q_close_ref)
-                        for q in interpolate_rest(cmd14[arm].copy(), q_close_ref + dq_lift_delta, 75):
-                            cmd14[arm] = q
-                            execute_command(cmd14, 'fault_test_lift', obj_i)
-                        rem_obs = (-phys_tick) % OBS_STEPS
-                        n_hold_lift = rem_obs if rem_obs >= 15 else rem_obs + 15
-                        for _ in range(n_hold_lift):
-                            execute_command(cmd14, 'fault_test_lift', obj_i)
-                    else:
-                        rem_obs = (-phys_tick) % OBS_STEPS
-                        n_hold_close = rem_obs if rem_obs >= 30 else rem_obs + 30
-                        for _ in range(n_hold_close):
-                            execute_command(cmd14, 'fault_close', obj_i)
-
-                    start = phys_tick
-                    D_grip = diag['D_grip_m']
-                    contact = float(max(r['finger_force_n'][obj_i, arm_idx].max() for r in dense_rows[a_tick:start]))
-                    peak_tilt_deg = float(max(
-                        np.degrees(np.arccos(np.clip(r['obj_world'][obj_i, 1, 2], -1.0, 1.0)))
-                        for r in dense_rows[a_tick:start]
-                    ))
-                    touched_pose = _body_T(d, bid)
-                    touch_shift, touch_tilt = fault_metrics(initial_pose, touched_pose)
-                    measured_w_at_k = float(dense_rows[-1]['measured_q14'][width])
-                    bottle_lift_at_k_mm = float((touched_pose[2, 3] - initial_pose[2, 3]) * 1000.0)
-                    bilateral_final = bool(np.all(dense_rows[-1]['finger_force_n'][obj_i, arm_idx] > FORCE_THRESH_N))
-                    bilateral_last30 = any(np.all(r['finger_force_n'][obj_i, arm_idx] > FORCE_THRESH_N) for r in dense_rows[start - 30:start])
-                    T_gb_k = _body_T(d, gb_bids[p_obj['arm']])
-                    tcp_local = np.array([0.0, -0.5 * sync_c0[p_obj['arm']], float(p_obj.get('grasp_tcp_tool_offset_m', 0.1358))])
-                    tcp_world_k = T_gb_k[:3, 3] + T_gb_k[:3, :3] @ tcp_local
-                    grasp_pt_world_k = touched_pose[:3, 3] + float(objs[obj_i]['grasp_height']) * touched_pose[:3, 1]
-                    p_rel_k = T_gb_k[:3, :3].T @ (grasp_pt_world_k - tcp_world_k)
-                    jaw_x_err_mm = float(p_rel_k[0] * 1000.0)
-                    jaw_y_err_mm = float(p_rel_k[1] * 1000.0)
-                    jaw_z_err_mm = float(p_rel_k[2] * 1000.0)
-                    other_shift_k_mm = max(
-                        (float(np.linalg.norm(_body_T(d, bottle_bids[j])[:3, 3] - op[:3, 3])) * 1000.0 for j, op in initial_other_poses.items()),
-                        default=0.0,
-                    )
-                    slipped_during_lift = bool(w_before_lift_m >= 0.020 and measured_w_at_k < 0.015)
-                    diag.update(
-                        train_start_tick=int(start), train_start_index=int(start // OBS_STEPS),
-                        w_before_lift_mm=float(w_before_lift_m * 1000.0), bi_before_lift=bool(bi_before_lift),
-                        slipped_during_lift=slipped_during_lift,
-                        measured_w_at_k_m=measured_w_at_k, bottle_lift_at_k_mm=bottle_lift_at_k_mm,
-                        jaw_x_err_mm=jaw_x_err_mm, jaw_y_err_mm=jaw_y_err_mm, jaw_z_err_mm=jaw_z_err_mm,
-                        bilateral_at_k=bilateral_final, bilateral_last30=bilateral_last30,
-                        peak_contact_N=contact, peak_tilt_deg=peak_tilt_deg,
-                        shift_at_k_mm=float(touch_shift * 1000.0), tilt_at_k_deg=float(touch_tilt),
-                        other_bottle_shift_mm=float(other_shift_k_mm),
-                    )
-                    if other_shift_k_mm > 3.0:
-                        _abort_v2('other_moved', f'Untouched bottle moved {other_shift_k_mm:.2f} mm > 3.0 mm')
-                    if touch_tilt >= 12.0 or peak_tilt_deg >= 35.0:
-                        _abort_v2('tipped', f'Bottle tipped at k: tilt={touch_tilt:.1f}deg peak={peak_tilt_deg:.1f}deg')
-                    if bilateral_final or measured_w_at_k >= 0.015 or bottle_lift_at_k_mm >= 8.0:
-                        _abort_v2('accidental_grasp', f'Grasped or uncollapsed at k: w={measured_w_at_k*1000:.1f}mm lift={bottle_lift_at_k_mm:.1f}mm bi={bilateral_final}')
-                    geom_clear = (abs(jaw_y_err_mm) >= 22.0) or (jaw_z_err_mm >= 12.0) or (abs(jaw_x_err_mm) >= 25.0)
-                    if not geom_clear:
-                        _abort_v2('ambiguous_overlap', f'Bottle too close inside jaw at k: x={jaw_x_err_mm:.1f} y={jaw_y_err_mm:.1f} z={jaw_z_err_mm:.1f}')
-                    if recovery_mode in ('lateral_graze_miss', 'overshoot_bump_miss', 'high_shoulder_slip') and contact <= FORCE_THRESH_N:
-                        _abort_v2('no_contact_air_miss', f'{recovery_mode} had no physical contact: force={contact:.3f}N')
-                    if recovery_mode == 'lateral_graze_miss' and abs(jaw_y_err_mm) < 0.35 * D_grip * 1000.0:
-                        _abort_v2('ambiguous_overlap', f'Lateral graze y_err too small: y_err={jaw_y_err_mm:.1f}mm D={D_grip*1000:.1f}mm')
-
-                    # Pull closed gripper horizontally clear along -axis at test-lift height
-                    close_tcp = np.asarray(next(r['tcp'] for r in faulty['phases'] if r['phase'] == 'close'), dtype=float)
-                    retract_cands = [r for r in faulty['phases'] if r['phase'] in ('pregrasp', 'approach')]
-                    retract_q_base = next(
-                        (r['q'] for r in reversed(retract_cands)
-                         if np.dot(close_tcp - np.asarray(r['tcp'], dtype=float), axis) >= 0.035),
-                        retract_cands[0]['q'] if retract_cands else faulty['phases'][0]['q'],
-                    )
-                    retract_q = np.asarray(retract_q_base, dtype=float) + dq_lift_delta
-                    for q in interpolate_rest(cmd14[arm].copy(), retract_q, 60):
-                        cmd14[arm] = q
-                        execute_command(cmd14, 'fault_retract_closed', obj_i)
-
-                    q_ret_start = cmd14[arm].copy()
-                    q_ret_end = np.asarray(retract_q_base, dtype=float)
-                    n_open = max(60, int(math.ceil(abs(0.070 - cmd14[width]) / sm.GRIPPER_RAMP_SPEED_M_S / CMD_PERIOD - 1e-9)))
-                    for step_i, w_val in enumerate(np.linspace(cmd14[width], 0.070, n_open + 1)[1:], 1):
-                        u = step_i / n_open
-                        s_u = u * u * u * (10.0 + u * (-15.0 + 6.0 * u))
-                        cmd14[arm] = q_ret_start + (q_ret_end - q_ret_start) * s_u
-                        cmd14[width] = float(w_val)
-                        execute_command(cmd14, 'fault_release', obj_i)
-                    for _ in range(120):
-                        if all(r['measured_q14'][width] >= release_open_thresh and
-                               np.all(r['finger_force_n'][obj_i, arm_idx] < FORCE_THRESH_N)
-                               for r in dense_rows[-15:]):
-                            break
-                        execute_command(cmd14, 'fault_release', obj_i)
-                    else:
-                        _abort_v2('release_not_confirmed', 'Fault release: opening/unloading did not confirm')
-
-                    # Dynamic velocity settle (0 ticks if already still; max 30 ticks)
-                    v6_buf = np.zeros(6, dtype=np.float64)
-                    for _ in range(30):
-                        mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_BODY, bid, v6_buf, 0)
-                        if np.linalg.norm(v6_buf[3:6]) <= 0.01 and np.linalg.norm(v6_buf[:3]) <= 0.15:
-                            break
-                        execute_command(cmd14, 'fault_settle_brief', obj_i)
-
-                    O = _body_T(d, bid)
-                    delta, tilt = fault_metrics(initial_pose, O)
-                    other_shift_replan_mm = max(
-                        (float(np.linalg.norm(_body_T(d, bottle_bids[j])[:3, 3] - op[:3, 3])) * 1000.0 for j, op in initial_other_poses.items()),
-                        default=0.0,
-                    )
-                    diag.update(
-                        replan_tick=int(phys_tick), displacement_m=float(delta), tilt_deg=float(tilt),
-                        other_bottle_shift_mm=float(other_shift_replan_mm),
-                    )
-                    if other_shift_replan_mm > 3.0:
-                        _abort_v2('other_moved', f'Untouched bottle moved {other_shift_replan_mm:.2f} mm > 3.0 mm')
-                    if tilt >= 8.0:
-                        _abort_v2('tipped', f'Bottle tilt {tilt:.2f} deg >= 8.0 deg at replan')
-                    if delta > 0.045:
-                        _abort_v2('overshot_displacement', f'Bottle shift {delta*1000:.1f} mm > 45.0 mm')
-
-                    diag['not_grasped_verified'] = True
-                    diag['outcome_class'] = 'fault_accepted'
-                    _write_json(ep / 'fault_diag.json', diag)
-                    attempt = dict(
-                        diag,
-                        command_at_replan=cmd14.tolist(),
-                        original_pose=initial_pose.tolist(),
-                        touch_pose=touched_pose.tolist(),
-                        live_pose=O.tolist(),
-                        elapsed_to_replan_s=time.monotonic() - begin,
-                    )
-                    _write_json(ep / 'fault_observation.json', attempt)
-                    recoveries.append(attempt)
-            try:
-                p_obj, phases = live.replan_from_state(cmd14, O, f'live_grasp_{obj_i}')
-                if takeover is not None and active_lock is not None and active_lock['obj']==obj_i:
-                    # The policy already grasped this grounded bottle. Rejoin at the
-                    # first live lift endpoint, without replaying approach or close.
-                    n=next(j for j,seg in enumerate(phases) if seg['phase']=='lift')
-                    phases=phases[n:]
-                    phases[0]=dict(phases[0],qs=interpolate_rest(cmd14[base_col:base_col+6].copy(),
-                                   phases[0]['qs'][-1],100))
-                    for seg in phases:
-                        if seg['phase']=='release': break
-                        if seg['kind']=='fixed': seg['w']=cmd14[base_col+6]
-            except ValueError as e:
-                if is_recovery_v2 and obj_i == target_fault_idx:
-                    diag['outcome_class'] = 'replan_ik_fail'
-                    _write_json(ep / 'fault_diag.json', diag)
-                raise
-            plan_objects[obj_i] = p_obj
-            events.append(dict(phase='live_replan', object=obj_i, tick=phys_tick,
-                               pose=O.tolist(), command=cmd14.tolist()))
+        phases = sample_dense_commands(p_obj, np.zeros(6), 0.070)
         entry_motion.append({'object': obj_i, 'arm': p_obj['arm'],
                              'phases': [{k: v for k, v in seg.items() if k not in ('qs', 'w')}
                                         for seg in phases if seg.get('continuous_entry')]})
@@ -1575,20 +817,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
                 hold_log.append({'phase': label, 'object': obj_i, 'commands': c_done, 'ticks': phys_tick - start_tick_ph})
             timeline.append({'phase': label, 'object': obj_i, 'start': start_tick_ph, 'end': phys_tick - 1})
 
-    if takeover is not None:
-        def return_home(ai,s):
-            sl=slice(ai*7,ai*7+6)
-            if np.array_equal(cmd14[sl],home_cmd14[sl]): return
-            for w in np.linspace(cmd14[ai*7+6],.070,81)[1:]:
-                cmd14[ai*7+6]=w
-                execute_command(cmd14,'return_home_open',-1)
-            move_tcp(s,np.array([0,0,.05]),'return_home',-1)
-            path=interpolate_rest(cmd14[sl].copy(),home_cmd14[sl],150)
-            if not sweep(s,path): raise ValueError('return_home collision envelope')
-            for q in path:
-                cmd14[sl]=q
-                execute_command(cmd14,'return_home',-1)
-        for ai,s in enumerate(SIDES): return_home(ai,s)
     n_final = 150 + (-phys_tick) % OBS_STEPS
     for k in range(n_final):
         is_last = (k == n_final - 1)
@@ -1619,19 +847,11 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         last = xyz[-1]
         up = np.array([0.0, 1.0, 0.0]) @ ow[-1, i, :3, :3]
         up /= np.linalg.norm(up)
-        policy_placed = takeover is not None and i in placed
-        adopted=takeover is not None and any(r['object']==i and r.get('source')=='policy_handover' for r in lock_events)
-        if policy_placed:
-            mask=np.arange(phys_tick)<takeover.k_tick
-        elif takeover is not None:
-            mask &= np.arange(phys_tick)>=takeover.k_tick
         lift = float(xyz[mask, 2].max() - ow[0, i, 3, 2])
         con = int(np.sum(np.all(ff[mask, i, s_i, :] > FORCE_THRESH_N, axis=1)))
-        opp_scope=(slice(None) if takeover is None else slice(None,takeover.k_tick) if policy_placed
-                   else slice(takeover.k_tick,None))
-        opp = int(np.sum(np.any(ff[opp_scope, i, 1 - s_i, :] > FORCE_THRESH_N, axis=1)))
+        opp = int(np.sum(np.any(ff[:, i, 1 - s_i, :] > FORCE_THRESH_N, axis=1)))
         stable = float(np.max(np.linalg.norm(xyz[-250:] - last, axis=1)))
-        rel_start = 0 if policy_placed else next(p['start'] for p in timeline if p['object'] == i and p['phase'] == 'release')
+        rel_start = next(p['start'] for p in timeline if p['object'] == i and p['phase'] == 'release')
         postrelease = np.flatnonzero((bf[:, i] > 0.01) & (np.arange(phys_tick) >= rel_start))
         last_contact = int(postrelease[-1]) if len(postrelease) else -1
         disp_since = float(np.max(np.linalg.norm(xyz[last_contact:] - last, axis=1))) if last_contact >= 0 else None
@@ -1655,14 +875,7 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             'upright': bool(up[2] > 0.96),
         }
         observed_entry = {}
-        if policy_placed:
-            allowed=('inside','bottom_contact','stable','released','upright','no_handover','initial_stable')
-            tests={k:tests[k] for k in allowed}
-            tests['prefix_grasp_release']=con>=10 and lift>.095 and any(
-                e.get('object')==i and e['event']=='lock' and any(
-                    u['event']=='unlock' and u['arm']==e['arm'] and e['tick']<u['tick']<takeover.k_tick
-                    for u in policy_lock_events) for e in policy_lock_events)
-        if i in entry_poses and not policy_placed and not adopted:
+        if i in entry_poses:
             poses = entry_poses[i]
             ready = [item for item in poses if item[0] in ('ready', 'pregrasp')][-1]
             approach = [item for item in poses if item[0] == 'approach']
@@ -1688,8 +901,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
                 and max(abs(v) for v in elev_vals) <= 7.0
             )
         checks.append({
-            **({'source':'policy_placed' if policy_placed else 'mixed' if adopted else 'expert'}
-               if takeover is not None else {}),
             'sku': o['sku'], 'model_id': o['model_id'], 'arm': o['arm'],
             'observed_lift_m': lift, 'bilateral_ticks': con, 'other_arm_contact_ticks': opp,
             'body_bilateral_ticks': body_ticks, 'outside_body_ticks': outside_ticks,
@@ -1697,18 +908,12 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             'observed_entry': observed_entry, 'checks': tests, 'passed': all(tests.values()),
         })
 
-    common_report=command_limits.report()
-    if takeover is not None:
-        common_report['method'] += ' (dagger suffix from k_tick)'
-        take_rec.update(recovery_end_index=phys_tick//15, supervision_frames=phys_tick//15-takeover.k_tick//15)
-        _write_json(ep/'dagger_takeover.json',take_rec)
-        _write_json(ep/'fault_observation.json',take_rec)
-        recoveries.append(take_rec)
+    common_report = command_limits.report()
     _write_json(ep / 'common_command_readback.json', common_report)
 
     # Gripper non-interaction audit
     inter_mask = np.zeros((phys_tick, 2), dtype=bool)
-    in_inter_phase = np.isin(ph, list(sm.INTERACTION_PHASES) + ['fault_close', 'fault_drag', 'fault_test_lift', 'fault_release', 'fault_retract_closed', 'fault_settle_brief'])
+    in_inter_phase = np.isin(ph, list(sm.INTERACTION_PHASES))
     for idx_o, o in enumerate(objs):
         arm_i = SIDES.index(o['arm'])
         inter_mask[(ix == idx_o) & in_inter_phase, arm_i] = True
@@ -1717,9 +922,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             arm_i = SIDES.index(objs[tl['object']]['arm'])
             inter_mask[tl['start']:min(tl['end'] + 1, tl['start'] + 30), arm_i] = True
     free_mask = ~inter_mask
-    if takeover is not None:
-        free_mask[:takeover.k_tick]=False
-        free_mask[np.isin(ph,['takeover_brake','takeover_retract','takeover_open','return_home_open'])]=False
     non_inter_min = {}
     non_inter_ok = True
     for a_i, side in enumerate(SIDES):
@@ -1765,7 +967,7 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
     }
     _write_json(ep / 'gripper_constraints.json', constraint_report)
 
-    locks_ok = active_lock is None and len(lock_events) == (len(remaining) if takeover is not None else count) and all(
+    locks_ok = active_lock is None and len(lock_events) == count and all(
         row.get('unlock_tick', -1) > row['lock_tick']
         and row.get('drive_restored_tick') == row['unlock_tick'] + unlock_ramp_ticks
         and row.get('lock_step_shift_mm', float('inf')) <= 0.05
@@ -1773,12 +975,9 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         and row['max_slide_error_mm'] <= 0.05
         for row in lock_events
     )
-    if takeover is not None:
-        for row in lock_events: row.setdefault('source','expert')
     _write_json(ep / 'finger_lock.json', dict(
         schema='ras-finger-lock/1', passed=locks_ok, position_tolerance_mm=0.05,
-        unlock_step_tolerance_mm=0.25, unlock_ramp_ticks=unlock_ramp_ticks, objects=lock_events,
-        **({'policy_events':policy_lock_events} if takeover is not None else {})))
+        unlock_step_tolerance_mm=0.25, unlock_ramp_ticks=unlock_ramp_ticks, objects=lock_events))
 
     # Deterministic replay certification (verify exact bitwise replay from settled state!)
     replay_max_q_err = None
@@ -1791,8 +990,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             d2.eq_active[:] = active
             for name, values in zip(replay_fields, fields):
                 getattr(m, name)[:] = values
-            if adc_wrenches is not None:
-                d2.xfrc_applied[bottle_bids] = adc_wrenches[t]
             for ai, s in enumerate(SIDES):
                 qref = dense_rows[t]['servo_usd_q12'][ai * 6:ai * 6 + 6]
                 vref = dense_rows[t]['servo_usd_velocity12'][ai * 6:ai * 6 + 6]
@@ -1887,7 +1084,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         bin_force_n=bf,
         phase=ph.astype(str),
         object_index=ix,
-        **({'bottle_xfrc_applied': np.asarray(adc_wrenches)} if adc_wrenches is not None else {}),
     )
     np.savez_compressed(
         ep / 'poses.npz',
@@ -1908,8 +1104,7 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
     )
     official = dict(plan_success=True, check_success=bool(physics_ok), recoveries=recoveries if physics_ok else [])
     events.append(dict(phase='official_result', **official))
-    _write_json(ep / 'events.json', events if not is_recovery else
-                dict(events=events, recoveries=official['recoveries'], timeline=timeline))
+    _write_json(ep / 'events.json', events)
     _write_json(ep / 'result.json', {
         'failure': None if physics_ok else 'physics_or_gripper_check_failed',
         'capture_errors': [],
@@ -1971,7 +1166,6 @@ def main():
     ap.add_argument('--no-replay-check', action='store_true')
     ap.add_argument('--speed-profile', choices=['slow', 'medium', 'fast'], default=None)
     ap.add_argument('--preload-distance-mm', type=float, default=None)
-    ap.add_argument('--gripper-hold', choices=['auto', 'off'], default='auto')
     args = ap.parse_args()
     preload_m = None if args.preload_distance_mm is None else float(args.preload_distance_mm) / 1000.0
     rc = 0
@@ -1981,7 +1175,6 @@ def main():
             verify_replay=not args.no_replay_check,
             speed_profile=args.speed_profile,
             preload_distance_m=preload_m,
-            gripper_hold=args.gripper_hold,
         )
         if r != 0:
             rc = r

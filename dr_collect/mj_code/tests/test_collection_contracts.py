@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import ast
+import builtins
 import hashlib
+import importlib
 import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import symtable
 import sys
 import tempfile
 import types
@@ -201,6 +204,186 @@ class CollectionContractTests(unittest.TestCase):
             self.assertEqual(bad.returncode, 1)
             bad_audit = json.loads((out / "AUDIT_SUMMARY.json").read_text(encoding="utf-8"))
             self.assertTrue(any("exceeds limit" in e for e in bad_audit["errors"]), bad_audit["errors"])
+
+    def test_all_dr_collect_imports_and_symbols_resolve(self):
+        py_files = sorted(p for p in DR_ROOT.rglob("*.py") if "__pycache__" not in p.parts)
+        search_dirs = [
+            DR_ROOT.parent,
+            DR_ROOT,
+            MJ_CODE,
+            MJ_CODE / "reach_g5",
+            MJ_CODE / "tests",
+            PKG_DIR / "code",
+            PKG_DIR / "code" / "v3_helpers",
+            PKG_DIR / "scene",
+        ]
+        external = set(sys.stdlib_module_names) | {
+            "numpy", "scipy", "cv2", "yaml", "h5py", "mujoco", "trimesh", "coacd",
+            "pxr", "omni", "isaacsim", "carb", "warp", "torch", "PIL", "matplotlib",
+            "jsonschema", "pytest", "tqdm", "psutil", "OpenGL", "glfw", "imageio_ffmpeg",
+            "msvcrt",
+        }
+        missing_imports = []
+        for p in py_files:
+            tree = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+            for node in ast.walk(tree):
+                mods = []
+                if isinstance(node, ast.Import):
+                    mods = [(node.lineno, a.name, None) for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    mods = [(node.lineno, node.module, [a.name for a in node.names])]
+                for lineno, mod, names in mods:
+                    if mod.split(".")[0] in external:
+                        continue
+                    rel_parts = mod.split(".")
+                    found = False
+                    for d in [p.parent, *search_dirs]:
+                        if d.joinpath(*rel_parts).with_suffix(".py").is_file():
+                            found = True
+                            break
+                        cand_pkg = d.joinpath(*rel_parts)
+                        if cand_pkg.is_dir() and (
+                            (cand_pkg / "__init__.py").is_file()
+                            or (names and all((cand_pkg / f"{n}.py").is_file() for n in names))
+                        ):
+                            found = True
+                            break
+                    if not found:
+                        missing_imports.append(f"{p.relative_to(DR_ROOT)}:{lineno} -> {mod} ({names})")
+        self.assertEqual(missing_imports, [], f"Unresolved local imports: {missing_imports}")
+
+        builtin_names = set(dir(builtins)) | {"__annotations__", "__file__"}
+        undef = []
+        for p in py_files:
+            st = symtable.symtable(p.read_text(encoding="utf-8"), str(p), "exec")
+            top_def = {s.get_name() for s in st.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+
+            def walk_st(tbl, enc):
+                loc = enc | {
+                    s.get_name() for s in tbl.get_symbols()
+                    if s.is_assigned() or s.is_imported() or s.is_parameter() or s.is_namespace()
+                }
+                for s in tbl.get_symbols():
+                    n = s.get_name()
+                    if s.is_referenced() and not (s.is_assigned() or s.is_imported() or s.is_parameter()):
+                        if n not in loc and n not in top_def and n not in builtin_names:
+                            undef.append(f"{p.relative_to(DR_ROOT)} ({tbl.get_name()}): {n}")
+                for ch in tbl.get_children():
+                    walk_st(ch, loc if tbl.get_type() != "class" else enc)
+
+            walk_st(st, top_def)
+        self.assertEqual(undef, [], f"Undefined symbols found: {undef}")
+
+    def test_package_runtime_and_sim2real_cal_target_matching(self):
+        svc = _import_sim2real_cal()
+        scene_dir = PKG_DIR / "scene"
+        if str(scene_dir) not in sys.path:
+            sys.path.insert(0, str(scene_dir))
+        fake_pxr = types.ModuleType("pxr")
+        for attr in ("Gf", "Sdf", "Usd", "UsdGeom", "UsdPhysics"):
+            setattr(fake_pxr, attr, types.SimpleNamespace())
+        with patch.dict(sys.modules, {"pxr": fake_pxr}):
+            import package_runtime as pr
+            importlib.reload(pr)
+            rt = pr.PackageRuntime(object(), scene_dir, allow_unaccepted=True)
+            prof = svc._load_profile()
+            self.assertTrue(svc.matches_target_package(scene_dir, prof))
+            with patch.dict(os.environ, {"RP_VISUAL_CAL": "real_matched", "RP_VISUAL_CAL_CAM": "on"}):
+                with patch.object(rt, "update_cameras"):
+                    res = svc.apply_sim2real_runtime_calibration(rt)
+                    self.assertTrue(res["applied"], res)
+
+            # Copy package metadata to a custom directory name not containing 'rp121-calib1204'.
+            with tempfile.TemporaryDirectory() as td:
+                custom_pkg = Path(td) / "custom_pkg_name"
+                custom_scene = custom_pkg / "scene"
+                shutil.copytree(scene_dir, custom_scene)
+                rt_custom = pr.PackageRuntime(object(), custom_scene, allow_unaccepted=True)
+                self.assertTrue(svc.matches_target_package(custom_scene, prof))
+                with patch.dict(os.environ, {"RP_VISUAL_CAL": "real_matched", "RP_VISUAL_CAL_CAM": "on"}):
+                    with patch.object(rt_custom, "update_cameras"):
+                        res_custom = svc.apply_sim2real_runtime_calibration(rt_custom)
+                        self.assertTrue(res_custom["applied"], res_custom)
+                # Mutate manifest id to a different package and verify mismatch is caught.
+                mpath = custom_scene / "manifest.json"
+                mdata = json.loads(mpath.read_text(encoding="utf-8"))
+                mdata["id"] = "unrelated-other-robot"
+                mpath.write_text(json.dumps(mdata), encoding="utf-8")
+                self.assertFalse(svc.matches_target_package(custom_scene, prof))
+
+    def test_spec_physics_saep_dr_off_vs_on_env_gating(self):
+        import spec_physics as sp
+
+        captured = []
+
+        def fake_call(cmd, env=None, stdout=None, stderr=None):
+            captured.append((Path(cmd[2]).name, env.get("R6_SAEP_DR"), env.get("R6_CALIB_DR_GROUP")))
+            if Path(cmd[2]).name == "compose_reach.py":
+                case_dir = Path(cmd[cmd.index("--case") + 1])
+                case_dir.mkdir(parents=True, exist_ok=True)
+                (case_dir / "case.json").write_text(json.dumps({"asset_split": "seen"}), encoding="utf-8")
+            return 0
+
+        for saep_flag, want_group in (("off", ""), ("on", "G5")):
+            captured.clear()
+            with tempfile.TemporaryDirectory() as td:
+                with patch.object(sp.subprocess, "call", side_effect=fake_call):
+                    sp.prepare(Path(td), (1, 0, 0), ["G5"], 1, 1000, saep_dr=saep_flag, gamma=1.0)
+            self.assertEqual(len(captured), 2)
+            for _script, got_saep, got_group in captured:
+                self.assertEqual(got_saep, saep_flag)
+                self.assertEqual(got_group, want_group)
+
+    def test_roboras_export_and_calibration_audit_gamma(self):
+        pkg_code = PKG_DIR / "code"
+        for p in (str(pkg_code), str(pkg_code / "v3_helpers"), str(MJ_CODE)):
+            if p not in sys.path:
+                sys.path.insert(0, p)
+
+        import calib_dr16_r6 as cdr
+        import calibration_audit as ca
+
+        cfg_path = PKG_DIR / "config" / "dr_main5_config.json"
+        for gamma in (1.0, 1.5):
+            dr = cdr.CalibDR16(cfg_path, "G5", gamma=gamma)
+            draw = dr.sample(77)
+            model = {"_calib_dr16_applied": {"group": "G5", "seed": 77}, "layer_frozen": {"arms": {}}}
+            readback = {}
+            for side in ("left", "right"):
+                zero = [0.01, -0.02, 0.03, -0.01]
+                model["layer_frozen"]["arms"][side] = {"x": zero, "layout": {"zero": [0, 4]}}
+                readback[side] = {"base_pos_err_m": 0.0, "base_rot_err": 0.0, "zero_applied_rad": zero}
+            rec = dr.record(draw, {"base_and_zero": readback})
+            case = {
+                "seed": 77,
+                "calibration_dr": rec,
+                "package_configuration": {"calib_dr": "c2-dr16:G5"},
+            }
+            with tempfile.TemporaryDirectory() as td:
+                ep = Path(td)
+                (ep / "calibration_dr.json").write_text(json.dumps(rec), encoding="utf-8")
+                (ep / "calibration_dr16.json").write_text(json.dumps(rec), encoding="utf-8")
+                (ep / "calibration_dr16_readback.json").write_text(json.dumps(readback), encoding="utf-8")
+                (ep / "joint_coordinate_model.json").write_text(json.dumps(model), encoding="utf-8")
+                ca.validate_calibration(ep, case)
+
+                # Tamper with gamma only and verify rejection.
+                bad_rec = json.loads(json.dumps(rec))
+                bad_rec["gamma"] = 2.0
+                bad_case = dict(case, calibration_dr=bad_rec)
+                (ep / "calibration_dr.json").write_text(json.dumps(bad_rec), encoding="utf-8")
+                (ep / "calibration_dr16.json").write_text(json.dumps(bad_rec), encoding="utf-8")
+                with self.assertRaises(AssertionError):
+                    ca.validate_calibration(ep, bad_case)
+
+        # Verify replay_bundle, export_and_audit_111data, and roboras_export import cleanly.
+        mods_to_mock = {}
+        if importlib.util.find_spec("h5py") is None:
+            mods_to_mock["h5py"] = types.SimpleNamespace(File=object, HardLink=object, Group=object)
+        with patch.dict(sys.modules, mods_to_mock):
+            import replay_bundle  # noqa: F401
+            import export_and_audit_111data  # noqa: F401
+            import roboras_export  # noqa: F401
 
 
 if __name__ == "__main__":

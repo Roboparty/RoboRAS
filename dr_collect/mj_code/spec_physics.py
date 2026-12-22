@@ -88,10 +88,12 @@ def prepare(
                     return row
                 continue
             case.parent.mkdir(parents=True, exist_ok=True)
+            calib_group_env = group if (saep_dr == "on" or planner != "reach") else ""
             env = dict(
                 package_env(),
                 CUDA_VISIBLE_DEVICES="",
-                R6_CALIB_DR_GROUP=group,
+                R6_SAEP_DR=saep_dr,
+                R6_CALIB_DR_GROUP=calib_group_env,
                 R6_CALIB_DR_GAMMA=str(gamma),
                 R6_CALIB_DR_CONFIG=str(PKG / "config/dr_main5_config.json"),
                 REACH_SPEED_PROFILE=speed_profile,

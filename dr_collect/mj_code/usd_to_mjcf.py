@@ -116,13 +116,11 @@ def _active_gripper_mapping(pkg_dir: Path, side: str) -> dict:
     code_dir = str(Path(__file__).resolve().parent)
     if code_dir not in sys.path:
         sys.path.insert(0, code_dir)
-    from sim2real_visual_cal import _load_profile, _resolve_mode
+    from sim2real_visual_cal import _load_profile, _resolve_mode, matches_target_package
     if _resolve_mode(None) == 'real_matched':
         prof = _load_profile()
-        target = prof.get('target_pkg_id') if prof else None
         scene_dir = (Path(pkg_dir) / 'scene').resolve()
-        pkg_match = (not target) or (len(scene_dir.parents) >= 3 and scene_dir.parents[2].name == target)
-        if prof and pkg_match and side in prof.get('gripper_mapping_mm', {}):
+        if prof and matches_target_package(scene_dir, prof) and side in prof.get('gripper_mapping_mm', {}):
             return prof['gripper_mapping_mm'][side]
     return json.loads((Path(pkg_dir) / 'scene/calibration/gripper.json').read_text())['arms'][side]['mapping_mm']
 

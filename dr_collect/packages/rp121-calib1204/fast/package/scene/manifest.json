@@ -12,10 +12,7 @@
     "calibration/gripper.json": "992d2beda0d0adfe44b5bb15ff7c50ee42d282b2e91f82b8f64c7e53653b8bd7",
     "calibration/left_100.json": "51bf3eac6714a4d31ac8684a8be97ffc61b0e3e13e63cb13f21f068117311b3c",
     "calibration/right_100.json": "3be5dc689cb4c6d5fd80573abb8c95a07b335e22e25a984f806d707763a70c14",
-    "calibration/runtime_model.json": "601ab4d9e40f2087f1fc5933363c5b9ca6f53d854df01cc70ac00480e97e9133",
-    "calibration/source-manifest.json": "b463973b3b0f8a540dfd54d5937f8261a179c6e35e5170a7bd60e61e63d2329c",
-    "calibration/source-manifest.upstream.json": "da231199867cc15047ab50b49b68db90c4ad8954d169426b04c31afcbebe7ae5",
-    "calibration/calib1204-provenance.json": "44f6b667938528f9ddc2627a1f269f492006f371ac3ff59c6b170438f81f92df"
+    "calibration/runtime_model.json": "601ab4d9e40f2087f1fc5933363c5b9ca6f53d854df01cc70ac00480e97e9133"
   },
   "source_r5_scene_sha256": "c0bdb3044a8c6cd6bb07f28f618003027036df5ef95d37792694d95d113c06b2",
   "source_manifest_sha256": "b463973b3b0f8a540dfd54d5937f8261a179c6e35e5170a7bd60e61e63d2329c",

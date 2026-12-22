@@ -274,7 +274,9 @@ def author_cameras(stage, rt, rec: dict) -> dict:
 
     nominal_head = world(stage, HEAD).copy()
     b_head = np.asarray(rec['cameras']['head_camera']['b6'], dtype=float)
-    target_head = nominal_head @ transform(b_head)
+    # b_head is parameterized in OpenCV camera frame (+X right, +Y down, +Z forward);
+    # USD/OpenGL camera frame satisfies T_gl = T_cv @ CV_GL with CV_GL = diag(1, -1, -1, 1).
+    target_head = (nominal_head @ CV_GL) @ transform(b_head) @ CV_GL
     if np.any(b_head != 0.0):
         set_world(stage, HEAD, target_head)
     result = {
@@ -355,8 +357,8 @@ def rendered_pose(rt, rec: dict, calib16: dict | None, name: str, view) -> dict:
 
     observed = np.linalg.inv(np.asarray(view, dtype=float).T) @ CV_GL
     if name == 'head_camera':
-        nominal = np.asarray(rec['camera_usd'][name]['nominal_world'], dtype=float)
-        delta = np.linalg.solve(nominal, observed @ CV_GL)
+        nominal_cv = np.asarray(rec['camera_usd'][name]['nominal_world'], dtype=float) @ CV_GL
+        delta = np.linalg.solve(nominal_cv, observed)
         wanted = transform(rec['cameras']['head_camera']['b6'])
     else:
         side = name.split('_')[0]

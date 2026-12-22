@@ -28,7 +28,7 @@ Stage 4  HDF5 Export, Dataset Manifests & 4 ms Limit Audit
 
 ## Paper-Aligned SAEP Domain Randomization
 
-`mj_code/saep_dr.py`, `packages/rp121-calib1204/fast/package/code/calib_dr16_r6.py`, and `c2_dr.py` implement the exact Gaussian working distribution from Section III-B (`Eq. s2r_domain`) with **zero hand-tuned uniform or truncated-normal heuristics**:
+`mj_code/saep_dr.py`, `packages/rp121-calib1204/fast/package/code/calib_dr16_r6.py`, and `c2_dr.py` implement the exact Gaussian working distribution from Section III-B (`Eq. s2r_domain`) for `G5` ($\gamma = 1.0$) with **zero hand-tuned uniform or truncated-normal heuristics** (`G1`–`G4` in `dr_main5_config.json` / `c2_dr.py` are retained strictly as Paper Table 4 comparison baselines):
 
 - **Equivalent tunable parameters** ($\bm{\theta}$, 16-D per arm: base 6-DOF + `J2–J5` zero offsets 4-D + wrist camera mount 6-DOF):
   $\bm{\theta} \sim \mathcal{N}(\hat{\bm{\theta}}_{\mathrm{eff}},\, \gamma^2 \hat{\bm{\Sigma}}_{\mathrm{eff}})$, defaulting to $\gamma = 1.0$ (Theorem 1 tightest transfer bound).
@@ -53,7 +53,7 @@ Supported `--groups` match Paper Table 4:
 ```text
 dr_collect/
   run_collect.sh          Single-host / multi-host collection entrypoint & --audit-only checker
-  c2_dr.py                Standalone 16-D SAEP / baseline sampler (reads ROBORAS_DR16_RUNTIME)
+  c2_dr.py                Standalone 16-D SAEP / Table 4 baseline sampler (auto-loads dr_main5_config.json)
   mj_code/
     saep_dr.py            Paper-exact SAEP DR sampling, USD/runtime injection & RTX readback check
     appearance_dr.py      Table/background textures, clutter & lighting DR (8:1:1 mixed_1204)

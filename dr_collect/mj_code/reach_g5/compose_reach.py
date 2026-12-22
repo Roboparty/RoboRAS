@@ -180,7 +180,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
     from package_runtime import PackageRuntime
     runtime = PackageRuntime(stage, R6_SCENE_DIR, allow_unaccepted=True)
     # Paper-exact SAEP DR: perturb base / J2..J5 zero / wrist-camera mount before joint coordinates are built
-    calib_dr = CDR.CalibDR16.from_env()
+    calib_dr = CDR.CalibDR16.from_env() if enabled else None
     if calib_dr is None and enabled:
         calib_dr = CDR.CalibDR16(_pkg_dir / 'config/dr_main5_config.json', 'G5', gamma=gamma)
     calib_rec = None
@@ -344,16 +344,12 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
         # Native catalog mass (intact-v1 object_mass_scale=[1,1])
         props = UsdPhysics.MassAPI.Apply(stage.GetPrimAtPath(path))
         base_mass = float(row['mass_kg'])
-        scale = rec['object_mass_scale'][str(sku)] if rec else 1.
-        props.CreateMassAttr().Set(base_mass*scale)
+        scale = 1.0
+        props.CreateMassAttr().Set(base_mass)
         phys_p = row['physics']
         props.CreateCenterOfMassAttr().Set(Gf.Vec3f(*map(float, phys_p['center_of_mass_m'])))
-        inertia = np.asarray(phys_p['diagonal_inertia_kg_m2'])*scale
+        inertia = np.asarray(phys_p['diagonal_inertia_kg_m2'], dtype=float)
         props.CreateDiagonalInertiaAttr().Set(Gf.Vec3f(*inertia))
-        if rec:
-            rec['mass_usd'][str(sku)] = dict(nominal_mass=base_mass,
-                mass=full.checked(props.GetMassAttr().Get(), base_mass*scale),
-                inertia=full.checked(props.GetDiagonalInertiaAttr().Get(), inertia, 1e-10))
 
         low, high = [p[1] for p in row['bounds_m']]
         body_lo = min(low + 0.22 * (high - low), selected['height_actor_m'] - 0.015)
