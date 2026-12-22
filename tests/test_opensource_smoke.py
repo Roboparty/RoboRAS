@@ -451,9 +451,40 @@ def _synthesize_dual_board_image(width: int, height: int, K: np.ndarray, T_head_
     return canvas
 
 
+def test_cli_help() -> list[str]:
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    clean_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    commands = [
+        [sys.executable, str(REPO_ROOT / "piper/calib/plan_finger_markers.py"), "--help"],
+        [sys.executable, str(REPO_ROOT / "scene/capture_head_workcell.py"), "--help"],
+        [sys.executable, str(REPO_ROOT / "piper/calib/capture_finger_markers.py"), "--help"],
+        [sys.executable, str(REPO_ROOT / "daily_check/capture_boardless_refine.py"), "--help"],
+        [sys.executable, str(REPO_ROOT / "piper/calib/read_feedback.py"), "--help"],
+        [sys.executable, str(REPO_ROOT / "optional/robotdlss/record_scene_refs.py"), "--help"],
+        [sys.executable, "-m", "ras", "robot", "workcell-survey", "--help"],
+        [sys.executable, "-m", "ras", "robot", "auto-plan", "--help"],
+        [sys.executable, "-m", "ras", "robot", "calibrate", "--help"],
+        [sys.executable, "-m", "ras", "robot", "prepare-layered", "--help"],
+    ]
+    checked: list[str] = []
+    for cmd in commands:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(REPO_ROOT),
+            env=clean_env,
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0, f"--help failed for {cmd}:\n{proc.stdout}\n{proc.stderr}"
+        checked.append(" ".join(cmd[1:-1]))
+    return checked
+
+
 def test_end_to_end_bridges() -> dict:
     import cv2
+    import shutil
     from scipy.spatial.transform import Rotation
+    from ras.robots.piper.calibration.error_options import options as error_options
     from ras.robots.piper.calibration.geometry import Geometry, layout
 
     clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
@@ -631,10 +662,196 @@ def test_end_to_end_bridges() -> dict:
         assert sim["q_AB_left"].shape == (len(t_grid), 6)
         assert sim["g_C_right_mm"].shape == (len(t_grid),)
 
+        # 5. Validate paper_error_model.json (`intrinsics=True`) + real synthetic solve_dir pipeline:
+        #    fast_layered_solve.py --preset top4 -> calib_cov.py cov -> export_saep_dr_config.py
+        #    -> piper/s2r_fold_piper.py left -> gen_piper.py -> piper_sim_methods.py left ours
+        paper_em = json.loads((REPO_ROOT / "piper/calib/templates/paper_error_model.json").read_text(encoding="utf-8"))
+        paper_em_cfg = error_options(paper_em)
+        assert paper_em_cfg["intrinsics"] is True
+
+        # Build a well-conditioned synthetic dual-arm task.json from nominal baseline.
+        solve_dir = tmp_path / "solve"
+        solve_dir.mkdir()
+        baseline_syn = json.loads(json.dumps(nb["baseline"]))
+        # Place boards and wrist mounts symmetrically so every sampled pose views both boards cleanly.
+        T_board_A = np.eye(4)
+        T_board_A[:3, 3] = np.array([0.32, 0.0, 0.0])
+        T_board_B = np.eye(4)
+        T_board_B[:3, :3] = Rotation.from_euler("y", np.deg2rad(-25.0)).as_matrix()
+        T_board_B[:3, 3] = np.array([0.38, 0.08, -0.04])
+        boards_syn = {"A": T_board_A.tolist(), "B": T_board_B.tolist()}
+        # Compute nominal link6 poses at a neutral pose and aim wrist mounts toward midpoint of A & B.
+        mid_ab = 0.5 * (T_board_A[:3, 3] + T_board_B[:3, 3])
+        q_mid = np.array([0.0, 0.6, -0.5, 0.0, 0.2, 0.0], dtype=float)
+        for side in ("left", "right"):
+            g0 = Geometry(baseline_syn, boards_syn, side)
+            _, links0, _ = g0.predict([q_mid], {"model": "M1", "level": "medium", "x": [0.0] * 6, "gravity_center": [0.0] * 3})
+            T_l6 = links0[0, -1]
+            cam_pos = np.array([0.12, -0.22 if side == "left" else 0.22, -0.45], dtype=float)
+            zc = mid_ab - cam_pos
+            zc /= np.linalg.norm(zc)
+            xc = np.cross(np.array([0.0, 0.0, 1.0]), zc)
+            if np.linalg.norm(xc) < 1e-6:
+                xc = np.array([1.0, 0.0, 0.0])
+            xc /= np.linalg.norm(xc)
+            yc = np.cross(zc, xc)
+            T_wc = np.eye(4)
+            T_wc[:3, :3] = np.column_stack([xc, yc, zc])
+            T_wc[:3, 3] = cam_pos
+            baseline_syn["arms"][side]["mount"] = (np.linalg.inv(T_l6) @ T_wc).tolist()
+
+        # 4x3 planar board grid (12 corners per board view, positive depth guaranteed).
+        obj_pts = np.array([[0.04 * ix, 0.04 * iy, 0.0] for iy in range(3) for ix in range(4)], dtype=float)
+        K_w = np.array([[600.0, 0.0, 320.0], [0.0, 600.0, 240.0], [0.0, 0.0, 1.0]], dtype=float)
+        D_w = np.array([0.01, -0.02, 0.0, 0.0, 0.0], dtype=float)
+        rng_s = np.random.default_rng(123)
+        q_offsets = [
+            np.array([0.00, 0.00, 0.00, 0.00, 0.00, 0.00]),
+            np.array([0.08, 0.05, -0.04, 0.05, -0.04, 0.06]),
+            np.array([-0.08, 0.04, -0.03, -0.05, 0.04, -0.06]),
+            np.array([0.05, -0.05, 0.05, 0.04, 0.05, -0.04]),
+            np.array([-0.05, -0.04, 0.04, -0.04, -0.05, 0.05]),
+            np.array([0.10, -0.03, 0.02, -0.03, 0.06, 0.03]),
+            np.array([-0.06, 0.06, -0.05, 0.06, -0.03, -0.05]),
+            np.array([0.04, 0.03, -0.06, -0.06, 0.02, 0.07]),
+        ]
+        wrist_train, wrist_hold = [], []
+        for side in ("left", "right"):
+            gs = Geometry(baseline_syn, boards_syn, side)
+            for idx, dq in enumerate(q_offsets):
+                q = q_mid + dq
+                cams, _, _ = gs.predict([q], {"model": "M1", "level": "medium", "x": [0.0] * 6, "gravity_center": [0.0] * 3})
+                cam = cams[0]
+                is_hold = idx >= 6
+                grp = f"{side}_p{idx:02d}"
+                ses_list = ("h1",) if is_hold else ("r1", "r2")
+                for ses in ses_list:
+                    cam_ses = "r1" if is_hold else ses
+                    for bname, Tb_raw in (("A", T_board_A), ("B", T_board_B)):
+                        T_cb = np.linalg.inv(cam) @ Tb_raw
+                        pts_c = obj_pts @ T_cb[:3, :3].T + T_cb[:3, 3]
+                        assert np.all(pts_c[:, 2] > 0.1), f"Bad synthetic depth for {side}/{idx}/{bname}: {pts_c[:, 2]}"
+                        rvec_s, _ = cv2.Rodrigues(T_cb[:3, :3])
+                        uv_s, _ = cv2.projectPoints(obj_pts, rvec_s, T_cb[:3, 3], K_w, D_w)
+                        uv_s = uv_s.reshape(-1, 2) + rng_s.normal(0.0, 0.25, (len(obj_pts), 2))
+                        row = {
+                            "key": f"{side}/{ses}/{grp}/{bname}",
+                            "role": side,
+                            "session": ses,
+                            "camera_session": cam_ses,
+                            "case_group": grp,
+                            "board": bname,
+                            "moving": True,
+                            "raw_q_rad": q.tolist(),
+                            "requested_q_rad": q.tolist(),
+                            "motion_direction": [1.0 if (idx % 2 == 0) else -1.0] * 6,
+                            "object_board": obj_pts.tolist(),
+                            "image_points": uv_s.tolist(),
+                            "K": K_w.tolist(),
+                            "D": D_w.tolist(),
+                            "resolution": [640, 480],
+                        }
+                        if is_hold:
+                            wrist_hold.append(row)
+                        else:
+                            wrist_train.append(row)
+
+        task_doc = {
+            "mode": "layered",
+            "baseline": baseline_syn,
+            "boards": boards_syn,
+            "wrist": wrist_train,
+            "markers": [],
+            "holdout": {"wrist": wrist_hold, "markers": []},
+            "layered_error_model": paper_em,
+            "folds": 2,
+            "max_nfev": 60,
+        }
+        task_path = solve_dir / "task.json"
+        cal_path = solve_dir / "calibration.json"
+        task_path.write_text(json.dumps(task_doc), encoding="utf-8")
+
+        subprocess.run(
+            [
+                sys.executable, str(REPO_ROOT / "piper/calib/fast_layered_solve.py"),
+                "--input", str(task_path),
+                "--output", str(cal_path),
+                "--preset", "top4",
+                "--workers", "2",
+            ],
+            cwd=str(REPO_ROOT),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        cov_solve_dir = tmp_path / "cov_from_solve"
+        subprocess.run(
+            [
+                sys.executable, str(REPO_ROOT / "daily_check/calib_cov.py"),
+                "cov", "--solve", str(solve_dir), "--out", str(cov_solve_dir),
+            ],
+            cwd=str(REPO_ROOT),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        dr_from_solve = tmp_path / "dr_from_solve.json"
+        subprocess.run(
+            [
+                sys.executable, str(REPO_ROOT / "piper/export_saep_dr_config.py"),
+                "--cov-dir", str(cov_solve_dir),
+                "--solve-dir", str(solve_dir),
+                "--n-cfg", "8",
+                "--out", str(dr_from_solve),
+            ],
+            cwd=str(REPO_ROOT),
+            env=clean_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        piper_out = tmp_path / "piper_out"
+        fold_env = dict(clean_env, ROBORAS_DATA_DIR=str(solve_dir), ROBORAS_PIPER_OUT_DIR=str(piper_out))
+        subprocess.run(
+            [sys.executable, str(REPO_ROOT / "piper/s2r_fold_piper.py"), "left"],
+            cwd=str(REPO_ROOT),
+            env=fold_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert (piper_out / "s2r_fold_piper_left.json").is_file()
+
+        sim_solve_dir = tmp_path / "solve_sim"
+        shutil.copytree(solve_dir, sim_solve_dir)
+        sim_env = dict(clean_env, ROBORAS_DATA_DIR=str(sim_solve_dir), ROBORAS_PIPER_OUT_DIR=str(piper_out))
+        subprocess.run(
+            [sys.executable, str(REPO_ROOT / "piper/simbench/gen_piper.py")],
+            cwd=str(REPO_ROOT),
+            env=sim_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        subprocess.run(
+            [sys.executable, str(REPO_ROOT / "piper/simbench/piper_sim_methods.py"), "left", "ours"],
+            cwd=str(REPO_ROOT),
+            env=sim_env,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        assert (sim_solve_dir / "truth.json").is_file()
+
         return {
             "workcell_survey_accepted": True,
             "head_pnp_rms_px": round(head_rms, 6),
             "exported_dr_groups": sorted(json.loads(dr_out.read_text(encoding="utf-8"))["groups"].keys()),
+            "solve_to_cov_dr_groups": sorted(json.loads(dr_from_solve.read_text(encoding="utf-8"))["groups"].keys()),
+            "s2r_fold_piper_left": True,
+            "simbench_ours": True,
             "eval_dynamics_steps": int(len(t_grid)),
         }
 
@@ -650,6 +867,7 @@ def main() -> None:
         "scene_smoke": test_scene_smoke(),
         "saep_projection": test_saep_projection(),
         "repo_contracts": test_repo_contracts(),
+        "cli_help_checked": len(test_cli_help()),
         "end_to_end_bridges": test_end_to_end_bridges(),
         "dr_collect_backbone": test_dr_collect_backbone(),
     }

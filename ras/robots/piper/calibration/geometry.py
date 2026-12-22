@@ -243,8 +243,9 @@ def score_geometry(geometry, rows, marks, p, tag_corrections=None):
         for cam, row in zip(cams, rows):
             op, uv, K, D, board = row["_data"]
             if 'measurement' in p:
-                from .measurement import board_pose
+                from .measurement import board_pose, intrinsics
                 board = board_pose(row, p)
+                K, D = intrinsics(row, p)
             T = np.linalg.inv(cam) @ board
             e = _project(T, op, K, D)-uv
             r = dict(key=row["key"], group=row["case_group"], session=row["session"],

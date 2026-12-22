@@ -14,7 +14,7 @@ class RealSenseSet:
         try:
             import pyrealsense2 as rs
         except ImportError as exc:
-            raise ImportError("三路采集需要 pip install '.[capture]'") from exc
+            raise ImportError("三路采集需要 pip install -e '.[hardware]'") from exc
         self.intrinsics = {}
         self.rs, self.pipes, self.threads, self.frames, self.errors = rs, {}, [], {}, {}
         self.stop = threading.Event()

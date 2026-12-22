@@ -17,8 +17,9 @@ import time
 
 import cv2
 import numpy as np
-import pyrealsense2 as rs
-from piper_sdk import C_PiperInterface_V2
+
+rs = None
+C_PiperInterface_V2 = None
 
 HOME = np.zeros(6, dtype=float)
 SAFE_LO = np.array([-2.62, 0.0, -2.97, -1.75, -1.25, -2.09], dtype=float)
@@ -242,6 +243,15 @@ def main():
     ap.add_argument("--per-arm", type=int, default=8, help="Number of poses per arm to sample evenly")
     ap.add_argument("--speed", type=int, default=15)
     args = ap.parse_args()
+
+    global rs, C_PiperInterface_V2
+    try:
+        import pyrealsense2 as _rs
+        from piper_sdk import C_PiperInterface_V2 as _C_PiperInterface_V2
+    except ImportError as exc:
+        raise ImportError("Requires hardware extras: pip install -e '.[hardware]'") from exc
+    rs = _rs
+    C_PiperInterface_V2 = _C_PiperInterface_V2
 
     if os.environ.get("PIPER_OPERATOR_AT_ESTOP") != "CONFIRMED":
         raise RuntimeError("Refusing robot motion without PIPER_OPERATOR_AT_ESTOP=CONFIRMED")

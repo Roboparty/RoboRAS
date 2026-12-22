@@ -20,7 +20,8 @@ import json
 from pathlib import Path
 import cv2
 import numpy as np
-import pyrealsense2 as rs
+
+rs = None
 
 
 TRACKED_OPTIONS = (
@@ -83,6 +84,13 @@ def main():
     ap.add_argument("--exposure", type=float, default=None)
     ap.add_argument("--gain", type=float, default=None)
     args = ap.parse_args()
+
+    global rs
+    try:
+        import pyrealsense2 as _rs
+    except ImportError as exc:
+        raise ImportError("Requires hardware extras: pip install -e '.[hardware]'") from exc
+    rs = _rs
 
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)

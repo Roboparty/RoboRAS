@@ -49,10 +49,28 @@ def board_pose(row, p):
     return board if correction is None else board @ pose(correction)
 
 
+def intrinsics(row, p):
+    K0, D0 = row['_data'][2], row['_data'][3]
+    v = (p.get('measurement') or {}).get('intrinsic_delta')
+    if v is None:
+        return K0, D0
+    v = np.asarray(v, float)
+    K = np.array(K0, float, copy=True)
+    K[0, 0] *= 1.0 + v[0]
+    K[1, 1] *= 1.0 + v[1]
+    K[0, 2] += v[2]
+    K[1, 2] += v[3]
+    D0_arr = np.asarray(D0, float).ravel()
+    D = np.zeros(max(5, D0_arr.size), float)
+    D[:D0_arr.size] = D0_arr
+    D[0], D[1], D[4] = v[4], v[5], v[6]
+    return K, D
+
+
 def errors(geometry, rows, p, delta=None):
     cameras, _, _ = predict(geometry, rows, p, delta)
     return [_project(np.linalg.inv(c) @ board_pose(r, p), r['_data'][0],
-                     r['_data'][2], r['_data'][3]) - r['_data'][1]
+                     *intrinsics(r, p)) - r['_data'][1]
             for c, r in zip(cameras, rows)]
 
 
@@ -88,6 +106,17 @@ def fit(geometry, rows, marks, candidate, *, max_nfev=250, tag_corrections=None,
         add('backlash', 6, .001, cfg['backlash_sigma_rad'])
     for s in sessions:
         add('session:' + s, 6, .001, cfg['session_mount_sigma'])
+    use_intr = bool(cfg.get('intrinsics', False))
+    intr_center = np.zeros(7)
+    if use_intr:
+        D0 = np.asarray(rows[0]['_data'][3], float).ravel()
+        intr_center = np.array([
+            0., 0., 0., 0.,
+            D0[0] if D0.size > 0 else 0.,
+            D0[1] if D0.size > 1 else 0.,
+            D0[4] if D0.size > 4 else 0.,
+        ], float)
+        add('intrinsics', 7, [.01, .01, 5., 5., .05, .05, .05], cfg['intrinsic_sigma'])
     scales, sigmas = np.asarray(scales), np.asarray(sigmas)
     ng = len(scales)
     keys = sorted({view_key(r) for r in rows})
@@ -105,12 +134,14 @@ def fit(geometry, rows, marks, candidate, *, max_nfev=250, tag_corrections=None,
 
     def parameters(y):
         x = y[:ng]*scales
+        meas = dict(config=cfg, sigma_q_rad=cfg['sigma_q_rad'],
+                    backlash_rad=x[extra['backlash']] if cfg['backlash'] else np.zeros(6),
+                    board_delta={b: x[extra['board:'+b]] for b in boards},
+                    session_mount={s: x[extra['session:'+s]] for s in sessions})
+        if use_intr:
+            meas['intrinsic_delta'] = intr_center + x[extra['intrinsics']]
         return dict(model=candidate['model'], level=candidate.get('level', 'medium'),
-                    x=x[:nbase], gravity_center=center,
-                    measurement=dict(config=cfg, sigma_q_rad=cfg['sigma_q_rad'],
-                        backlash_rad=x[extra['backlash']] if cfg['backlash'] else np.zeros(6),
-                        board_delta={b: x[extra['board:'+b]] for b in boards},
-                        session_mount={s: x[extra['session:'+s]] for s in sessions}))
+                    x=x[:nbase], gravity_center=center, measurement=meas)
 
     counts = Counter(r['case_group'] for r in marks)
     headscale = float(candidate.get('headscale_m', .003))
@@ -156,6 +187,7 @@ def fit(geometry, rows, marks, candidate, *, max_nfev=250, tag_corrections=None,
         previous = _initial['measurement']
         for key, part in extra.items():
             value = (previous['backlash_rad'] if key == 'backlash' else
+                     np.asarray(previous['intrinsic_delta'], float) - intr_center if key == 'intrinsics' else
                      previous['board_delta'][key[6:]] if key.startswith('board:') else
                      previous['session_mount'][key[8:]])
             initial[part] = np.asarray(value)/scales[part]
@@ -233,6 +265,7 @@ def uncertainty(geometry, rows, p):
             for key, (a, b) in m['extra_layout'].items():
                 if a <= j < b:
                     if key == 'backlash': pp['measurement']['backlash_rad'][j-a] += h
+                    elif key == 'intrinsics': pp['measurement']['intrinsic_delta'][j-a] += h
                     elif key.startswith('board:'): pp['measurement']['board_delta'][key[6:]][j-a] += h
                     else: pp['measurement']['session_mount'][key[8:]][j-a] += h
                     break

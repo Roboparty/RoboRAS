@@ -12,10 +12,6 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 import cv2
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle, Polygon
 import numpy as np
 from scipy.optimize import least_squares
 
@@ -402,66 +398,77 @@ def main():
     (out_dir / "marker_pilot_plan.json").write_text(json.dumps(pilot_doc, indent=2))
     (out_dir / "marker_plan_stats.json").write_text(json.dumps(plan_doc["stats"], indent=2))
 
-    fig = plt.figure(figsize=(20, 7))
-    ax0 = fig.add_subplot(1, 3, 1)
-    ax1 = fig.add_subplot(1, 3, 2)
-    ax2 = fig.add_subplot(1, 3, 3)
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import Rectangle, Polygon
+    except ImportError:
+        plt = None
 
-    for arm, col in (("left", "tab:blue"), ("right", "tab:red")):
-        allc = stats[arm]["all_spheres"]
-        pts = np.array([r["p_world_m"] for r in selected_by_arm[arm]])
-        base_xyz = arm_data[arm]["base"][:3, 3]
-        for ax, (i, j, title) in ((ax0, (0, 1, "Top view: x vs y (m)")), (ax1, (0, 2, "Front view: x vs height (m)"))):
-            sgn = -1.0 if j == 2 else 1.0
-            ax.scatter(allc[::10, i], sgn * allc[::10, j], s=2, c=col, alpha=0.05)
-            ax.scatter(pts[:, i], sgn * pts[:, j], s=32, c=col, edgecolors="k", linewidths=0.5, label=f"{arm} marker (24)")
-            pp = np.array(pilot_by_arm[arm]["p_world_m"])
-            ax.scatter([pp[i]], [sgn * pp[j]], s=180, marker="*", c="yellow", edgecolors="k", linewidths=0.9, zorder=5, label=f"{arm} pilot")
-            ax.plot(base_xyz[i], sgn * base_xyz[j], "s", c=col, ms=9)
-            ax.set_title(title)
+    if plt is None:
+        print("Note: skipping marker_plan_review.png (install optional viz extra: pip install -e '.[viz]')")
+    else:
+        fig = plt.figure(figsize=(20, 7))
+        ax0 = fig.add_subplot(1, 3, 1)
+        ax1 = fig.add_subplot(1, 3, 2)
+        ax2 = fig.add_subplot(1, 3, 3)
 
-    for ax, j in ((ax0, 1), (ax1, 2)):
-        for o in obstacles:
-            lo_o, hi_o = np.array(o["lower_m"]), np.array(o["upper_m"])
-            if j == 1:
-                ax.add_patch(Rectangle((max(lo_o[0], -0.75), lo_o[1]), hi_o[0] - max(lo_o[0], -0.75), hi_o[1] - lo_o[1], fc="gray", alpha=0.4))
-                ax.text(max(lo_o[0], -0.75), hi_o[1] + 0.01, o["name"], fontsize=8)
-            else:
-                ax.add_patch(Rectangle((max(lo_o[0], -0.75), -hi_o[2]), hi_o[0] - max(lo_o[0], -0.75), hi_o[2] - lo_o[2], fc="gray", alpha=0.4))
-        for name, b in zip(("A", "B"), vis_tmp.boards):
-            hull = cv2.convexHull(b["world"][:, [0, j]].astype(np.float32)).reshape(-1, 2)
-            hull[:, 1] *= (-1 if j == 2 else 1)
-            ax.add_patch(Polygon(hull, fc="k", alpha=0.6))
-            ax.text(*hull.mean(0), name, color="w", ha="center")
-        ax.set_aspect("equal")
-        ax.grid(alpha=0.3)
-        ax.set_xlim(-0.75, 0.95)
-    ax0.invert_yaxis()
-    ax0.legend(loc="lower center", fontsize=8, ncol=2)
-    ax1.axhline(0, c="k", lw=1)
+        for arm, col in (("left", "tab:blue"), ("right", "tab:red")):
+            allc = stats[arm]["all_spheres"]
+            pts = np.array([r["p_world_m"] for r in selected_by_arm[arm]])
+            base_xyz = arm_data[arm]["base"][:3, 3]
+            for ax, (i, j, title) in ((ax0, (0, 1, "Top view: x vs y (m)")), (ax1, (0, 2, "Front view: x vs height (m)"))):
+                sgn = -1.0 if j == 2 else 1.0
+                ax.scatter(allc[::10, i], sgn * allc[::10, j], s=2, c=col, alpha=0.05)
+                ax.scatter(pts[:, i], sgn * pts[:, j], s=32, c=col, edgecolors="k", linewidths=0.5, label=f"{arm} marker (24)")
+                pp = np.array(pilot_by_arm[arm]["p_world_m"])
+                ax.scatter([pp[i]], [sgn * pp[j]], s=180, marker="*", c="yellow", edgecolors="k", linewidths=0.9, zorder=5, label=f"{arm} pilot")
+                ax.plot(base_xyz[i], sgn * base_xyz[j], "s", c=col, ms=9)
+                ax.set_title(title)
 
-    head_img_p = args.head_image or (G / "workcell.frames/frame_00/head.png")
-    head_bgr = cv2.imread(str(head_img_p)) if head_img_p.is_file() else None
-    if head_bgr is not None:
-        ax2.imshow(cv2.cvtColor(head_bgr, cv2.COLOR_BGR2RGB))
-    for arm, col, label in (("left", "deepskyblue", "left (24)"), ("right", "tomato", "right (24)")):
-        rows = selected_by_arm[arm]
-        us = [r["pred_u_px"] for r in rows]
-        vs = [r["pred_v_px"] for r in rows]
-        ax2.scatter(us, vs, s=55, c=col, edgecolors="k", linewidths=0.7, label=label)
-        pr = pilot_by_arm[arm]
-        ax2.scatter([pr["pred_u_px"]], [pr["pred_v_px"]], s=240, marker="*", c="yellow", edgecolors="k", linewidths=1.0, zorder=6, label=f"{arm} pilot")
-        for r in rows:
-            ax2.text(r["pred_u_px"] + 10, r["pred_v_px"] - 6, r["id"].split("_")[-1], color="white", fontsize=7,
-                     bbox=dict(boxstyle="round,pad=0.1", fc="black", alpha=0.45, lw=0))
-    ax2.set_xlim(0, 1920)
-    ax2.set_ylim(1080, 0)
-    ax2.set_title("Head camera FOV overlay (24 left + 24 right, stars = pilot)")
-    ax2.legend(loc="lower center", fontsize=8, ncol=2)
+        for ax, j in ((ax0, 1), (ax1, 2)):
+            for o in obstacles:
+                lo_o, hi_o = np.array(o["lower_m"]), np.array(o["upper_m"])
+                if j == 1:
+                    ax.add_patch(Rectangle((max(lo_o[0], -0.75), lo_o[1]), hi_o[0] - max(lo_o[0], -0.75), hi_o[1] - lo_o[1], fc="gray", alpha=0.4))
+                    ax.text(max(lo_o[0], -0.75), hi_o[1] + 0.01, o["name"], fontsize=8)
+                else:
+                    ax.add_patch(Rectangle((max(lo_o[0], -0.75), -hi_o[2]), hi_o[0] - max(lo_o[0], -0.75), hi_o[2] - lo_o[2], fc="gray", alpha=0.4))
+            for name, b in zip(("A", "B"), vis_tmp.boards):
+                hull = cv2.convexHull(b["world"][:, [0, j]].astype(np.float32)).reshape(-1, 2)
+                hull[:, 1] *= (-1 if j == 2 else 1)
+                ax.add_patch(Polygon(hull, fc="k", alpha=0.6))
+                ax.text(*hull.mean(0), name, color="w", ha="center")
+            ax.set_aspect("equal")
+            ax.grid(alpha=0.3)
+            ax.set_xlim(-0.75, 0.95)
+        ax0.invert_yaxis()
+        ax0.legend(loc="lower center", fontsize=8, ncol=2)
+        ax1.axhline(0, c="k", lw=1)
 
-    fig.suptitle("2026-12-11 Fingertip-Marker Plan: 48 Head-Facing Poses (link3-6>=8cm, inc<=25deg, 3D+roll diverse)")
-    fig.tight_layout()
-    fig.savefig(out_dir / "marker_plan_review.png", dpi=120)
+        head_img_p = args.head_image or (G / "workcell.frames/frame_00/head.png")
+        head_bgr = cv2.imread(str(head_img_p)) if head_img_p.is_file() else None
+        if head_bgr is not None:
+            ax2.imshow(cv2.cvtColor(head_bgr, cv2.COLOR_BGR2RGB))
+        for arm, col, label in (("left", "deepskyblue", "left (24)"), ("right", "tomato", "right (24)")):
+            rows = selected_by_arm[arm]
+            us = [r["pred_u_px"] for r in rows]
+            vs = [r["pred_v_px"] for r in rows]
+            ax2.scatter(us, vs, s=55, c=col, edgecolors="k", linewidths=0.7, label=label)
+            pr = pilot_by_arm[arm]
+            ax2.scatter([pr["pred_u_px"]], [pr["pred_v_px"]], s=240, marker="*", c="yellow", edgecolors="k", linewidths=1.0, zorder=6, label=f"{arm} pilot")
+            for r in rows:
+                ax2.text(r["pred_u_px"] + 10, r["pred_v_px"] - 6, r["id"].split("_")[-1], color="white", fontsize=7,
+                         bbox=dict(boxstyle="round,pad=0.1", fc="black", alpha=0.45, lw=0))
+        ax2.set_xlim(0, 1920)
+        ax2.set_ylim(1080, 0)
+        ax2.set_title("Head camera FOV overlay (24 left + 24 right, stars = pilot)")
+        ax2.legend(loc="lower center", fontsize=8, ncol=2)
+
+        fig.suptitle("2026-12-11 Fingertip-Marker Plan: 48 Head-Facing Poses (link3-6>=8cm, inc<=25deg, 3D+roll diverse)")
+        fig.tight_layout()
+        fig.savefig(out_dir / "marker_plan_review.png", dpi=120)
     print("\nSTATS:")
     print(json.dumps(plan_doc["stats"], indent=2))
     print("PILOT POSES:")

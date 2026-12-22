@@ -12,8 +12,9 @@ import time
 
 import cv2
 import numpy as np
-import pyrealsense2 as rs
-from piper_sdk import C_PiperInterface_V2
+
+rs = None
+C_PiperInterface_V2 = None
 
 HOME = np.zeros(6, dtype=float)
 SPEED_PERCENT = 15
@@ -267,6 +268,15 @@ def main():
     ap.add_argument("--adapters", type=Path, default=None, help="Optional arm_adapters.json mapping side -> CAN USB serial")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
+
+    global rs, C_PiperInterface_V2
+    try:
+        import pyrealsense2 as _rs
+        from piper_sdk import C_PiperInterface_V2 as _C_PiperInterface_V2
+    except ImportError as exc:
+        raise ImportError("Requires hardware extras: pip install -e '.[hardware]'") from exc
+    rs = _rs
+    C_PiperInterface_V2 = _C_PiperInterface_V2
 
     G = args.work_dir.resolve()
     plan_path = args.plan or (G / ("marker_pilot_plan.json" if args.mode == "pilot" else "marker_plan.json"))

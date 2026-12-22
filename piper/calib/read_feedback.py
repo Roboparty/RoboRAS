@@ -4,11 +4,13 @@ import json
 import os
 from pathlib import Path
 import socket
+import sys
 import time
 
-import can
-from piper_sdk.protocol.protocol_v2.piper_protocol_v2 import C_PiperParserV2
-from piper_sdk.piper_msgs.msg_v2 import PiperMessage
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 from ras.robots.piper.feedback import PassiveFeedback
 from ras.robots.piper.ownership import assert_idle, DeviceLocks
 
@@ -19,6 +21,12 @@ def main():
     ap.add_argument('--can-left', default=os.environ.get('ROBORAS_CAN_LEFT', 'can0'))
     ap.add_argument('--can-right', default=os.environ.get('ROBORAS_CAN_RIGHT', 'can1'))
     args = ap.parse_args()
+    try:
+        import can
+        from piper_sdk.protocol.protocol_v2.piper_protocol_v2 import C_PiperParserV2
+        from piper_sdk.piper_msgs.msg_v2 import PiperMessage
+    except ImportError as exc:
+        raise ImportError("Requires hardware extras: pip install -e '.[hardware]'") from exc
     out = Path(args.output)
     out.mkdir(exist_ok=False)
     buses = dict(left=args.can_left, right=args.can_right)

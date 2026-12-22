@@ -65,7 +65,7 @@ def common_sigma(blks, iters=3):
             for k in (0, 1):
                 mk = b['bid'] == k
                 if mk.any(): rss[k] += r[mk] @ r[mk]; dof[k] += mk.sum() - 6*mk.sum()/len(r)
-        sig = np.sqrt(rss/dof)
+        sig = np.where(dof > 0, np.sqrt(rss / np.maximum(dof, 1.0)), 1.0)
     return sig
 
 def add_rigid(b, sig, with_xi=True):
@@ -157,7 +157,7 @@ def u0_fit(A, blks):
         for k in (0, 1):
             mk = t['board'] == k
             if mk.any(): rss[k] += r[mk] @ r[mk]; dof[k] += mk.sum() - 6*mk.sum()/len(r)
-    spx = np.sqrt(rss/dof); XI, MI = {}, {}
+    spx = np.where(dof > 0, np.sqrt(rss / np.maximum(dof, 1.0)), 1.0); XI, MI = {}, {}
     for t in T:
         s2 = spx[t['board']]**2; JtJi = np.linalg.inv(t['Jx'].T @ t['Jx'])
         XI.setdefault(t['group'], []).append(t['xi']); MI.setdefault(t['group'], []).append(JtJi @ (t['Jx'].T*s2) @ t['Jx'] @ JtJi)

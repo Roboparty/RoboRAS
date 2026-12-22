@@ -74,7 +74,7 @@ def sandwich(A, nh, x, rows):
         for b in (0, 1):
             m = t['board'] == b
             if m.any(): rss[b] += r[m] @ r[m]; dof[b] += m.sum() - 6*m.sum()/len(r)
-    spx = [math.sqrt(rss[b]/dof[b]) for b in (0, 1)]
+    spx = [math.sqrt(rss[b]/dof[b]) if dof[b] > 0 else 1.0 for b in (0, 1)]
     for t in T:
         s2 = np.where(t['board'] == 0, spx[0], spx[1])**2; JtJi = np.linalg.inv(t['Jx'].T @ t['Jx'])
         XI.setdefault(t['group'], []).append(t['xi']); MI.setdefault(t['group'], []).append(JtJi @ (t['Jx'].T*s2) @ t['Jx'] @ JtJi)

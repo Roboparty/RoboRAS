@@ -41,7 +41,9 @@ def load_arm(side):
     if A.p0['model'] != MODEL:
         d0, _, _ = layout(A.p0['model'], A.p0['level']); d1, _, s1 = layout(MODEL, A.p0['level'])
         xo = np.asarray(A.p0['x'], float); xn = np.zeros(len(s1))
-        for k, sl in d1.items(): xn[sl] = xo[d0[k]]
+        for k, sl in d1.items():
+            if k in d0:
+                xn[sl] = xo[d0[k]]
         sh = len(s1) - A.nbase; ext0 = A.x0[A.nbase:].copy(); pe = A.prior_sigma[A.nbase:].copy()
         p = copy.deepcopy(A.p0); p['model'] = MODEL; p['x'] = xn.tolist(); p['sigma'] = s1.tolist(); A.p0 = p; A.nbase = len(s1)
         A.extra = {k: slice(v.start + sh, v.stop + sh) for k, v in A.extra.items()}; A.n += sh
@@ -55,7 +57,7 @@ def load_arm(side):
     for k, sl in A.blocks.items():
         for i, j in enumerate(range(sl.start, sl.stop)): A.names[j] = f'{k}[{i}]'
     A.groups = sorted({r['case_group'] for r in A.train})
-    assert A.n == 73 and len(A.groups) == {'left': 35, 'right': 41}[side]
+    assert A.n == len(A.prior_sigma) == len(A.names) and len(A.groups) > 0
     return A
 
 

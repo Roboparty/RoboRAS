@@ -146,7 +146,8 @@ python3 daily_check/daily_check.py --solve <SOLVE_DIR> --cov <COV_DIR> --capture
 Run platform calibration benchmarks and SAEP equivalent projection onto simulator-tunable parameters:
 
 ```sh
-# Piper synthetic benchmark (left or right arm)
+# Piper synthetic benchmark (generate truth.json from $ROBORAS_DATA_DIR/task.json, then score left or right arm)
+python3 piper/simbench/gen_piper.py
 python3 piper/simbench/piper_sim_methods.py left ours
 
 # RPW1 213-parameter unified calibration and sandwich covariance

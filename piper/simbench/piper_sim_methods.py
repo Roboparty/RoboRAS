@@ -9,8 +9,8 @@ for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
 import nh
 from nh import M
 from scipy.optimize import least_squares
-SOLVE = os.path.join(HERE, '..', '..', 'solve'); TRUTH = json.load(open(SOLVE + '/truth.json'))
-side, what = sys.argv[1], sys.argv[2]; A = nh.load_arm(side); OUT = os.path.join(HERE, '..', 'out'); os.makedirs(OUT, exist_ok=True)
+SOLVE = os.environ.get('ROBORAS_DATA_DIR', './data'); TRUTH = json.load(open(SOLVE + '/truth.json'))
+side, what = sys.argv[1], sys.argv[2]; A = nh.load_arm(side); OUT = os.environ.get('ROBORAS_PIPER_OUT_DIR', './piper_out'); os.makedirs(OUT, exist_ok=True)
 def score(Ax, x, rows=None):
     rows = Ax.hold if rows is None else rows; e = nh.err(Ax, rows, x)
     px = math.sqrt(np.mean([float(np.mean(np.sum(np.asarray(v).reshape(-1, 2)**2, 1))) for v in e]))

@@ -11,10 +11,11 @@ import time
 from fractions import Fraction
 from pathlib import Path
 
-import av
 import cv2
 import numpy as np
-import pyrealsense2 as rs
+
+av = None
+rs = None
 
 TRACKED_OPTIONS = (
     "enable_auto_white_balance",
@@ -123,6 +124,15 @@ def main():
     ap.add_argument("--exposure", type=float, default=None, help="Optional fixed exposure (default: AE warmup then lock)")
     ap.add_argument("--gain", type=float, default=None)
     args = ap.parse_args()
+
+    global av, rs
+    try:
+        import av as _av
+        import pyrealsense2 as _rs
+    except ImportError as exc:
+        raise ImportError("Requires hardware extras: pip install -e '.[hardware]'") from exc
+    av = _av
+    rs = _rs
 
     hw = json.loads(args.config.read_text(encoding="utf-8"))
     cams_cfg = hw["cameras"]

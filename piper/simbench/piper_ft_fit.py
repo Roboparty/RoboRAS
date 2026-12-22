@@ -14,7 +14,9 @@ from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation as R
 SEED = int(os.environ.get('FT_SEED', '0')); SUF = f'_s{SEED}' if SEED else ''
 side, setting, method = sys.argv[1:4]; obsset = sys.argv[4] if len(sys.argv) > 4 else 'all'
-D = json.load(open(os.path.join(HERE, '..', 'out_ft2', f'data_{side}{SUF}.json'))); TRUTH = json.load(open(os.path.join(HERE, '..', '..', 'solve', 'truth.json')))
+SOLVE = os.environ.get('ROBORAS_DATA_DIR', './data')
+OUT_FT = os.path.join(os.environ.get('ROBORAS_PIPER_OUT_DIR', './piper_out'), 'out_ft2')
+D = json.load(open(os.path.join(OUT_FT, f'data_{side}{SUF}.json'))); TRUTH = json.load(open(os.path.join(SOLVE, 'truth.json')))
 KH = np.array(D['K']); SIG = 0.3; T_nom = np.array(D['T_nom']); T_true = np.array(D['T_true']); Twh0 = np.array(D['Twh0']); Twh_true = np.array(D['Twh_true'])
 def ex(v): T = np.eye(4); T[:3, :3] = R.from_rotvec(v[:3]).as_matrix(); T[:3, 3] = v[3:]; return T
 def logT(T): return np.r_[R.from_matrix(T[:3, :3]).as_rotvec(), T[:3, 3]]
@@ -65,4 +67,5 @@ out = dict(side=side, setting=setting, method=method, obsset=obsset, face=D['fac
            head_tag_hold_px_all=hpx('all'), head_tag_hold_px_natural=hpx('natural'), n_hold_rows=len(A.hold),
            head_pose_error=dict(rot_mrad=float(1e3*np.linalg.norm(logT(dH)[:3])), pos_mm=float(1e3*np.linalg.norm(dH[:3, 3]))),
            tag_mount_error=dict(pos_mm=float(1e3*np.linalg.norm(dT[:3, 3])), rot_deg=float(np.degrees(np.linalg.norm(logT(dT)[:3])))), delta_true=D['delta_true'], nfev=int(s.nfev))
-json.dump(out, open(os.path.join(HERE, '..', 'out_ft2', f'fit_{side}_{setting}_{method}_{obsset}{SUF}.json'), 'w'), indent=1); print(json.dumps(out))
+os.makedirs(OUT_FT, exist_ok=True)
+json.dump(out, open(os.path.join(OUT_FT, f'fit_{side}_{setting}_{method}_{obsset}{SUF}.json'), 'w'), indent=1); print(json.dumps(out))

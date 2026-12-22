@@ -10,7 +10,7 @@ import nh, ftvis
 from nh import M
 from scipy.spatial.transform import Rotation as R
 side = sys.argv[1]; SEED = int(os.environ.get('FT_SEED', '0')); SUF = f'_s{SEED}' if SEED else ''
-SOLVE = os.path.join(HERE, '..', '..', 'solve'); TRUTH = json.load(open(SOLVE + '/truth.json'))
+SOLVE = os.environ.get('ROBORAS_DATA_DIR', './data'); TRUTH = json.load(open(SOLVE + '/truth.json'))
 _DEFAULT_HEAD = {
     'cameras': {
         'head': {
@@ -112,8 +112,9 @@ for ses in sorted({r['camera_session'] for r in A.train}):
         uv = cv2.projectPoints(Pw @ Ti[:3, :3].T + Ti[:3, 3], np.zeros(3), np.zeros(3), KH, np.zeros(5))[0].reshape(-1, 2)
         m = (uv[:, 0] > 15) & (uv[:, 0] < WH - 15) & (uv[:, 1] > 15) & (uv[:, 1] < HH - 15)
         hb.append(dict(key=r0['key'], grid=grid[m].tolist(), uv=(uv[m] + rng.normal(0, SIG, (m.sum(), 2))).tolist()))
-os.makedirs(os.path.join(HERE, '..', 'out_ft2'), exist_ok=True)
+OUT_FT = os.path.join(os.environ.get('ROBORAS_PIPER_OUT_DIR', './piper_out'), 'out_ft2')
+os.makedirs(OUT_FT, exist_ok=True)
 out = dict(side=side, face=face, face_counts_nominal=cnt, T_nom=T_nom.tolist(), T_true=T_true.tolist(), Twh_true=Twh_true.tolist(), Twh0=Twh0.tolist(), K=KH.tolist(), res=[WH, HH],
            delta_true=dict(rot_deg=float(np.degrees(np.linalg.norm(dtag[:3]))), pos_mm=float(1e3*np.linalg.norm(dtag[3:]))), stats=stats, obs=obs, head_boards=hb)
-json.dump(out, open(os.path.join(HERE, '..', 'out_ft2', f'data_{side}{SUF}.json'), 'w'))
+json.dump(out, open(os.path.join(OUT_FT, f'data_{side}{SUF}.json'), 'w'))
 print(json.dumps(dict(side=side, face=face, cnt=cnt, stats=stats)))

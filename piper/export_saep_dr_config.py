@@ -228,6 +228,9 @@ def _load_model_context(runtime_model: Path | None, solve_dir: Path | None, base
             K0[1, 1] *= 1.0 + v[1]
             K0[0, 2] += v[2]
             K0[1, 2] += v[3]
+            if D0.size < 5:
+                D0 = np.pad(D0, (0, 5 - D0.size))
+            D0[0], D0[1], D0[4] = v[4], v[5], v[6]
         intr[s] = {"K": K0.tolist(), "D": D0.tolist(), "width": int(res[0]), "height": int(res[1])}
     pkg_base = {s: arms[s]["T_world_base"] for s in ("left", "right")}
     return baseline, dict(arms=arms, intrinsics=intr), pkg_base

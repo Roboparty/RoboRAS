@@ -1,7 +1,7 @@
 """Generate the synthetic Piper benchmark in place of solve/task.json image points (11-27 poses, split, visible corners). PROTOCOL: simbench_20261203/PROTOCOL_zh.md.
 Truth = real 11-27 unified-model fit + N(0, (0.5 prior sd)^2) (intrinsics: realistic deviation), plus out-of-model: 2% train outliers (14 px),
 quadratic joint compliance c_j*tau_j^2 (tau = gravity torque of a point load at the camera about joint j, / 0.5 m), board warp, per-exposure rigid b ~ (2 mrad, 1 mm), 0.3 px noise."""
-import os, sys, json, numpy as np
+import os, sys, json, shutil, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO_ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
@@ -10,7 +10,11 @@ for _p in (os.path.join(_REPO_ROOT, 'core'), _REPO_ROOT, HERE):
 import nh
 from nh import M
 rng = np.random.default_rng(20261203)
-SOLVE = os.path.join(HERE, '..', '..', 'solve'); task = json.load(open(SOLVE + '/task.json.real'))
+SOLVE = os.environ.get('ROBORAS_DATA_DIR', './data')
+_real_task = os.path.join(SOLVE, 'task.json.real')
+if not os.path.exists(_real_task):
+    shutil.copy2(os.path.join(SOLVE, 'task.json'), _real_task)
+task = json.load(open(_real_task))
 truth = {}; newuv = {}
 for side in ('left', 'right'):
     A = nh.load_arm(side); x_fit = nh.fit_b0(A, A.train)
