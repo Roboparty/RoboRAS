@@ -1,9 +1,11 @@
-"""Opt-in runner. Both initial and Stage B live plans use the reach profile."""
-import runpy, sys
+"""CLI wrapper launching run_r6_mujoco.py with reach_g5 helpers on sys.path."""
+import runpy
+import sys
 from pathlib import Path
-import reach_dense, level_plan
-sys.modules['dense_motion'] = reach_dense
-sys.modules['sampled_plan'] = level_plan
-runner = Path(__file__).resolve().parents[1] / 'run_r6_mujoco.py'
-sys.path.insert(0, str(runner.parent))
-runpy.run_path(str(runner), run_name='__main__')
+
+HERE = Path(__file__).resolve().parent
+RUNNER = HERE.parent / 'run_r6_mujoco.py'
+for _p in (str(HERE), str(RUNNER.parent)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+runpy.run_path(str(RUNNER), run_name='__main__')

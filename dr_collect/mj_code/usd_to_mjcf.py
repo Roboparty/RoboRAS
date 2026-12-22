@@ -407,29 +407,30 @@ def build_asset_cache(pkg_dir: Path, cache_dir: Path, force: bool = False, reuse
         }
         print(f'Cached bottle sku={sku} ({row["id"]}): {len(bands)} convex bands, mass={inert["mass"]:.3f} kg', flush=True)
 
-    # 5. Clutter (all USD assets in domain_assets/clutter)
+    # 5. Clutter (optional USD assets in domain_assets/clutter)
     clutter_root = pkg_dir / 'domain_assets/clutter'
-    for cdir in sorted(clutter_root.iterdir()):
-        usd_p = cdir / 'asset.usda'
-        if not usd_p.exists():
-            continue
-        cid = cdir.name
-        cst = Usd.Stage.Open(str(usd_p))
-        cxc = UsdGeom.XformCache()
-        aprim = cst.GetPrimAtPath('/Asset')
-        T_inv = np.linalg.inv(_world_T(aprim, cxc))
-        inert = _rb_inertial(aprim)
-        parts = []
-        for p in Usd.PrimRange(aprim):
-            if p.HasAPI(UsdPhysics.CollisionAPI) and p.IsA(UsdGeom.Mesh):
-                if p.GetAttribute('physics:collisionEnabled').Get() is False:
-                    continue
-                v, f = _extract_usd_mesh_tris(p, T_inv, cxc)
-                if v is not None:
-                    rel = f'clutter/{cid}_p{len(parts):02d}.stl'
-                    if _save_stl(v, f, cache_dir / rel, convex_hull=True):
-                        parts.append(rel)
-        meta['clutter'][cid] = {'id': cid, 'inertial': inert, 'meshes': parts}
+    if clutter_root.is_dir():
+        for cdir in sorted(clutter_root.iterdir()):
+            usd_p = cdir / 'asset.usda'
+            if not usd_p.exists():
+                continue
+            cid = cdir.name
+            cst = Usd.Stage.Open(str(usd_p))
+            cxc = UsdGeom.XformCache()
+            aprim = cst.GetPrimAtPath('/Asset')
+            T_inv = np.linalg.inv(_world_T(aprim, cxc))
+            inert = _rb_inertial(aprim)
+            parts = []
+            for p in Usd.PrimRange(aprim):
+                if p.HasAPI(UsdPhysics.CollisionAPI) and p.IsA(UsdGeom.Mesh):
+                    if p.GetAttribute('physics:collisionEnabled').Get() is False:
+                        continue
+                    v, f = _extract_usd_mesh_tris(p, T_inv, cxc)
+                    if v is not None:
+                        rel = f'clutter/{cid}_p{len(parts):02d}.stl'
+                        if _save_stl(v, f, cache_dir / rel, convex_hull=True):
+                            parts.append(rel)
+            meta['clutter'][cid] = {'id': cid, 'inertial': inert, 'meshes': parts}
     print(f'Cached {len(meta["clutter"])} clutter assets.', flush=True)
 
     meta_path.write_text(json.dumps(meta, indent=2) + '\n')
@@ -734,7 +735,7 @@ def build_case_mjcf(case_dir: Path, pkg_dir: Path, cache_dir: Path, out_xml: Pat
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     _bundle_root = Path(__file__).resolve().parent.parent
-    _default_cache = Path(os.environ.get('RP_MJCF_CACHE', os.environ.get('REACH_MJCF_CACHE', str(_bundle_root / 'mjcf_cache_calib1204'))))
+    _default_cache = Path(os.environ.get('RP_MJCF_CACHE', os.environ.get('REACH_MJCF_CACHE', str(_bundle_root / '_mjcf_cache'))))
     ap.add_argument('--pkg', type=Path, default=Path(os.environ.get('RP_PKG_DIR', str(_bundle_root / 'packages/rp121-calib1204/fast/package'))))
     ap.add_argument('--cache', type=Path, default=_default_cache)
     ap.add_argument('--reuse-baskets', type=Path, default=_default_cache / 'baskets')

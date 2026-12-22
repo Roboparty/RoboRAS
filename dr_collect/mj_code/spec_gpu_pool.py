@@ -441,7 +441,7 @@ class GpuPoolRunner:
         self.cmd_builder = cmd_builder or self.command
         key = hashlib.sha256(str(store.out_dir).encode()).hexdigest()[:12]
         self.root = Path(args.local_work_dir or Path(tempfile.gettempdir()) /
-                         f"rp1207_pool_{getattr(os,'getuid',lambda:0)()}_{key}").resolve()
+                         f"roboras_pool_{getattr(os,'getuid',lambda:0)()}_{key}").resolve()
         if self.root.is_relative_to(store.out_dir):
             raise ValueError("local work directory must be outside OUT_DIR")
         self.boards = {}

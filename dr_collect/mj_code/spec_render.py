@@ -39,14 +39,13 @@ def render(rows,gpus,w,folder,limit=None,exclusive=False,on_done=None):
     lanes=[g for _ in range(w) for g in gpus][:len(rows)]
     assignments=[rows[j::len(lanes)] for j in range(len(lanes))]
     dirs=[folder/f"lane-{i}" for i in range(len(lanes))]
-    prewarmed=Path(os.environ.get("RP_PREWARMED_PORTABLE",str(ROOT/"bench/prewarmed")))
-    hot=ROOT/"bench/sweep-W4/lane-0/portable/cache"
+    prewarmed = os.environ.get("RP_PREWARMED_PORTABLE", "")
+    prewarmed_dir = Path(prewarmed) if prewarmed else None
     for d in dirs:
-        if prewarmed.is_dir():
-            shutil.copytree(prewarmed,d/"portable")
-            if len(gpus)>1 and hot.is_dir():shutil.copytree(hot,d/"portable/cache",dirs_exist_ok=True)
+        if prewarmed_dir is not None and prewarmed_dir.is_dir():
+            shutil.copytree(prewarmed_dir, d / "portable")
         else:
-            (d/"portable").mkdir(parents=True,exist_ok=True)
+            (d / "portable").mkdir(parents=True, exist_ok=True)
     dump(folder/"admission.json",readings)
     procs=[]; th=[]; completions=[[] for _ in lanes]; peaks={g:0 for g in gpus}
     starts=[]; placed=set()

@@ -65,7 +65,7 @@ Usage: bash dr_collect/run_collect.sh --out-dir DIR [options]
   --eval N                      Eval episodes (default: 100)
   --val N                       Val episodes (default: 0)
   --speed-profile P             slow | medium | fast (default: medium)
-  --visual-dr M                 mixed_1204 | mixed_1204_50 | on | off (default: mixed_1204)
+  --visual-dr M                 mixed_1204 | mixed_1204_50 | clean_1204 | on | off (default: mixed_1204)
   --saep-dr R                   on | off (default: on)
   --groups G                    SAEP/baseline DR group: G1..G5 (default: G5 = SAEP)
   --gamma F                     SAEP covariance scale factor (default: 1.0 per Theorem 1)
@@ -348,8 +348,8 @@ if max_ctx_err > 1e-7:
     errors.append(f'context mismatch: {max_ctx_err}')
 if request.get('saep_dr') == 'on' and (saep_dr_episodes != len(records) or saep_dr_render_episodes != len(records)):
     errors.append('incomplete SAEP physics/render readbacks')
-if request.get('visual_dr') in ('mixed_1204', 'mixed_1204_50'):
-    mod = 4 if request['visual_dr'].endswith('_50') else 10
+if request.get('visual_dr') in ('clean_1204', 'mixed_1204', 'mixed_1204_50'):
+    mod = {'clean_1204': 2, 'mixed_1204_50': 4}.get(request['visual_dr'], 10)
     for sp_name, sp_n in expected.items():
         if not sp_n:
             continue

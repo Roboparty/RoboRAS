@@ -171,10 +171,24 @@ def asset_record(row):
     return result
 
 
-def load_r6_catalog(path=DEFAULT_CATALOG, split='seen'):
+def load_r6_catalog(path=DEFAULT_CATALOG, split='seen', *, require_assets=True):
     if split not in ('seen', 'unseen'):
         raise ValueError(f'Unknown domain asset split: {split}')
     path = Path(path).resolve()
+    if not require_assets:
+        return {
+            'schema': 'piper-domain-assets/1',
+            'textures': {'seen': [], 'unseen': []},
+            'clutter': [],
+            'excluded_clutter_ids': [],
+            'catalog_path': str(path),
+            'catalog_sha256': digest(path) if path.is_file() else None,
+        }
+    if not path.is_file():
+        raise DRError(
+            f'Optional domain asset catalog missing: {path}. '
+            'Populate $RP_PKG_DIR/domain_assets/{textures,clutter} or run with --visual-dr off / --visual-dr clean_1204.'
+        )
     cat = json.loads(path.read_text(encoding='utf-8'))
     if cat.get('schema') != 'piper-domain-assets/1':
         raise DRError('Unknown domain asset catalog schema')
@@ -192,7 +206,13 @@ def load_r6_catalog(path=DEFAULT_CATALOG, split='seen'):
             declared = row.get('sha256')
             if not declared:
                 raise DRError('Domain texture missing SHA256: ' + row['path'])
-            actual = digest(row['path'])
+            try:
+                actual = digest(row['path'])
+            except FileNotFoundError as exc:
+                raise DRError(
+                    f"Optional domain texture missing: {row['path']}. "
+                    'Populate $RP_PKG_DIR/domain_assets/{textures,clutter} or run with --visual-dr off / --visual-dr clean_1204.'
+                ) from exc
             if actual != declared:
                 raise DRError('Domain texture hash mismatch: ' + row['path'])
             hashes[label].add(actual)
@@ -267,21 +287,33 @@ def sample_r6_domain(seed, case_id, split, catalog, config=None):
 
         r = rng('clutter')
         count = cfg['clutter_count'] if cfg['clutter'] and r.random() >= cfg['clean_background_rate'] else 0
-    groups = {}
-    for asset in catalog['clutter']:
-        groups.setdefault(asset['category'], []).append(asset)
     candidates, checked_assets = [], {}
-    for _ in range(cfg['clutter_max_trials'] if count else 0):
-        source = r.choice(groups[r.choice(sorted(groups))])
-        if source['id'] not in checked_assets:
-            checked_assets[source['id']] = asset_record(source)
-        a = checked_assets[source['id']]
-        candidates.append({
-            **a,
-            'unit_xy': [r.random(), r.random()],
-            'position_seed': r.getrandbits(64),
-            'yaw_deg': r.uniform(-180.0, 180.0),
-        })
+    if count:
+        groups = {}
+        for asset in catalog['clutter']:
+            groups.setdefault(asset['category'], []).append(asset)
+        if not groups:
+            raise DRError(
+                'Optional domain clutter assets are empty. '
+                'Populate $RP_PKG_DIR/domain_assets/clutter or run with --visual-dr off / --visual-dr clean_1204.'
+            )
+        for _ in range(cfg['clutter_max_trials']):
+            source = r.choice(groups[r.choice(sorted(groups))])
+            if source['id'] not in checked_assets:
+                try:
+                    checked_assets[source['id']] = asset_record(source)
+                except FileNotFoundError as exc:
+                    raise DRError(
+                        f"Optional domain clutter asset missing: {source['path']}. "
+                        'Populate $RP_PKG_DIR/domain_assets/{textures,clutter} or run with --visual-dr off / --visual-dr clean_1204.'
+                    ) from exc
+            a = checked_assets[source['id']]
+            candidates.append({
+                **a,
+                'unit_xy': [r.random(), r.random()],
+                'position_seed': r.getrandbits(64),
+                'yaw_deg': r.uniform(-180.0, 180.0),
+            })
 
     r_light = rng('lighting')
     obj_friction = None

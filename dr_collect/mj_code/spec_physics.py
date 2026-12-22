@@ -61,7 +61,7 @@ def prepare(
     active_pairs = [p for p in PAIRS if not (set(p) & excl)]
     if not active_pairs:
         raise ValueError(f"exclude_skus={sorted(excl)} removes all SKU pairs")
-    compose_bin = CODE / "reach_g5/compose_reach.py" if planner == "reach" else PKG / "code/compose_r6_case.py"
+    compose_bin = CODE / "reach_g5/compose_reach.py"
     physics_bin = CODE / "reach_g5/physics_reach.py"
     full_request = jobs is None
     if full_request:
@@ -121,7 +121,7 @@ def prepare(
                 physics_bin,
                 "--case", case,
                 "--pkg", PKG,
-                "--cache", os.getenv("RP_MJCF_CACHE", os.getenv("REACH_MJCF_CACHE", str(ROOT / "mjcf_cache_calib1204"))),
+                "--cache", os.getenv("RP_MJCF_CACHE", os.getenv("REACH_MJCF_CACHE", str(ROOT / "_mjcf_cache"))),
                 "--speed-profile", speed_profile,
             ]
             row = dict(

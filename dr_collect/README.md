@@ -86,6 +86,8 @@ Before launching collection:
 
 `run_collect.sh` checks `$RP_PKG_DIR/scene/scene.usdc` up front and exits with code `2` if missing.
 
+If you have not populated the optional texture/clutter pool under `$RP_PKG_DIR/domain_assets/{textures,clutter}`, run with `--visual-dr clean_1204` (50/50 calibrated lights-on/lights-off, zero external textures/clutter) or `--visual-dr off`.
+
 ## Requirements & Quick Start
 
 Core tests require only `numpy`, `scipy`, `opencv-python`, `pyyaml`, and `jsonschema`. Full simulation collection requires Linux with **Isaac Sim 6.1 Python** (including `pxr`, `mujoco>=3.1.1`, `coacd`, `trimesh`, `h5py`, and `ffmpeg`) and NVIDIA RTX GPUs.

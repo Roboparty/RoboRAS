@@ -99,12 +99,12 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
     cache_dir = Path(cache_dir).resolve()
     r6_scene_dir = pkg_dir / 'scene'
 
-    for p in (pkg_dir / 'code/v3_helpers', pkg_dir / 'code', r6_scene_dir, Path(__file__).resolve().parent):
+    for p in (pkg_dir / 'code/v3_helpers', pkg_dir / 'code', r6_scene_dir, Path(__file__).resolve().parent, Path(__file__).resolve().parent / 'reach_g5'):
         if str(p) not in sys.path:
             sys.path.insert(0, str(p))
 
     from common_parameters import IDENTITY, CommandLimits
-    from dense_motion import sample_dense_commands
+    from reach_dense import sample_dense_commands
     from joint_coordinates import JointCoordinates, ENCODER_SPACE, unwrap_native
     from gripper_geometry import restore_finger_assembly
     from head_camera_visibility import hide_head_camera_visuals
@@ -270,7 +270,7 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             d.qpos[adr] = slides0[f_i]
     mujoco.mj_forward(m, d)
 
-    # 1325/1557 DR invariant: verify MuJoCo simulated base_link sits on the exact perturbed base!
+    # SAEP DR invariant: verify MuJoCo simulated base_link sits on the exact perturbed base!
     mj_base_max_pos_err = 0.0
     if calib_dr16 is not None and calib_readback is not None:
         for s in SIDES:
@@ -1162,7 +1162,7 @@ def main():
     ap.add_argument('--case', type=Path, nargs='+', required=True)
     _bundle_root = Path(__file__).resolve().parent.parent
     ap.add_argument('--pkg', type=Path, default=Path(os.environ.get('RP_PKG_DIR', str(_bundle_root / 'packages/rp121-calib1204/fast/package'))))
-    ap.add_argument('--cache', type=Path, default=Path(os.environ.get('RP_MJCF_CACHE', os.environ.get('REACH_MJCF_CACHE', str(_bundle_root / 'mjcf_cache_calib1204')))))
+    ap.add_argument('--cache', type=Path, default=Path(os.environ.get('RP_MJCF_CACHE', os.environ.get('REACH_MJCF_CACHE', str(_bundle_root / '_mjcf_cache')))))
     ap.add_argument('--no-replay-check', action='store_true')
     ap.add_argument('--speed-profile', choices=['slow', 'medium', 'fast'], default=None)
     ap.add_argument('--preload-distance-mm', type=float, default=None)

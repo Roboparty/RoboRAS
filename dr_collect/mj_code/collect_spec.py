@@ -116,7 +116,7 @@ def parse_cli(argv=None):
     p.add_argument("--total-train", type=int, default=500)
     p.add_argument("--eval", type=int, default=100)
     p.add_argument("--val", type=int, default=0)
-    p.add_argument("--visual-dr", choices=["off", "on", "mixed_1204", "mixed_1204_50"], default="mixed_1204")
+    p.add_argument("--visual-dr", choices=["off", "on", "clean_1204", "mixed_1204", "mixed_1204_50"], default="mixed_1204")
     p.add_argument("--table-height-dr", choices=["off", "on", "half15"], default="off")
     p.add_argument(
         "--layout-preset", "--space-preset",
@@ -128,7 +128,7 @@ def parse_cli(argv=None):
         p.add_argument("--" + opt, type=int, default=default)
     p.add_argument("--groups", nargs="+", choices=["G1", "G2", "G3", "G4", "G5"], default=["G5"])
     p.add_argument("--tier", choices=["fast"], default="fast")
-    p.add_argument("--planner", choices=["reach", "frozen"], default="reach")
+    p.add_argument("--planner", choices=["reach"], default="reach")
     p.add_argument("--speed-profile", choices=["slow", "medium", "fast"], default="medium")
     p.add_argument("--exclude-skus", nargs="*", type=int, default=[])
     p.add_argument("--gpus", nargs="+", required=True)

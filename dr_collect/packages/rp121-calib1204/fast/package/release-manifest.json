@@ -1,23 +1,19 @@
 {
   "files": {
-    "code/calib_dr16_r6.py": "3372c5e11815e130f735766bc97edfe9a1e1235c97bce243ec78de5c8cdb2144",
+    "code/calib_dr16_r6.py": "9cdd32309c151643cea847fb74dfdd7c47b2ff75957aefecf4f8d089e5a9d14b",
     "code/calibration_audit.py": "56e0ef3eeee202fef5ea576f06879f8e4adafd3dc87d47cd8a1e71ee1a5f855d",
     "code/camera_sync.py": "11417c13b983b80f4356b0e03d9dab0c3a7498a20e9bcaae7bdf40d620642b0e",
     "code/common_parameters.py": "b31088422647f4c7be7922312c72b508cf533c433a9557e20f9c9afbed907595",
-    "code/compose_r6_case.py": "25fd7cc4e619738b05c02f454728037149fcbb8c7f5b38ed1d6caa907b163e1a",
-    "code/dense_motion.py": "29ed3875fd77b3f930c7062f0c9a13b392a12261d5caf98850b4614bacd435d7",
     "code/export_and_audit_111data.py": "9f4550cb8b4e4c809e85a9f323665ec8d919a1a462520cd81f94496f0a38b2ff",
-    "code/gripper_constraints.py": "985ab586d68e4b06f97c8cb09871ce9b8720743a9a193ca54d95bc4f297dc973",
     "code/gripper_geometry.py": "43e36b41d408c7f463c50c1d5ba8c096de457cefdf6d2a747b1ee816f24782be",
     "code/head_camera_visibility.py": "70682230c35a030b91794a5c28773b6364a3149dc68650c04a1e54ba069cdc39",
     "code/joint_coordinates.py": "238663866f503f506c112fdd4834c1c51cb5a8d8da98e99694fad34b2241a0b1",
     "code/r6_abc_control.py": "48848288dba3c1ab9bf9595e4a893e721cbf4aa7fe0c4795a1181fb3a4745a41",
     "code/replay_bundle.py": "748cc4482c93d2b0e9a7572cff2dc03b398da50da929db7cf4a2fbca869b0060",
     "code/v3_helpers/basket_geometry.py": "d406aff0f9fab4d7c597349906e52922de13229067b9fb5f3ff4db741f824a16",
-    "code/v3_helpers/dr_ras.py": "d8d3e41cdda9d1de362d05358318da73e114436235b5fff2eef4e5cc605ea285",
-    "code/v3_helpers/pilot_ras_dr.py": "dd0b0cf750dc72782694a46e6153ee2ca585d3e9013210a3906d830f868fc2d8",
-    "code/v3_helpers/sampled_plan.py": "601e8b7f59a4cef95a2bff1f9fafc2cb5e161a290a8b1000f98012f2665ab334",
-    "code/v3_helpers/smooth_motion.py": "4ec97e9df320fec401994134889a89a0aeb7f0ee9c575ccf3c89cc9b8e584d18",
+    "code/v3_helpers/dr_ras.py": "583a1fbaa07e3d860701b241937cdf5087956dac5c94c5859057985b8c989d1e",
+    "code/v3_helpers/pilot_ras_dr.py": "de51b91f45e07f97007cd3bc27402c22fbde96d157f3373dad05be131ef41d07",
+    "code/v3_helpers/smooth_motion.py": "bd6c9ea36550050fb3c40db4431c18d991b25aad2c0ec4298416694a022b56c5",
     "code/v3_helpers/v3_config.py": "adc9ae9ed681cf226499d5824451c2cfea27da5c97a1f102fe8367c9a6bd0641",
     "config/dr_main5_config.json": "589f84fa28ee77c238f6ad1a112154459a185512cbac1b0498ade47e6026b4e4",
     "domain_assets/catalog.json": "4a33886f9905f1df0eb576575c9126d3252f664bf05b6aead845c5ccae2a2b87",
@@ -344,8 +340,7 @@
     "scene/layers/task.usda": "7b823e1ce47630a2266d2f84a8f5c81fe16017210e003b3857209b1b90a792b7",
     "scene/manifest.json": "9116a21377d055fe442388ccad847e212f3eb5407413a38d709078a30807b958",
     "scene/package_runtime.py": "86e3584207d56a0dd8bb546d43afb1d07fd283639c87c450ea2dff8a54ec81df",
-    "scene/scene.usdc": "bc0336584d173be3552d8bd2924dabed50cf725808c675dc673c0895548717af",
-    "scene/tasks.json": "e010e4ccb1de3e9ffd510e73764be8c5a1bee96637525ab09c5abec5d20d5ed3"
+    "scene/scene.usdc": "bc0336584d173be3552d8bd2924dabed50cf725808c675dc673c0895548717af"
   },
   "identity": "ras_bottle_smooth_ik_dense250_ab_v1",
   "policy": {

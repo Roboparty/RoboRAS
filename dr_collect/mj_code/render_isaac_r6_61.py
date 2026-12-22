@@ -317,7 +317,7 @@ class R6Isaac61Renderer:
         rt_status = apply_sim2real_runtime_calibration(self.ras_runtime)
         self.sim2real_cal_status = {'usd': usd_status, 'runtime': rt_status}
         _check_calibration_status(usd_status, rt_status)
-        # 1325/1557 16-dim + 6-dim geometric calibration DR: apply exact perturbed wrist cameras & base model
+        # SAEP 16-D + 6-D geometric calibration DR: apply exact perturbed wrist cameras & base model
         if (case_dir / 'calibration_dr16.json').exists():
             import calib_dr16_r6 as CDR
             calib_rec = _load_json(case_dir / 'calibration_dr16.json')

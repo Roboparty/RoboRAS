@@ -28,8 +28,7 @@ MJ_CODE_DIR = Path(__file__).resolve().parents[1]
 if str(MJ_CODE_DIR) not in sys.path:
     sys.path.insert(0, str(MJ_CODE_DIR))
 import appearance_dr as HDR
-import compose_r6_case as frozen
-CODE_DIR = frozen.CODE_DIR
+CODE_DIR = _pkg_dir / 'code'
 V3_HELPERS = CODE_DIR / 'v3_helpers'
 if str(V3_HELPERS) not in sys.path:
     sys.path.insert(0, str(V3_HELPERS))
@@ -46,7 +45,7 @@ from gripper_geometry import restore_finger_assembly
 from joint_coordinates import JointCoordinates, ENCODER_SPACE
 import calib_dr16_r6 as CDR  # C2: 16 维几何标定 DR（R6_CALIB_DR_GROUP 未设置时不生效）
 
-R6_SCENE_DIR = frozen.R6_SCENE_DIR
+R6_SCENE_DIR = _pkg_dir / 'scene'
 WORKCELL = R6_SCENE_DIR / 'scene.usdc'
 CATALOG_DIR = R6_SCENE_DIR / 'assets/bottles'
 BASKET_DIR = R6_SCENE_DIR / 'assets/baskets'
@@ -151,7 +150,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
         raise ValueError(f'Duplicate SKU in recipe {skus}')
 
     asplit = HDR.asset_split(split)
-    dr_catalog = HDR.load_r6_catalog(catalog_path, asplit)
+    dr_catalog = HDR.load_r6_catalog(catalog_path, asplit, require_assets=(visual_dr not in ('off', 'clean_1204')))
     case_id = f'{slot}-{seed}'
     profile = HDR.R6_INTACT_PROFILE.copy()
     if visual_dr == 'off':

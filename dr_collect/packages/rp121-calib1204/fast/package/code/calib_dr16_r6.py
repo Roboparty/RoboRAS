@@ -1,6 +1,6 @@
 """16 维几何标定域随机化（底座 6 + J2–J5 零位 4 + 腕部相机安装 6，每臂），接入 RAS-Scene r6 采集流程。
 
-用法（compose_r6_case.py / run_r6_episode.py 中已接好）：
+用法（compose_reach.py / run_r6_mujoco.py / render_isaac_r6_61.py 中已接好）：
     dr = CalibDR16.from_env()                       # 读环境变量 R6_CALIB_DR_GROUP / R6_CALIB_DR_CONFIG；未设置时返回 None（行为与原流程完全一致）
     rec = dr.sample(seed)                           # 每条轨迹抽一次，左右臂独立
     nominal_bases = dr.apply_model(runtime, rec)    # 改 PackageRuntime.model：底座、零位、相机安装（必须在 JointCoordinates.from_runtime 之前）
