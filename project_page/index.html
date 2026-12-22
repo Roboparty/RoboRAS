@@ -630,58 +630,37 @@
         <span class="i18n-zh">开箱即用的跨本体标定与日常巡检工具链。</span>
       </h2>
       <p class="lead">
-        <span class="i18n-en">The public <code>Roboparty/RoboRAS</code> repository ships the Lie-group MAP solver, Godambe covariance calibrator, SAEP projection library, fast TSP capture, daily checks, and DR sampler.</span>
-        <span class="i18n-zh">开源仓库 <code>Roboparty/RoboRAS</code> 包含李群流形 MAP 求解器、Godambe 夹心协方差、SAEP 投影库、零损 TSP 快速采集、日常自检与域随机化采样器。</span>
+        <span class="i18n-en">The public RoboRAS release ships the Lie-group MAP solver, Godambe covariance calibrator, SAEP projection library, fast TSP capture, daily checks, and DR sampler.</span>
+        <span class="i18n-zh">开源版本包含李群流形 MAP 求解器、Godambe 夹心协方差、SAEP 投影库、零损 TSP 快速采集、日常自检与域随机化采样器。</span>
       </p>
     </div>
 
     <div class="wrap">
       <div class="module-grid">
         <div class="mod-card">
-          <span class="mod-path">core/ · rpw1/s2r_fold/</span>
           <h3><span class="i18n-en">Manifold MAP, Godambe &amp; SAEP</span><span class="i18n-zh">流形 MAP、Godambe 与 SAEP</span></h3>
           <p><span class="i18n-en">Product-manifold Lie-group core, two-level sandwich covariance, planar IPPE PnP, and orthogonal projection for Piper, RPW1, and RP1.</span><span class="i18n-zh">乘积流形求解核心、二阶矩夹心协方差、平面 PnP，以及三类平台的 SAEP 等效投影。</span></p>
         </div>
         <div class="mod-card">
-          <span class="mod-path">piper/calib/fast_calib/</span>
           <h3><span class="i18n-en">Fast TSP &amp; fingertip-ArUco calib</span><span class="i18n-zh">零损 TSP 快采与指尖标记联标</span></h3>
-          <p><span class="i18n-en">Hardened RealSense D435 <code>freeze_awb</code> capture, L<sub>∞</sub> TSP tour optimization, and joint wrist + 15 mm fingertip ArUco refit.</span><span class="i18n-zh">防偏色 D435 采集、L<sub>∞</sub> TSP 路径规划，以及腕部与 15 mm 指尖 ArUco 联合重拟合。</span></p>
+          <p><span class="i18n-en">Hardened RealSense D435 white-balance-locked capture, L<sub>∞</sub> TSP tour optimization, and joint wrist + 15 mm fingertip ArUco refit.</span><span class="i18n-zh">防偏色 D435 采集、L<sub>∞</sub> TSP 路径规划，以及腕部与 15 mm 指尖 ArUco 联合重拟合。</span></p>
         </div>
         <div class="mod-card">
-          <span class="mod-path">piper/verify/</span>
           <h3><span class="i18n-en">Same-Action dynamic verification</span><span class="i18n-zh">Same-Action 闭环动态验证</span></h3>
           <p><span class="i18n-en">Replays identical real-world command sequences against calibrated Robot Packages to audit delay, lag, and 3D flange error.</span><span class="i18n-zh">用完全相同的真机指令序列在标定后的 Robot Package 上闭环回放，量化延迟与 3D 误差。</span></p>
         </div>
         <div class="mod-card">
-          <span class="mod-path">daily_check/</span>
           <h3><span class="i18n-en">Boardless drift recovery &amp; Web UI</span><span class="i18n-zh">无标定板漂移自愈与巡检面板</span></h3>
           <p><span class="i18n-en">Mode A fingertip check recovers base-SE(2)/J1 drift without putting boards back on the table, plus a read-only 3-camera web monitor.</span><span class="i18n-zh">Mode A 无需重新摆板即可恢复基座/J1 漂移；附带只读三相机日常健康巡检 Web UI。</span></p>
         </div>
         <div class="mod-card">
-          <span class="mod-path">dr_collect/c2_dr.py</span>
           <h3><span class="i18n-en">Posterior-guided DR sampler</span><span class="i18n-zh">后验驱动域随机化采样器</span></h3>
           <p><span class="i18n-en">Samples joint 16-D simulator perturbations directly from the calibrated SAEP distribution—one correlated draw per episode.</span><span class="i18n-zh">直接从 SAEP 校准误差分布中按回合联合采样 16 维仿真扰动，杜绝不现实组合。</span></p>
         </div>
         <div class="mod-card">
-          <span class="mod-path">optional/robotdlss/</span>
           <h3><span class="i18n-en">Optional visual Sim2Real bridge</span><span class="i18n-zh">可选 RobotDLSS 视觉桥接</span></h3>
           <p><span class="i18n-en">Aspect-matched compositor and adapters for photorealistic appearance refinement on top of calibrated geometry.</span><span class="i18n-zh">在校准几何之上叠加逼真外观渲染的适配插件与画幅对齐合成器。</span></p>
         </div>
-      </div>
-
-      <div class="code-box">
-        <button class="copy" type="button" data-copy="cli-text"><span class="i18n-en">Copy</span><span class="i18n-zh">复制</span></button>
-<pre id="cli-text">git clone https://github.com/Roboparty/RoboRAS.git &amp;&amp; cd RoboRAS
-pip install numpy scipy opencv-python
-
-# SAEP equivalent projection onto simulator-tunable parameters
-python3 rpw1/s2r_fold/s2r_fold_piper.py left
-python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
-python3 rp1/s2r_fold_rp1_v3.py
-
-# Two-level Godambe covariance &amp; offline daily calibration check
-python3 daily_check/calib_cov.py cov --solve &lt;SOLVE_DIR&gt; --out &lt;COV_DIR&gt;
-python3 daily_check/daily_check.py --solve &lt;SOLVE_DIR&gt; --cov &lt;COV_DIR&gt; --capture &lt;CAP_DIR&gt; --out &lt;OUT_DIR&gt;</pre>
       </div>
     </div>
   </section>
