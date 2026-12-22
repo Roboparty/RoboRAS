@@ -47,13 +47,17 @@ def _phi(z):
 
 
 class CalibDR16:
-    def __init__(self, config_path, group):
+    def __init__(self, config_path, group, gamma=1.0):
         if group not in GROUPS:
             raise ValueError(f'Unknown calibration DR group {group!r}; expected one of {GROUPS}')
+        gamma = float(gamma)
+        if not np.isfinite(gamma) or gamma <= 0.0:
+            raise ValueError(f'gamma must be finite and positive, got {gamma!r}')
         self.config_path = Path(config_path)
         self.config = json.loads(self.config_path.read_text())
         self.config_sha256 = hashlib.sha256(self.config_path.read_bytes()).hexdigest()
         self.group = group
+        self.gamma = gamma
         self.spec = self.config['groups'][group]
         self._nominal = None
 
@@ -63,12 +67,14 @@ class CalibDR16:
         if not group:
             return None
         path = os.environ.get('R6_CALIB_DR_CONFIG') or str(Path(__file__).resolve().parents[1] / 'config' / 'dr_main5_config.json')
-        return cls(path, group)
+        gamma = float(os.environ.get('R6_CALIB_DR_GAMMA', '1.0'))
+        return cls(path, group, gamma=gamma)
 
     # ---------- sampling ----------
     def sample(self, seed):
-        rec = dict(schema='r6-calib-dr16/1', group=self.group, seed=int(seed), config=str(self.config_path),
-                   config_sha256=self.config_sha256, order=self.config['order'], arms={})
+        rec = dict(schema='r6-calib-dr16/1', group=self.group, gamma=float(self.gamma), seed=int(seed),
+                   config=str(self.config_path), config_sha256=self.config_sha256,
+                   order=self.config['order'], arms={})
         for side in SIDES:
             g = self.spec[side]
             z = _rng(seed, side, 'c2-dr16').standard_normal(16)
@@ -77,11 +83,12 @@ class CalibDR16:
             if g['kind'] == 'none':
                 d = shift.copy()
             elif g['kind'] == 'gaussian':
-                d = shift + np.linalg.cholesky(np.asarray(g['cov_theta'], float)) @ z
+                d = shift + self.gamma * (np.linalg.cholesky(np.asarray(g['cov_theta'], float)) @ z)
             elif g['kind'] == 'uniform':
-                d = shift + np.asarray(g['half_width'], float) * (2 * _phi(z) - 1)
+                d = shift + self.gamma * np.asarray(g['half_width'], float) * (2 * _phi(z) - 1)
             else:
                 raise ValueError(f"Unknown distribution kind {g['kind']!r}")
+            # Per Eq. (s2r_domain), camera-side bias b_c uses kappa_max^2 * Sigma_b + Sigma_rem (unscaled by gamma).
             b = np.linalg.cholesky(np.asarray(g['cov_b'], float)) @ zb if g.get('cov_b') is not None else np.zeros(6)
             rec['arms'][side] = dict(z16=z.tolist(), z6=zb.tolist(), delta16=d.tolist(), b6=b.tolist())
         return rec
@@ -191,4 +198,4 @@ class CalibDR16:
 
     def record(self, rec, readback=None):
         return dict(rec, applied=self.group != 'G1', readback=readback or {},
-                    note='16-dim geometric calibration DR (base 6, J2..J5 zero 4, wrist-camera mount 6); head camera, gripper, controller unperturbed')
+                    note='SAEP 16-D geometric calibration DR (base 6, J2..J5 zero 4, wrist-camera mount 6) + camera-only bias b_c')

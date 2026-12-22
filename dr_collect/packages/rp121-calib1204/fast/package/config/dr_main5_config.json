@@ -3663,9 +3663,9 @@
    "workspace": {
     "source": "bottle_in_bin reference trajectories /tmp/c2ref/*/ref_g0.npy (active arm q14, sim joint positions taken as joint commands)",
     "files": {
-     "4090-2/ref_g0.npy": "fc2b1bf7b433b4b3",
-     "4090-5/ref_g0.npy": "cf4cf7048516291a",
-     "4090-8/ref_g0.npy": "666078bce86b3d85"
+     "ws_a/ref_g0.npy": "fc2b1bf7b433b4b3",
+     "ws_b/ref_g0.npy": "cf4cf7048516291a",
+     "ws_c/ref_g0.npy": "666078bce86b3d85"
     },
     "episodes_available": 222,
     "n_cfg": 100,
@@ -3682,700 +3682,700 @@
     ],
     "samples": [
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       117,
       524001592,
       7,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       133,
       524007978,
       20,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       48,
       524000486,
       32,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       17,
       524000036,
       45,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       131,
       524000788,
       53,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       97,
       524000376,
       77,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       69,
       524000125,
       101,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       0,
       524000170,
       187,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       34,
       524000062,
       1,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       132,
       524006561,
       26,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       31,
       524000457,
       93,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       46,
       524000292,
       52,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       76,
       524000340,
       54,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       78,
       524001429,
       80,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       93,
       524000596,
       103,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       20,
       524000040,
       149,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       60,
       524000311,
       10,
       "pregrasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       34,
       524000461,
       18,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       32,
       524000265,
       82,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       24,
       524000252,
       46,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       1,
       524000403,
       64,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       49,
       524000091,
       70,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       128,
       524000780,
       105,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       66,
       524000119,
       155,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       21,
       524000041,
       9,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       83,
       524000539,
       19,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       16,
       524000231,
       38,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       129,
       524004060,
       46,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       143,
       524000865,
       51,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       89,
       524002400,
       75,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       18,
       524000037,
       100,
       "release"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       16,
       524000426,
       162,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       74,
       524000483,
       2,
       "pregrasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       20,
       524000432,
       30,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       135,
       524000818,
       37,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       123,
       524000757,
       45,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       81,
       524000533,
       59,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       187,
       524003732,
       72,
       "transfer"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       21,
       524000433,
       105,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       15,
       524000031,
       141,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       64,
       524000948,
       3,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       95,
       524000371,
       28,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       46,
       524000480,
       39,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       97,
       524000613,
       46,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       99,
       524000620,
       62,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       67,
       524000123,
       75,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       149,
       524000893,
       101,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       184,
       524002375,
       150,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       108,
       524000396,
       17,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       107,
       524000395,
       22,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       62,
       524000112,
       40,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       86,
       524000566,
       50,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       35,
       524000063,
       63,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       105,
       524000392,
       85,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       31,
       524000057,
       112,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       2,
       524000008,
       184,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       97,
       524003484,
       8,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       164,
       524001369,
       19,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       106,
       524001011,
       101,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       124,
       524000758,
       44,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       29,
       524000452,
       66,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       92,
       524000594,
       70,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       19,
       524000038,
       103,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       190,
       524006281,
       129,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       68,
       524000124,
       10,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       105,
       524001009,
       22,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       75,
       524000983,
       29,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       68,
       524000958,
       46,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       15,
       524000423,
       56,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       130,
       524000785,
       89,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       75,
       524000339,
       105,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       37,
       524000068,
       103,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       32,
       524000459,
       9,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       102,
       524000979,
       26,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       15,
       524000227,
       100,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       63,
       524000316,
       48,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       122,
       524000756,
       65,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       26,
       524000254,
       74,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       3,
       524000175,
       99,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       65,
       524000321,
       142,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       72,
       524000481,
       17,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       31,
       524000264,
       23,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       74,
       524000338,
       88,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       81,
       524001453,
       49,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       71,
       524000480,
       62,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       59,
       524000925,
       84,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       75,
       524000502,
       102,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       63,
       524000114,
       164,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       125,
       524000763,
       4,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       112,
       524000729,
       31,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       100,
       524000622,
       93,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       127,
       524003532,
       43,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       103,
       524001000,
       66,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       14,
       524000422,
       68,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       114,
       524000733,
       103,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       47,
       524000087,
       119,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       140,
       524000837,
       14,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       44,
       524000287,
       24,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       14,
       524000226,
       49,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       165,
       524001373,
       49,
@@ -6242,9 +6242,9 @@
    "workspace": {
     "source": "bottle_in_bin reference trajectories /tmp/c2ref/*/ref_g0.npy (active arm q14, sim joint positions taken as joint commands)",
     "files": {
-     "4090-2/ref_g0.npy": "fc2b1bf7b433b4b3",
-     "4090-5/ref_g0.npy": "cf4cf7048516291a",
-     "4090-8/ref_g0.npy": "666078bce86b3d85"
+     "ws_a/ref_g0.npy": "fc2b1bf7b433b4b3",
+     "ws_b/ref_g0.npy": "cf4cf7048516291a",
+     "ws_c/ref_g0.npy": "666078bce86b3d85"
     },
     "episodes_available": 206,
     "n_cfg": 100,
@@ -6261,700 +6261,700 @@
     ],
     "samples": [
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       84,
       524001492,
       16,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       60,
       524000110,
       22,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       85,
       524000555,
       92,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       118,
       524000748,
       49,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       148,
       524000891,
       67,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       77,
       524001410,
       71,
       "transfer"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       25,
       524000441,
       103,
       "release"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       10,
       524000416,
       112,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       78,
       524000519,
       18,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       24,
       524000046,
       29,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       146,
       524000884,
       95,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       92,
       524002489,
       49,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       25,
       524000048,
       69,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       123,
       524002516,
       72,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       163,
       524001360,
       97,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       59,
       524000107,
       132,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       162,
       524001354,
       10,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       40,
       524000076,
       28,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       116,
       524000743,
       96,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       98,
       524005939,
       44,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       43,
       524000474,
       54,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       7,
       524000413,
       83,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       96,
       524000609,
       101,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       178,
       524002238,
       112,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       125,
       524003103,
       8,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       8,
       524000022,
       30,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       82,
       524000350,
       40,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       110,
       524001073,
       49,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       89,
       524000578,
       68,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       52,
       524000098,
       73,
       "transfer"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       51,
       524000494,
       105,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       38,
       524000276,
       115,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       85,
       524001497,
       3,
       "pregrasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       50,
       524000493,
       22,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       39,
       524000469,
       92,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       8,
       524000414,
       52,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       79,
       524001445,
       63,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       124,
       524003047,
       80,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       11,
       524000222,
       101,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       21,
       524000240,
       110,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       70,
       524000973,
       5,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       77,
       524000518,
       26,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       33,
       524000266,
       36,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       138,
       524000827,
       47,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       39,
       524000278,
       68,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       132,
       524000794,
       77,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       86,
       524000357,
       98,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       54,
       524000304,
       112,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       86,
       524001909,
       16,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       102,
       524000386,
       26,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       120,
       524000750,
       33,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       37,
       524000275,
       51,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       52,
       524000495,
       53,
       "lift"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       117,
       524000744,
       73,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       69,
       524000330,
       102,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       154,
       524001270,
       115,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       48,
       524000295,
       4,
       "pregrasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       39,
       524000070,
       23,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       42,
       524000079,
       95,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       119,
       524000749,
       44,
       "grasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       6,
       524000411,
       62,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       56,
       524000917,
       73,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       6,
       524000216,
       105,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       84,
       524000545,
       106,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       171,
       524001768,
       14,
       "pregrasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       38,
       524000468,
       28,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       94,
       524002938,
       43,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       93,
       524002908,
       45,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       56,
       524000102,
       61,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       96,
       524002990,
       74,
       "transfer"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       53,
       524000099,
       97,
       "release"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       67,
       524000323,
       120,
       "retreat"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       23,
       524000437,
       3,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       101,
       524000385,
       29,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       107,
       524001015,
       34,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       101,
       524000626,
       49,
       "grasp"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       80,
       524000525,
       61,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       27,
       524000446,
       76,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       51,
       524000301,
       97,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       43,
       524000081,
       199,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       22,
       524000245,
       18,
       "pregrasp"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       82,
       524001488,
       26,
       "approach"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       94,
       524000605,
       91,
       "close"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       99,
       524007467,
       48,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       53,
       524000303,
       64,
       "lift"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       58,
       524000106,
       75,
       "transfer"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       4,
       524000406,
       98,
       "release"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       26,
       524000442,
       112,
       "retreat"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       134,
       524251017,
       18,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       153,
       524001242,
       31,
       "approach"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       185,
       524002380,
       97,
       "close"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       133,
       524000800,
       50,
       "grasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       91,
       524000363,
       63,
       "lift"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       40,
       524000470,
       82,
       "transfer"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       55,
       524000305,
       97,
       "release"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       7,
       524000021,
       181,
       "retreat"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       161,
       524001353,
       2,
       "pregrasp"
      ],
      [
-      "4090-2/ref_g0.npy",
+      "ws_a/ref_g0.npy",
       159,
       524001329,
       21,
       "approach"
      ],
      [
-      "4090-8/ref_g0.npy",
+      "ws_c/ref_g0.npy",
       12,
       524000419,
       42,
       "close"
      ],
      [
-      "4090-5/ref_g0.npy",
+      "ws_b/ref_g0.npy",
       44,
       524000083,
       50,

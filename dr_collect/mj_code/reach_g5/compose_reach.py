@@ -1,9 +1,10 @@
-"""Compose one 0001-hayfung-aligned bottle-in-basket case on RAS-Scene r6 (250 Hz).
+"""Compose one bottle-in-basket episode case with SAEP calibration DR and appearance DR.
 
 Combines:
-- r6/scene/scene.usdc (250 Hz override + B-layer 1000/200/100/0.01/0.05/link6 +0.15kg)
-- hayfung_r6_dr.py (intact-v1 textures, clutter, lighting, table height [-30, 0] mm, calib_dr='off')
-- V3 stratified InSpatio placement + SKU whitelist + grasp height bands + horizontal smooth spline plan
+- scene/scene.usdc (250 Hz physics override)
+- appearance_dr.py (table/background textures, clutter, lighting, optional table height)
+- saep_dr.py + calib_dr16_r6.py (paper-exact RoboRAS SAEP Gaussian posterior DR, gamma=1.0 default)
+- Stratified placement, grasp height bands, and smooth spline reach planning
 """
 import argparse
 import hashlib
@@ -23,9 +24,10 @@ _pkg_dir = Path(os.environ.get('RP_PKG_DIR', str(_bundle_root / 'packages/rp121-
 for _p in (str(_pkg_dir / 'code'), str(_pkg_dir / 'code/v3_helpers'), str(_pkg_dir / 'scene')):
     if _p not in sys.path:
         sys.path.append(_p)
-PKG_OVERRIDE = Path(__file__).resolve().parents[1] / 'pkg_override'
-sys.path.insert(0, str(PKG_OVERRIDE))
-import hayfung_r6_dr as HDR
+MJ_CODE_DIR = Path(__file__).resolve().parents[1]
+if str(MJ_CODE_DIR) not in sys.path:
+    sys.path.insert(0, str(MJ_CODE_DIR))
+import appearance_dr as HDR
 import compose_r6_case as frozen
 CODE_DIR = frozen.CODE_DIR
 V3_HELPERS = CODE_DIR / 'v3_helpers'
@@ -131,11 +133,11 @@ def layout_sampler(preset):
 
 def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = 'train',
                     catalog_path: Path = HDR.DEFAULT_CATALOG, *, visual_dr='on',
-                    table_height_dr='on', space_preset='default', roboras_dr=None, appearance_slot=None):
+                    table_height_dr='on', space_preset='default', saep_dr=None, gamma=1.0, appearance_slot=None):
     code = Path(__file__).resolve().parent
     sys.path.insert(0, str(code.parent if code.name == 'reach_g5' else code))
-    import roboras_full_dr as full
-    enabled = full.switch(roboras_dr) == 'on'
+    import saep_dr as full
+    enabled = full.switch(saep_dr) == 'on'
     case = Path(case)
     if case.exists():
         raise FileExistsError(case)
@@ -177,15 +179,20 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
     sys.path.insert(0, str(R6_SCENE_DIR))
     from package_runtime import PackageRuntime
     runtime = PackageRuntime(stage, R6_SCENE_DIR, allow_unaccepted=True)
-    # C2 calibration DR: perturb base / J2..J5 zero / wrist-camera mount before the joint coordinates are built
-    calib_dr = CDR.CalibDR16.from_env(); calib_rec = None; calib_nominal_bases = None; calib_usd = None
-    rec = full.sample(seed, calib_dr.group if calib_dr else 'off', skus) if enabled else None
+    # Paper-exact SAEP DR: perturb base / J2..J5 zero / wrist-camera mount before joint coordinates are built
+    calib_dr = CDR.CalibDR16.from_env()
+    if calib_dr is None and enabled:
+        calib_dr = CDR.CalibDR16(_pkg_dir / 'config/dr_main5_config.json', 'G5', gamma=gamma)
+    calib_rec = None
+    calib_nominal_bases = None
+    calib_usd = None
+    rec = full.sample(seed, calib_dr.group if calib_dr else 'off', gamma=(calib_dr.gamma if calib_dr else gamma)) if enabled else None
     gripper_geometry_repair = restore_finger_assembly(stage, R6_SCENE_DIR)
     from sim2real_visual_cal import apply_sim2real_runtime_calibration, apply_sim2real_usd_calibration
     apply_sim2real_usd_calibration(stage, include_bracket_6dof=False)
     apply_sim2real_runtime_calibration(runtime)
     if rec:
-        rec['nominal_wrist_mount'] = {s:runtime.model['layer_frozen']['arms'][s]['T_link_camera'] for s in full.SIDES}
+        rec['nominal_wrist_mount'] = {s: runtime.model['layer_frozen']['arms'][s]['T_link_camera'] for s in full.SIDES}
     if calib_dr is not None:
         calib_rec = calib_dr.sample(seed)
         calib_nominal_bases = calib_dr.apply_model(runtime, calib_rec)
@@ -193,9 +200,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
             calib_usd = calib_dr.apply_usd(stage, runtime)
     if rec:
         rec['runtime'] = full.apply_runtime(runtime, rec)
-        rec['geometry'], calib_usd = full.apply_geometry(stage, runtime, rec, calib_dr)
-        rec['camera_usd'] = full.author_cameras(stage, runtime, rec)
-        rec['mass_usd'] = {}
+        rec['camera_usd'], calib_usd = full.apply_usd_and_runtime(stage, runtime, rec, calib_dr)
     coordinates = {side: JointCoordinates.from_runtime(stage, runtime, side) for side in ('left', 'right')}
     write(case / 'gripper_geometry_repair.json', gripper_geometry_repair)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
@@ -418,7 +423,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
         estimated_margin = None
         objs[0]['basket_slot'], objs[1]['basket_slot'] = 'left', 'right'
 
-    # 3. Apply 0001-hayfung intact-v1 DR (textures, clutter, lighting, calib_dr=off)
+    # 3. Apply appearance DR (textures, clutter, lighting; geometric/camera DR handled by SAEP)
     dr_plan['objects'] = {
         f'Bottle_{o["model_id"]}': {
             'sku': o['model_id'],
@@ -590,7 +595,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
     scene_id_sha = HDR.canonical_hash({'initial_state_sha256': init_sha, 'paired_domain_sha256': dr_plan['sha256']})
     case_meta = {
         **switches, 'table_height_delta_m': dz, 'sampling_bounds': bounds,
-        'schema': 'ras-r6-hayfung-case/1',
+        'schema': 'roboras-case/1',
         'case_id': case_id,
         'slot': slot,
         'seed': int(seed),
@@ -612,11 +617,11 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
         'package_configuration': {'calib_dr': ('c2-dr16:' + calib_dr.group) if calib_dr is not None else 'off', 'allow_unaccepted': True},
     }
     if rec:
-        case_meta['roboras_dr'] = rec
-        write(case / 'roboras_dr.json', rec)
+        case_meta['saep_dr'] = rec
+        write(case / 'saep_dr.json', rec)
     write(case / 'case.json', case_meta)
     print(
-        'R6_HAYFUNG_CASE_PREPARED', slot, split, asplit,
+        'ROBORAS_CASE_PREPARED', slot, split, asplit,
         'skus=', [o['model_id'] for o in objs],
         'clutter=', f"{applied_dr['changes']['clutter']['actual']}/{applied_dr['changes']['clutter']['requested']}",
         'dz=', round(dz, 5),
@@ -630,7 +635,8 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--roboras-dr', choices=('on','off'))
+    p.add_argument('--saep-dr', '--roboras-dr', dest='saep_dr', choices=('on', 'off'))
+    p.add_argument('--gamma', type=float, default=1.0)
     p.add_argument('--case', required=True, type=Path)
     p.add_argument('--slot', default='H001')
     p.add_argument('--appearance-slot', type=int)
@@ -644,5 +650,5 @@ if __name__ == '__main__':
                    default='default')
     a = p.parse_args()
     compose_r6_case(a.case.resolve(), a.slot, a.skus, a.seed, split=a.split,
-                    visual_dr=a.visual_dr, table_height_dr=a.table_height_dr, space_preset=a.space_preset, roboras_dr=a.roboras_dr,
-                    appearance_slot=a.appearance_slot)
+                    visual_dr=a.visual_dr, table_height_dr=a.table_height_dr, space_preset=a.space_preset,
+                    saep_dr=a.saep_dr, gamma=a.gamma, appearance_slot=a.appearance_slot)

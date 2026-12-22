@@ -20,6 +20,12 @@ dependencies = [
 [project.optional-dependencies]
 usd = ["usd-core>=23.11"]
 viz = ["matplotlib>=3.7"]
+collect = [
+    "h5py>=3.9",
+    "mujoco>=3.1.1",
+    "trimesh>=4.0",
+    "coacd>=1.0",
+]
 hardware = [
     "pyrealsense2>=2.54",
     "python-can>=4.3",

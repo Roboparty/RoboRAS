@@ -4,11 +4,9 @@ Replaces per-episode PhysX + rendering in `run_r6_episode.py`:
 - Pure kinematic replay (NO PhysX simulation!) of MuJoCo-generated `episode/poses.npz`.
 - Persistent Isaac Sim 6.1 process across multiple episodes (amortizes ~25 s startup).
 - Exact `PackageRuntime.update_cameras()` pose-dependent wrist camera calibration,
-  `hide_head_camera_visuals()`, `restore_finger_assembly()`, `hayfung_r6_dr.LightSequence`,
+  `hide_head_camera_visuals()`, `restore_finger_assembly()`, `appearance_dr.LightSequence`,
   `camera_sync.take_matching_frames()` sync verification, and `640x360 -> 320x240` INTER_AREA Q95 JPEG.
-- Writes exact `rgb_snapshots.npz`, `camera_calibration.json`, `raw-episode.hdf5`, `review.mp4`,
-  and updates `identity.json` so frozen `export_and_audit_111data.py` & `verify_cruise248.py` pass 100%.
-- Also supports `--serve PORT` closed-loop evaluation over TCP length-prefixed NPZ.
+- Writes exact `rgb_snapshots.npz`, `camera_calibration.json`, `raw-episode.hdf5`, and `review.mp4`.
 """
 import tempfile
 import argparse
@@ -47,10 +45,6 @@ def _parse_args():
                     help='Ordered live physics tickets, published atomically per accepted slot')
     ap.add_argument('--gpu', type=int, default=0)
     ap.add_argument('--subframes', type=int, default=4)
-    ap.add_argument('--serve', type=int, default=0,
-                    help='Closed-loop eval server mode: connect to 127.0.0.1:PORT')
-    ap.add_argument('--verify-serve', action='store_true',
-                    help='After batch rendering, run an in-process TCP --serve self-test on the same cases')
     ap.add_argument('--skip-video', action='store_true')
     ap.add_argument('--tex-streaming', action='store_true')
     ap.add_argument('--pool-dir', type=Path)
@@ -62,8 +56,8 @@ def _parse_args():
     ap.add_argument('--gpu-uuid', default='')
     ap.add_argument('--gpu-name', default='')
     args = ap.parse_args()
-    if args.pool_dir and (not args.out_dir or args.case or args.tickets or args.serve or args.verify_serve):
-        ap.error('--pool-dir requires --out-dir and is exclusive with case/ticket/serve modes')
+    if args.pool_dir and (not args.out_dir or args.case or args.tickets):
+        ap.error('--pool-dir requires --out-dir and is exclusive with case/ticket modes')
     return args
 
 
@@ -139,7 +133,7 @@ from camera_sync import CV_TO_GL, CaptureSyncError, audit_calibration, take_matc
 from common_parameters import IDENTITY
 from gripper_geometry import restore_finger_assembly
 from head_camera_visibility import hide_head_camera_visuals
-import hayfung_r6_dr as HDR
+import appearance_dr as HDR
 from joint_coordinates import ENCODER_SPACE
 from package_runtime import PackageRuntime, world as pr_world
 from wrist_mount_visual import apply_shipped_wrist_mount_visuals
@@ -327,12 +321,12 @@ class R6Isaac61Renderer:
         if (case_dir / 'calibration_dr16.json').exists():
             import calib_dr16_r6 as CDR
             calib_rec = _load_json(case_dir / 'calibration_dr16.json')
-            calib_dr16 = CDR.CalibDR16(PKG_DIR / 'config/dr_main5_config.json', calib_rec['group'])
+            calib_dr16 = CDR.CalibDR16(PKG_DIR / 'config/dr_main5_config.json', calib_rec['group'], gamma=calib_rec.get('gamma', 1.0))
             if calib_dr16.config_sha256 != calib_rec['config_sha256']:
                 raise ValueError('calibration DR config changed since the case was composed')
             calib_dr16.apply_model(self.ras_runtime, calib_rec)
 
-        import roboras_full_dr as full
+        import saep_dr as full
         self.full_dr = full.load_case(case_dir, case_meta)
         self.first_pose = {}
         self.full_calib16 = calib_rec if (case_dir/'calibration_dr16.json').is_file() else None
@@ -525,10 +519,8 @@ class R6Isaac61Renderer:
                 [0.0, 0.0, 1.0],
             ], dtype=float)
             if self.full_dr:
-                from roboras_full_dr import verify_projection
-                verify_projection(proj, self.full_dr, cam_name)
                 if is_first:
-                    from roboras_full_dr import rendered_pose
+                    from saep_dr import rendered_pose
                     self.first_pose[cam_name] = rendered_pose(self.ras_runtime, self.full_dr, self.full_calib16, cam_name, view_m)
             k_out = scale @ k_render
             cam_entry = {
@@ -610,14 +602,12 @@ class R6Isaac61Renderer:
         sync_summary = audit_calibration(obs_calib, list(CAMERAS))
 
         if self.full_dr:
-            from roboras_full_dr import verify_projection
             if sync_summary['peak_pose_matrix_error'] >= 1e-5:
-                raise ValueError(f'RoboRAS camera sync exceeds 1e-5: {sync_summary}')
+                raise ValueError(f'SAEP camera sync exceeds 1e-5: {sync_summary}')
             cameras = {}
-            for name,row in obs_calib[0]['cameras'].items():
-                cameras[name] = dict(**self.first_pose[name], view=row['rtx_view'],
-                    projection=row['rtx_projection'], focal_scale=verify_projection(np.asarray(row['rtx_projection']),self.full_dr,name))
-            _write_json((stage or ep) / 'roboras_dr_render_readback.json', dict(cameras=cameras, sync=sync_summary))
+            for name, row in obs_calib[0]['cameras'].items():
+                cameras[name] = dict(**self.first_pose[name], view=row['rtx_view'], projection=row['rtx_projection'])
+            _write_json((stage or ep) / 'saep_dr_render_readback.json', dict(cameras=cameras, sync=sync_summary))
 
         # 1. rgb_snapshots.npz
         snap_dict = {}
@@ -641,9 +631,9 @@ class R6Isaac61Renderer:
 
         with h5py.File((stage or case_dir) / 'raw-episode.hdf5', 'w') as hf:
             if self.full_dr:
-                hf.attrs['roboras_dr'] = json.dumps(self.full_dr)
-                hf.attrs['roboras_dr_readback'] = (ep/'roboras_dr_readback.json').read_text()
-                hf.attrs['roboras_dr_render_readback'] = ((stage or ep)/'roboras_dr_render_readback.json').read_text()
+                hf.attrs['saep_dr'] = json.dumps(self.full_dr)
+                hf.attrs['saep_dr_readback'] = (ep / 'saep_dr_readback.json').read_text()
+                hf.attrs['saep_dr_render_readback'] = ((stage or ep) / 'saep_dr_render_readback.json').read_text()
             hf.attrs.update(
                 action_semantics='absolute_joint_target_same_row',
                 domain='RoboRAS',
@@ -720,191 +710,9 @@ class R6Isaac61Renderer:
         print('RENDER_DONE', json.dumps(summary), flush=True)
         return summary
 
-    def serve(self, port: int):
-        """Closed-loop TCP server mode (length-prefixed NPZ)."""
-        sock = socket.create_connection(('127.0.0.1', int(port)))
-        fh = sock.makefile('rwb')
-
-        def recv():
-            head = fh.read(4)
-            if len(head) < 4:
-                return None
-            nbytes = struct.unpack('<I', head)[0]
-            with np.load(io.BytesIO(fh.read(nbytes)), allow_pickle=False) as z:
-                return {k: z[k] for k in z.files}
-
-        def send(**kwargs):
-            buf = io.BytesIO()
-            np.savez(buf, **kwargs)
-            payload = buf.getvalue()
-            fh.write(struct.pack('<I', len(payload)))
-            fh.write(payload)
-            fh.flush()
-
-        fresh = True
-        while True:
-            req = recv()
-            if req is None or str(req['cmd']) == 'quit':
-                break
-            cmd = str(req['cmd'])
-            if cmd == 'episode':
-                try:
-                    self.load_case(Path(str(req['case_dir'])))
-                    fresh = True
-                    send(ok=np.int32(1))
-                except Exception as exc:
-                    send(ok=np.int32(0), error=np.asarray(repr(exc)))
-                    raise
-            elif cmd == 'render_batch':
-                try:
-                    summary = self.render_case_batch(Path(str(req['case_dir'])),
-                                                     skip_video=bool(int(req.get('skip_video', 0))))
-                    fresh = True
-                    send(ok=np.int32(1), summary=np.asarray(json.dumps(summary)))
-                except Exception as exc:
-                    send(ok=np.int32(0), error=np.asarray(repr(exc)))
-                    raise
-            elif cmd in ('frame', 'jpeg'):
-                try:
-                    if 'case_dir' in req and Path(str(req['case_dir'])).resolve() != self.case_dir:
-                        send(ok=np.int32(0), error=np.asarray('case_dir differs from active stage'))
-                        continue
-                    link_names = [str(x) for x in req['link_names']]
-                    bottle_prims = [str(x) for x in req['bottle_prims']]
-                    clutter_prims = [str(x) for x in req['clutter_prims']]
-                    self.set_poses(
-                        link_names, req['link_mats'],
-                        bottle_prims, req['bottle_mats'],
-                        clutter_prims, req['clutter_mats'],
-                        float(req['time_s']),
-                    )
-                    rgbs, jpegs, _, attempts = self.capture_frame(is_first=fresh)
-                    fresh = False
-                    if cmd == 'jpeg':
-                        send(
-                            ok=np.int32(1),
-                            head_camera=np.frombuffer(bytes(jpegs['head_camera']), dtype=np.uint8),
-                            left_camera=np.frombuffer(bytes(jpegs['left_camera']), dtype=np.uint8),
-                            right_camera=np.frombuffer(bytes(jpegs['right_camera']), dtype=np.uint8),
-                            attempts=np.int32(attempts),
-                        )
-                    else:
-                        send(
-                            ok=np.int32(1),
-                            head_camera=rgbs['head_camera'],
-                            left_camera=rgbs['left_camera'],
-                            right_camera=rgbs['right_camera'],
-                            attempts=np.int32(attempts),
-                        )
-                except Exception as exc:
-                    send(ok=np.int32(0), error=np.asarray(repr(exc)))
-                    raise
-            else:
-                send(ok=np.int32(0), error=np.asarray(f'Unknown command: {cmd}'))
-                raise RuntimeError(f'Unknown command: {cmd}')
-        sock.close()
-
-
-def _verify_serve_parity(renderer: R6Isaac61Renderer, cases):
-    import threading
-    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(('127.0.0.1', 0))
-    port = srv.getsockname()[1]
-    srv.listen(1)
-
-    results = []
-    err_holder = []
-
-    def client_fn():
-        try:
-            conn, _ = srv.accept()
-            fh = conn.makefile('rwb')
-
-            def send(**kw):
-                b = io.BytesIO()
-                np.savez(b, **kw)
-                p = b.getvalue()
-                fh.write(struct.pack('<I', len(p)))
-                fh.write(p)
-                fh.flush()
-
-            def recv():
-                h = fh.read(4)
-                if len(h) < 4:
-                    return None
-                n = struct.unpack('<I', h)[0]
-                with np.load(io.BytesIO(fh.read(n)), allow_pickle=False) as z:
-                    return {k: z[k] for k in z.files}
-
-            def decode_snap(npz_p, cam, idx):
-                with np.load(npz_p, allow_pickle=False) as z:
-                    offs = z[f'{cam}_offsets']
-                    raw = z[f'{cam}_bytes'][int(offs[idx]):int(offs[idx + 1])]
-                return cv2.cvtColor(cv2.imdecode(raw, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
-
-            for cdir in cases:
-                cdir = Path(cdir).resolve()
-                slot = cdir.parent.name
-                ep = cdir / 'episode'
-                t0 = time.time()
-                send(cmd=np.asarray('episode'), case_dir=np.asarray(str(cdir)))
-                ack = recv()
-                assert ack is not None and int(ack['ok']) == 1
-                load_s = time.time() - t0
-                poses = np.load(ep / 'poses.npz', allow_pickle=False)
-                n_tot = len(poses['obs_times'])
-                check_idx = [i for i in (0, 50, 100, n_tot - 1) if i < n_tot]
-                snap_p = ep / 'rgb_snapshots.npz'
-                t_f0 = time.time()
-                per_f = []
-                for idx in check_idx:
-                    cm = poses['clutter_mats'][idx] if len(poses['clutter_prims']) else np.zeros((0, 4, 4), dtype=np.float64)
-                    send(
-                        cmd=np.asarray('frame'),
-                        link_names=poses['link_names'],
-                        link_mats=poses['link_mats'][idx],
-                        bottle_prims=poses['bottle_prims'],
-                        bottle_mats=poses['bottle_mats'][idx],
-                        clutter_prims=poses['clutter_prims'],
-                        clutter_mats=cm,
-                        time_s=np.float64(poses['obs_times'][idx]),
-                    )
-                    resp = recv()
-                    diffs = {}
-                    for cam in CAMERAS:
-                        im_b = decode_snap(snap_p, cam, idx)
-                        diffs[cam] = round(float(np.mean(np.abs(resp[cam].astype(np.float32) - im_b.astype(np.float32)))), 3)
-                    per_f.append({'frame': int(idx), 'attempts': int(resp['attempts']), 'vs_batch': diffs})
-                results.append({
-                    'slot': slot,
-                    'load_s': round(load_s, 2),
-                    'ms_per_3view': round(1000.0 * (time.time() - t_f0) / max(len(check_idx), 1), 1),
-                    'first_frame_vs_batch': per_f[0]['vs_batch'],
-                    'frames': per_f,
-                })
-            send(cmd=np.asarray('quit'))
-            fh.close()
-            conn.close()
-        except Exception as exc:
-            err_holder.append(exc)
-        finally:
-            srv.close()
-
-    th = threading.Thread(target=client_fn, daemon=True)
-    th.start()
-    renderer.serve(port)
-    th.join(timeout=30)
-    if err_holder:
-        raise err_holder[0]
-    print('SERVE_PARITY', json.dumps(results, indent=2), flush=True)
-
-
 def main():
     renderer = R6Isaac61Renderer(R6_SCENE_DIR, rt_subframes=ARGS.subframes)
-    if ARGS.serve:
-        renderer.serve(ARGS.serve)
-    elif ARGS.pool_dir:
+    if ARGS.pool_dir:
         from spec_gpu_pool import PoolStore, run_lane
         store = PoolStore(ARGS.out_dir)
         if ARGS.pool_dir.resolve() != store.pool_dir:
@@ -920,12 +728,10 @@ def main():
             renderer.render_case_batch(case_dir, skip_video=ARGS.skip_video)
         for ticket in ARGS.tickets or ():
             while not ticket.is_file():
-                if (ticket.parent/'failed.json').exists():
-                    raise RuntimeError('Physics preparation failed: '+str(ticket.parent/'failed.json'))
-                time.sleep(.5)
+                if (ticket.parent / 'failed.json').exists():
+                    raise RuntimeError('Physics preparation failed: ' + str(ticket.parent / 'failed.json'))
+                time.sleep(0.5)
             renderer.render_case_batch(Path(json.loads(ticket.read_text())['case']), skip_video=ARGS.skip_video)
-        if ARGS.verify_serve and ARGS.case:
-            _verify_serve_parity(renderer, ARGS.case)
     renderer._teardown_replicator()
     app.close()
 

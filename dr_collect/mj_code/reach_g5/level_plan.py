@@ -91,7 +91,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
                 r = err(angles)
                 return np.array([(r[:3] @ r[:3]) / pos_tol**2,
                                  (r[3:6] @ r[3:6]) / rot_tol**2])
-            # Minimize the larger fraction of the two independent FK tolerances (1312-hayfung-rp121-g3-ik).
+            # Minimize the larger fraction of the two independent FK tolerances (ik-tolerance-balance).
             initial = np.r_[best, max(squared_ratios(best))]
             refined = minimize(lambda z: z[-1], initial, method='SLSQP',
                                bounds=[*zip(*limits), (0., None)],
@@ -119,7 +119,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
         entry_dir/=np.linalg.norm(entry_dir)
     hover=grasp-entry_dir*approach_distance
     if horizontal:
-        # InSpatio kernel: enter level approach directly after ready without pregrasp_hold idle pause.
+        # RoboRAS kernel: enter level approach directly after ready without pregrasp_hold idle pause.
         # Add a level pre-hover waypoint behind hover so Z-axis PD lag settles before approach.
         pre_hover = hover - entry_dir * 0.030
         ready_segs = [('ready', 55, pre_hover, u, .07), ('pregrasp', 60, hover, u, .07)]
@@ -141,7 +141,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
                 destination+(seat-destination)*(i/lower_segments),turn,0.0)
                for i in range(1,lower_segments+1)]
         if smooth_motion:
-            # hayfung timing: release ramp then a closed-loop still hold (physics.py
+            # gripper timing: release ramp then a closed-loop still hold (physics.py
             # extends it until opening >= 69.5 mm and the bottle is free).
             hold = [('release_hold', max(int(release_hold_steps), sm.RELEASE_HOLD_MIN_TICKS), seat, turn, .07)]
             close_cmd = ('close', sm.width_ramp_ticks(sm.GRIPPER_OPEN_M, sm.GRIPPER_CLOSED_CMD_M),
@@ -209,7 +209,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
 
     timing = None
     if smooth_motion:
-        # v3 / InSpatio kernel: adaptive limits on the largest joint displacement
+        # v3 / RoboRAS kernel: adaptive limits on the largest joint displacement
         # (free 0.9 rad/s, approach/lower 0.3 rad/s) with clamped cubic splines whose
         # commanded peak speed is verified; no pregrasp_hold, ready -> level approach.
         if any(r['phase'] == 'pregrasp_hold' for r in rows):

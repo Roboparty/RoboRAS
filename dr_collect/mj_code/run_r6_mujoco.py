@@ -193,19 +193,19 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
     stage.SetEditTarget(stage.GetSessionLayer())
     _write_json(ep / 'head_camera_visibility.json', hide_head_camera_visuals(stage))
     ras_runtime = PackageRuntime(stage, r6_scene_dir, allow_unaccepted=True)
-    import roboras_full_dr as full
+    import saep_dr as full
     rec = full.load_case(case_dir, case_meta)
     from sim2real_visual_cal import apply_sim2real_runtime_calibration
     apply_sim2real_runtime_calibration(ras_runtime)
     if rec:
-        shutil.copy2(case_dir / 'roboras_dr.json', ep / 'roboras_dr.json')
+        shutil.copy2(case_dir / 'saep_dr.json', ep / 'saep_dr.json')
     calib_dr16 = None
     calib_rec = None
     calib_readback = None
     if (case_dir / 'calibration_dr16.json').exists():
         import calib_dr16_r6 as CDR
         calib_rec = _load_json(case_dir / 'calibration_dr16.json')
-        calib_dr16 = CDR.CalibDR16(pkg_dir / 'config/dr_main5_config.json', calib_rec['group'])
+        calib_dr16 = CDR.CalibDR16(pkg_dir / 'config/dr_main5_config.json', calib_rec['group'], gamma=calib_rec.get('gamma', 1.0))
         if calib_dr16.config_sha256 != calib_rec['config_sha256']:
             raise ValueError('calibration DR config changed since the case was composed')
         calib_dr16.apply_model(ras_runtime, calib_rec)
@@ -347,21 +347,21 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             params = _load_json(ep / f'a_model_source_{side}.json')['parameters']
             controllers[side] = ABC.MoveJ250(ABC.StreamingAccelMoveJ(params, q0_by_side[side][:6]))
     if rec:
-        control_check = full.apply_controls(controllers, gripper_controllers, ras_runtime, rec)
-        alignment = _load_json(ep/'alignment_control.json')
+        control_check = full.apply_controls(controllers, gripper_controllers, ras_runtime, rec, sim_dt=DT)
+        alignment = _load_json(ep / 'alignment_control.json')
         fields = dict(delay='delay_s', fast='tau_fast_s', slow='tau_slow_s', vmax='max_velocity', amax='max_acceleration')
         for side, check in control_check.items():
             for field, name in fields.items():
-                for key in ('models','a_model'):
+                for key in ('models', 'a_model'):
                     alignment[key][side]['effective_parameters'][name] = check['effective'][field]
-        alignment['standard_contract']['roboras_full_dr_applied'] = True
-        alignment['roboras_controller_readback'] = control_check
-        _write_json(ep/'alignment_control.json', alignment)
-        selected = _load_json(ep/'selected_C_gripper.json')
-        selected['mapping_readback'] = {s:control_check[s]['mapping_mm'] for s in SIDES}
-        _write_json(ep/'selected_C_gripper.json', selected)
-        _write_json(ep / 'roboras_dr_readback.json', dict(runtime=runtime_check, controllers=control_check,
-                    mujoco=full.verify_mj(m, rec), calibration_dr16=calib_readback))
+        alignment['standard_contract']['saep_dr_applied'] = True
+        alignment['saep_controller_readback'] = control_check
+        _write_json(ep / 'alignment_control.json', alignment)
+        selected = _load_json(ep / 'selected_C_gripper.json')
+        selected['mapping_readback'] = {s: gripper_controllers[s].arm['mapping_mm'] for s in SIDES}
+        _write_json(ep / 'selected_C_gripper.json', selected)
+        _write_json(ep / 'saep_dr_readback.json', dict(runtime=runtime_check, controllers=control_check,
+                    calibration_dr16=calib_readback))
     else:
         for side in SIDES:
             gripper_controllers[side].arm = copy.deepcopy(ras_runtime.gripper['arms'][side])
@@ -938,12 +938,8 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
             clip_state=clip_state,
             policy_lock_events=policy_lock_events,
         )
-        if getattr(policy_loop,'dagger',False):
-            from adc_perturbation import velocity
-            from dagger_guard import sweep_clear
-            from scipy.optimize import least_squares
-            from sim_state import RunState, retune_a_layer, takeover_commands
-            from recovery_mvp import interpolate_rest
+        if getattr(policy_loop, 'dagger', False):
+            raise NotImplementedError('DAgger branch removed from core open-source collection release')
             initial_xyz = pose_bottle_mats[0][:,:3,3].copy()
             def tcp_at(side, q):
                 # Measure fixed link6 -> gripper_base from the calibrated model.
@@ -1092,8 +1088,8 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
         if not is_recovery:
             phases = sample_dense_commands(p_obj, np.zeros(6), 0.070)
         else:
-            from recovery_mvp import LivePlanner, fault_metrics, interpolate_rest, snapshot_A
-            live = LivePlanner(case_dir, objs[obj_i], p_obj, coordinates[p_obj['arm']])
+            raise NotImplementedError('Recovery fault-injection branch removed from core open-source collection release')
+            live = None
             bid = bottle_bids[obj_i]
             O = _body_T(d, bid)
             target_fault_idx = int(recovery_obj_idx) if adversarial or is_recovery_v2 else 1
@@ -1103,9 +1099,6 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
                 a_tick = phys_tick
                 initial_pose = O.copy()
                 initial_other_poses = {j: _body_T(d, bottle_bids[j]).copy() for j in range(count) if j != obj_i}
-                snapshot_A(ep / 'snapshot_A.npz', m, d, cmd14, a_tick)
-                from recovery_mvp import save_controller_state
-                save_controller_state(ep / 'snapshot_A_controllers.json', controllers, gripper_controllers)
                 begin = time.monotonic()
                 _write_json(ep / 'branch_start.json', {'monotonic_s': begin, 'tick': a_tick})
                 axis = np.asarray(p_obj['planned_approach_direction_world'], dtype=float)
@@ -1114,9 +1107,7 @@ def run_mujoco_episode(case_dir: Path, pkg_dir: Path, cache_dir: Path, verify_re
                 width = base_col + 6
 
                 if adversarial:
-                    from adc_perturbation import (PushCfg, PushState, adc_push_step, brake_along_path,
-                        check_push_corridor, mesh_outline, guard_push, velocity, window_entered)
-                    cfg = PushCfg()
+                    cfg = None
                     push = recovery_mode == 'adc_approach_push'
                     side = SIDES[arm_idx]
                     lateral = np.cross([0.,0.,1.], axis)
@@ -1978,44 +1969,20 @@ def main():
     ap.add_argument('--pkg', type=Path, default=Path(os.environ.get('RP_PKG_DIR', str(_bundle_root / 'packages/rp121-calib1204/fast/package'))))
     ap.add_argument('--cache', type=Path, default=Path(os.environ.get('RP_MJCF_CACHE', os.environ.get('REACH_MJCF_CACHE', str(_bundle_root / 'mjcf_cache_calib1204')))))
     ap.add_argument('--no-replay-check', action='store_true')
-    ap.add_argument('--recovery-offset-m', type=float, default=None)
-    ap.add_argument('--recovery-mode', choices=['legacy', 'lateral_graze_miss', 'shallow_bump_miss', 'shallow_empty_miss', 'overshoot_bump_miss', 'high_shoulder_slip','midflight_retarget','adc_approach_push'], default=None)
-    ap.add_argument('--recovery-obj-idx', type=int, default=1)
-    ap.add_argument('--recovery-lat-mm', type=float, default=0.0)
-    ap.add_argument('--recovery-depth-mm', type=float, default=0.0)
-    ap.add_argument('--recovery-dz-mm', type=float, default=0.0)
-    ap.add_argument('--recovery-test-lift-mm', type=float, default=40.0)
     ap.add_argument('--speed-profile', choices=['slow', 'medium', 'fast'], default=None)
     ap.add_argument('--preload-distance-mm', type=float, default=None)
     ap.add_argument('--gripper-hold', choices=['auto', 'off'], default='auto')
-    ap.add_argument('--eval-config', type=Path, default=None,
-                    help='Closed-loop evaluation config JSON (uses eval_protocol.run_closed_loop)')
     args = ap.parse_args()
     preload_m = None if args.preload_distance_mm is None else float(args.preload_distance_mm) / 1000.0
-    if args.eval_config is not None:
-        if len(args.case) != 1:
-            ap.error('--eval-config requires exactly one --case')
-        from eval_protocol import run_closed_loop_eval
-        cfg = json.loads(Path(args.eval_config).read_text(encoding='utf-8'))
-        outcome = run_closed_loop_eval(
-            args.case[0], args.pkg, args.cache, cfg,
-            speed_profile=args.speed_profile, preload_distance_m=preload_m, gripper_hold=args.gripper_hold,
-        )
-        print(json.dumps(outcome, ensure_ascii=False), flush=True)
-        return 0
     rc = 0
     for c in args.case:
-        r = run_mujoco_episode(c, args.pkg, args.cache, verify_replay=not args.no_replay_check,
-                               recovery_offset_m=args.recovery_offset_m,
-                               recovery_mode=args.recovery_mode,
-                               recovery_obj_idx=args.recovery_obj_idx,
-                               recovery_lat_mm=args.recovery_lat_mm,
-                               recovery_depth_mm=args.recovery_depth_mm,
-                               recovery_dz_mm=args.recovery_dz_mm,
-                               recovery_test_lift_mm=args.recovery_test_lift_mm,
-                               speed_profile=args.speed_profile,
-                               preload_distance_m=preload_m,
-                               gripper_hold=args.gripper_hold)
+        r = run_mujoco_episode(
+            c, args.pkg, args.cache,
+            verify_replay=not args.no_replay_check,
+            speed_profile=args.speed_profile,
+            preload_distance_m=preload_m,
+            gripper_hold=args.gripper_hold,
+        )
         if r != 0:
             rc = r
     return rc

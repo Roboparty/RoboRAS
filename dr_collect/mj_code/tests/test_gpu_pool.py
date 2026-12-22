@@ -61,9 +61,9 @@ class PoolTests(unittest.TestCase):
         self.epoch = self.s.acquire_coordinator("test")
 
     def publish(self,i=0):
-        case = self.out/"attempts"/f"clean-{i:05d}-0"/"case"
+        case = self.out/"attempts"/f"train-{i:05d}-0"/"case"
         gp.atomic_write_json(case/"episode/identity.json",{"physics":"original"})
-        row = dict(kind="clean",index=i,case=str(case),split="train")
+        row = dict(kind="train",index=i,case=str(case),split="train")
         self.s.publish_ticket(row)
         return case
 
@@ -263,23 +263,23 @@ class PoolTests(unittest.TestCase):
         obj = gp.read(record)
         obj["render_summary"] = dict(wall_s=1,views_verified=3,peak_cam_err=0)
         gp.atomic_write_json(record,obj)
-        complete = self.out/"attempts"/"clean-00001-1"/"case"
-        completed_row = dict(kind="clean",index=1,case=str(complete),split="train")
+        complete = self.out/"attempts"/"train-00001-1"/"case"
+        completed_row = dict(kind="train",index=1,case=str(complete),split="train")
         gp.atomic_write_json(complete.parent/"outcome.json",completed_row)
         gp.atomic_write_json(self.out/"train"/complete.parent.name/"COMPLETE.json",{})
         self.s.release_coordinator(self.epoch)
         _,a = collect.parse_cli(["--out-dir",str(self.out),"--gpus","auto","--pool-mode","coordinator",
                                 "--no-local-render","--poll-interval",".01"])
-        a.roboras_dr = "on"
+        a.saep_dr = "on"
         identity = dict.fromkeys(gp.FIELDS,"test")
-        row = dict(kind="clean",index=0,case=str(case),split="train")
+        row = dict(kind="train",index=0,case=str(case),split="train")
         def producer(*args,jobs,**kwargs):
-            self.assertEqual(jobs,[("clean",0)])
+            self.assertEqual(jobs,[("train",0)])
             args[5](row)
             return [row]
         with patch.object(collect,"prepare",side_effect=producer), patch.object(collect,"export",
                 side_effect=lambda row,out:row), patch.object(collect,"manifests") as manifests:
-            collect._run_pool_mode(a,self.out,(2,0,0),identity,[])
+            collect._run_pool_mode(a,self.out,(2,0,0),identity)
         self.assertEqual(len(manifests.call_args.args[1]),2)
         self.assertEqual(gp.read(self.out/"render/render_result.json")["episodes"],2)
         self.assertEqual(gp.read(self.out/"physics.json"),[row,completed_row])
@@ -313,7 +313,7 @@ class PoolTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             gp.run_lane(self.s, args, FailingRenderer())
         self.assertFalse(any(self.s.claimed.glob("*/*.json")))
-        requeued = gp.read(self.s.pending/"clean-00000.json")
+        requeued = gp.read(self.s.pending/"train-00000.json")
         self.assertEqual(requeued["pool_retries"], 1)
         self.assertFalse(any(self.out.rglob("_render_attempts/*")))
 

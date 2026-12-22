@@ -450,7 +450,7 @@ def build_case_mjcf(case_dir: Path, pkg_dir: Path, cache_dir: Path, out_xml: Pat
     meta = build_asset_cache(pkg_dir, cache_dir, force=False)
     scene_json = json.loads((case_dir / 'scene.json').read_text())
     dr_json = json.loads((case_dir / 'domain_randomization.json').read_text())
-    full_dr = (case_dir / 'roboras_dr.json').is_file()
+    full_dr = (case_dir / 'saep_dr.json').is_file()
 
     # Open case scene.usda with fallback sublayer resolution if archived relative paths differ
     st = Usd.Stage.Open(str(case_dir / 'scene.usda'))
@@ -698,7 +698,7 @@ def build_case_mjcf(case_dir: Path, pkg_dir: Path, cache_dir: Path, out_xml: Pat
         if (case_dir / 'calibration_dr16.json').exists():
             import calib_dr16_r6 as CDR
             crec = json.loads((case_dir / 'calibration_dr16.json').read_text())
-            cdr = CDR.CalibDR16(pkg_dir / 'config/dr_main5_config.json', crec['group'])
+            cdr = CDR.CalibDR16(pkg_dir / 'config/dr_main5_config.json', crec['group'], gamma=crec.get('gamma', 1.0))
             cdr.apply_model(rt, crec)
         coords = {s: JointCoordinates.from_runtime(st_case, rt, s) for s in ('left', 'right')}
 

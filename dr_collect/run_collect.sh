@@ -12,13 +12,14 @@ LOCAL_WORK_DIR=""
 POOL_ARGS=()
 TOTAL_TRAIN=500
 EVAL_N=100
-VAL_N=50
+VAL_N=0
 SPEED_PROFILE="medium"
 VISUAL_DR="mixed_1204"
-ROBORAS_DR="on"
+SAEP_DR="on"
+GROUPS="G5"
+GAMMA="1.0"
 SPACE_PRESET="2b_boxxy_full_byaw180"
 TABLE_HEIGHT_DR="off"
-RECOVERY_RATIO="0.0"
 SEED_BASE=820000000
 CPU_WORKERS=10
 RENDER_WORKERS_PER_GPU=""
@@ -43,10 +44,11 @@ while [[ $# -gt 0 ]]; do
     --val) VAL_N="$2"; shift 2 ;;
     --speed-profile) SPEED_PROFILE="$2"; shift 2 ;;
     --visual-dr) VISUAL_DR="$2"; shift 2 ;;
-    --roboras-dr) ROBORAS_DR="$2"; shift 2 ;;
+    --saep-dr|--roboras-dr) SAEP_DR="$2"; shift 2 ;;
+    --groups) GROUPS="$2"; shift 2 ;;
+    --gamma) GAMMA="$2"; shift 2 ;;
     --space-preset|--layout-preset) SPACE_PRESET="$2"; shift 2 ;;
     --table-height-dr) TABLE_HEIGHT_DR="$2"; shift 2 ;;
-    --recovery-ratio) RECOVERY_RATIO="$2"; shift 2 ;;
     --seed-base) SEED_BASE="$2"; shift 2 ;;
     --cpu-workers) CPU_WORKERS="$2"; shift 2 ;;
     --render-workers-per-gpu) RENDER_WORKERS_PER_GPU="$2"; shift 2 ;;
@@ -54,21 +56,21 @@ while [[ $# -gt 0 ]]; do
     --py) PY_BIN="$2"; shift 2 ;;
     -h|--help)
       cat <<HELP
-Usage: bash run_collect_1207qimai.sh --out-dir DIR [options]
+Usage: bash dr_collect/run_collect.sh --out-dir DIR [options]
   --out-dir DIR                 Output dataset directory (required)
   --audit-only                  Validate existing outputs without collecting
-  --gpus "0 1"                  Space-separated GPU indices (default: "0")
+  --gpus "0 1"                  Space-separated GPU indices or "auto" (default: "0")
   --pool-mode MODE              single (default) | coordinator | worker
-  --gpus auto                   Discover idle GPUs (pool default: one lane per GPU)
   --total-train N               Train episodes; scaled 80/10/10 under mixed_1204 (default: 500)
   --eval N                      Eval episodes (default: 100)
-  --val N                       Val episodes (default: 50)
+  --val N                       Val episodes (default: 0)
   --speed-profile P             slow | medium | fast (default: medium)
   --visual-dr M                 mixed_1204 | mixed_1204_50 | on | off (default: mixed_1204)
-  --roboras-dr R                on | off (default: on)
+  --saep-dr R                   on | off (default: on)
+  --groups G                    SAEP/baseline DR group: G1..G5 (default: G5 = SAEP)
+  --gamma F                     SAEP covariance scale factor (default: 1.0 per Theorem 1)
   --space-preset S              Layout preset (default: 2b_boxxy_full_byaw180)
   --table-height-dr H           off | on | half15 (default: off)
-  --recovery-ratio R            Recovery fraction in [0.0, 1.0] (default: 0.0)
   --seed-base B                 Base seed (default: 820000000)
   --cpu-workers N               CPU physics workers (default: 10)
   --render-workers-per-gpu W    Isaac Sim render workers per GPU (default: 2)
@@ -93,117 +95,123 @@ mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 
 if ! "$AUDIT_ONLY"; then
-export ROOT="$BUNDLE_ROOT"
-export RP_PKG_DIR="${RP_PKG_DIR:-$BUNDLE_ROOT/packages/rp121-calib1204/fast/package}"
-if [[ ! -f "$RP_PKG_DIR/scene/scene.usdc" ]]; then
-  echo "ERROR: External binary scene assets missing at $RP_PKG_DIR/scene/scene.usdc." >&2
-  echo "Place the rp121-calib1204/fast/package assets (scene/*.usdc and domain_assets/) there or set RP_PKG_DIR=/path/to/rp121-calib1204/fast/package." >&2
-  exit 2
-fi
-export RP_MJCF_CACHE="${RP_MJCF_CACHE:-$OUT_DIR/_mjcf_cache}"
-export REACH_MJCF_CACHE="${REACH_MJCF_CACHE:-$RP_MJCF_CACHE}"
-export RP_GPU_LEASE_DIR="${RP_GPU_LEASE_DIR:-$OUT_DIR/_gpu_leases}"
-export RP_PORTABLE_ROOT="${RP_PORTABLE_ROOT:-$OUT_DIR/_isaac_portable}"
-export RP_VISUAL_CAL="${RP_VISUAL_CAL:-real_matched}"
-export RP_VISUAL_CAL_CAM="${RP_VISUAL_CAL_CAM:-on}"
-export RP_VISUAL_CAL_ISP="${RP_VISUAL_CAL_ISP:-off}"
-export RP_WRIST_MOUNT_VISUAL="${RP_WRIST_MOUNT_VISUAL:-shipped}"
-export OMNI_KIT_ACCEPT_EULA="${OMNI_KIT_ACCEPT_EULA:-YES}"
-export PYTHONDONTWRITEBYTECODE=1
-export RP_FFMPEG="${RP_FFMPEG:-$(command -v ffmpeg || echo /usr/bin/ffmpeg)}"
-export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$CODE_DIR/nvidia_icd_egl.json}"
-export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-$CODE_DIR/nvidia_icd_egl.json}"
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-export PXR_WORK_THREAD_LIMIT=2 TBB_NUM_THREADS=2 NUMEXPR_NUM_THREADS=1
-export RP_RGB_WARMUP_S="${RP_RGB_WARMUP_S:-240}"
-if [[ "$POOL_MODE" != single || "${GPUS,,}" == auto || -n "$LOCAL_WORK_DIR" ]]; then
-  LOCAL_WORK_DIR="${LOCAL_WORK_DIR:-/tmp/rp1207_pool_$(id -u)_$(printf '%s' "$OUT_DIR" | sha256sum | cut -c1-12)}"
-  LOCAL_WORK_DIR="$(realpath -m "$LOCAL_WORK_DIR")"
-  case "$LOCAL_WORK_DIR/" in "$OUT_DIR/"*) echo "scratch must be outside OUT_DIR" >&2; exit 2;; esac
-  POOL_ARGS+=(--local-work-dir "$LOCAL_WORK_DIR")
-  export RP_PORTABLE_ROOT="$LOCAL_WORK_DIR/portable" RP_GPU_LEASE_DIR="$LOCAL_WORK_DIR/gpu_leases"
-  export HOME="$LOCAL_WORK_DIR/runtime/home" TMPDIR="$LOCAL_WORK_DIR/runtime/tmp"
-  export XDG_CACHE_HOME="$LOCAL_WORK_DIR/runtime/cache" XDG_RUNTIME_DIR="$TMPDIR/run"
-  export CUDA_CACHE_PATH="$XDG_CACHE_HOME/cuda"
-fi
-if [[ "$POOL_MODE" != single || "${GPUS,,}" == auto ]]; then
-  RENDER_WORKERS_PER_GPU="${RENDER_WORKERS_PER_GPU:-1}"
-fi
-RENDER_WORKERS_PER_GPU="${RENDER_WORKERS_PER_GPU:-2}"
-export HOME="${HOME:-$OUT_DIR/_runtime/home}"
-export TMPDIR="${TMPDIR:-$OUT_DIR/_runtime/tmp}"
-export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$OUT_DIR/_runtime/cache}"
-export XDG_CONFIG_HOME="$HOME/.config"
-export XDG_DATA_HOME="$HOME/.local/share"
-export XDG_STATE_HOME="$HOME/.local/state"
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$TMPDIR/runtime}"
-export CUDA_CACHE_PATH="${CUDA_CACHE_PATH:-$XDG_CACHE_HOME/cuda}"
-export PYTHONPATH="$RP_PKG_DIR/code:$RP_PKG_DIR/code/v3_helpers:$RP_PKG_DIR/scene${PYTHONPATH:+:$PYTHONPATH}"
+  export ROOT="$BUNDLE_ROOT"
+  export RP_PKG_DIR="${RP_PKG_DIR:-$BUNDLE_ROOT/packages/rp121-calib1204/fast/package}"
+  if [[ ! -f "$RP_PKG_DIR/scene/scene.usdc" ]]; then
+    echo "ERROR: External OpenUSD scene assets missing at $RP_PKG_DIR/scene/scene.usdc." >&2
+    echo "Build/place your reconstructed OpenUSD workcell and robot assets there or set RP_PKG_DIR=/path/to/package." >&2
+    exit 2
+  fi
+  export RP_MJCF_CACHE="${RP_MJCF_CACHE:-$OUT_DIR/_mjcf_cache}"
+  export REACH_MJCF_CACHE="${REACH_MJCF_CACHE:-$RP_MJCF_CACHE}"
+  export RP_GPU_LEASE_DIR="${RP_GPU_LEASE_DIR:-$OUT_DIR/_gpu_leases}"
+  export RP_PORTABLE_ROOT="${RP_PORTABLE_ROOT:-$OUT_DIR/_isaac_portable}"
+  export RP_VISUAL_CAL="${RP_VISUAL_CAL:-real_matched}"
+  export RP_VISUAL_CAL_CAM="${RP_VISUAL_CAL_CAM:-on}"
+  export RP_VISUAL_CAL_ISP="${RP_VISUAL_CAL_ISP:-off}"
+  export RP_WRIST_MOUNT_VISUAL="${RP_WRIST_MOUNT_VISUAL:-shipped}"
+  export OMNI_KIT_ACCEPT_EULA="${OMNI_KIT_ACCEPT_EULA:-YES}"
+  export PYTHONDONTWRITEBYTECODE=1
+  export RP_FFMPEG="${RP_FFMPEG:-$(command -v ffmpeg || echo /usr/bin/ffmpeg)}"
+  export VK_DRIVER_FILES="${VK_DRIVER_FILES:-$CODE_DIR/nvidia_icd_egl.json}"
+  export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-$CODE_DIR/nvidia_icd_egl.json}"
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  export PXR_WORK_THREAD_LIMIT=2 TBB_NUM_THREADS=2 NUMEXPR_NUM_THREADS=1
+  export RP_RGB_WARMUP_S="${RP_RGB_WARMUP_S:-240}"
+  if [[ "$POOL_MODE" != single || "${GPUS,,}" == auto || -n "$LOCAL_WORK_DIR" ]]; then
+    LOCAL_WORK_DIR="${LOCAL_WORK_DIR:-/tmp/roboras_pool_$(id -u)_$(printf '%s' "$OUT_DIR" | sha256sum | cut -c1-12)}"
+    LOCAL_WORK_DIR="$(realpath -m "$LOCAL_WORK_DIR")"
+    case "$LOCAL_WORK_DIR/" in "$OUT_DIR/"*) echo "scratch must be outside OUT_DIR" >&2; exit 2;; esac
+    POOL_ARGS+=(--local-work-dir "$LOCAL_WORK_DIR")
+    export RP_PORTABLE_ROOT="$LOCAL_WORK_DIR/portable" RP_GPU_LEASE_DIR="$LOCAL_WORK_DIR/gpu_leases"
+    export HOME="$LOCAL_WORK_DIR/runtime/home" TMPDIR="$LOCAL_WORK_DIR/runtime/tmp"
+    export XDG_CACHE_HOME="$LOCAL_WORK_DIR/runtime/cache" XDG_RUNTIME_DIR="$TMPDIR/run"
+    export CUDA_CACHE_PATH="$XDG_CACHE_HOME/cuda"
+  fi
+  if [[ "$POOL_MODE" != single || "${GPUS,,}" == auto ]]; then
+    RENDER_WORKERS_PER_GPU="${RENDER_WORKERS_PER_GPU:-1}"
+  fi
+  RENDER_WORKERS_PER_GPU="${RENDER_WORKERS_PER_GPU:-2}"
+  export HOME="${HOME:-$OUT_DIR/_runtime/home}"
+  export TMPDIR="${TMPDIR:-$OUT_DIR/_runtime/tmp}"
+  export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$OUT_DIR/_runtime/cache}"
+  export XDG_CONFIG_HOME="$HOME/.config"
+  export XDG_DATA_HOME="$HOME/.local/share"
+  export XDG_STATE_HOME="$HOME/.local/state"
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$TMPDIR/runtime}"
+  export CUDA_CACHE_PATH="${CUDA_CACHE_PATH:-$XDG_CACHE_HOME/cuda}"
+  export PYTHONPATH="$CODE_DIR:$RP_PKG_DIR/code:$RP_PKG_DIR/code/v3_helpers:$RP_PKG_DIR/scene${PYTHONPATH:+:$PYTHONPATH}"
 
-runtime_dirs=("$XDG_RUNTIME_DIR" "$HOME" "$XDG_CACHE_HOME" "$CUDA_CACHE_PATH" "$RP_GPU_LEASE_DIR" "$RP_PORTABLE_ROOT")
-if [[ -n "$LOCAL_WORK_DIR" ]]; then
-  (umask 077; mkdir -p "${runtime_dirs[@]}")
-else
-  mkdir -pm 700 "${runtime_dirs[@]}"
+  runtime_dirs=("$XDG_RUNTIME_DIR" "$HOME" "$XDG_CACHE_HOME" "$CUDA_CACHE_PATH" "$RP_GPU_LEASE_DIR" "$RP_PORTABLE_ROOT")
+  if [[ -n "$LOCAL_WORK_DIR" ]]; then
+    (umask 077; mkdir -p "${runtime_dirs[@]}")
+  else
+    mkdir -pm 700 "${runtime_dirs[@]}"
+  fi
+
+  if [[ "$POOL_MODE" != worker ]]; then
+    echo "[roboras-collect] Checking MJCF cache at $RP_MJCF_CACHE ..."
+    "$PY_BIN" -B "$CODE_DIR/usd_to_mjcf.py" \
+      --pkg "$RP_PKG_DIR" \
+      --cache "$RP_MJCF_CACHE" \
+      --reuse-baskets "$RP_MJCF_CACHE/baskets" \
+      --out-dir "$OUT_DIR/_mjcf_work"
+  fi
+
+  read -r -a GPU_ARR <<< "$GPUS"
+  read -r -a GRP_ARR <<< "$GROUPS"
+  echo "[roboras-collect] Running collect_spec.py (groups=${GRP_ARR[*]}, gamma=$GAMMA, saep_dr=$SAEP_DR, visual_dr=$VISUAL_DR, gpus=${GPU_ARR[*]}) ..."
+  "$PY_BIN" -u -B "$CODE_DIR/collect_spec.py" \
+    --out-dir "$OUT_DIR" \
+    --pool-mode "$POOL_MODE" "${POOL_ARGS[@]}" \
+    --gpus "${GPU_ARR[@]}" \
+    --total-train "$TOTAL_TRAIN" \
+    --eval "$EVAL_N" \
+    --val "$VAL_N" \
+    --planner reach \
+    --speed-profile "$SPEED_PROFILE" \
+    --visual-dr "$VISUAL_DR" \
+    --saep-dr "$SAEP_DR" \
+    --groups "${GRP_ARR[@]}" \
+    --gamma "$GAMMA" \
+    --table-height-dr "$TABLE_HEIGHT_DR" \
+    --space-preset "$SPACE_PRESET" \
+    --seed-base "$SEED_BASE" \
+    --cpu-workers "$CPU_WORKERS" \
+    --render-workers-per-gpu "$RENDER_WORKERS_PER_GPU" \
+    --export-workers "$EXPORT_WORKERS"
+  [[ "$POOL_MODE" != worker ]] || exit 0
 fi
 
-if [[ "$POOL_MODE" != worker ]]; then
-  echo "[1207qimai] Checking MJCF cache at $RP_MJCF_CACHE ..."
-  "$PY_BIN" -B "$CODE_DIR/usd_to_mjcf.py" \
-    --pkg "$RP_PKG_DIR" \
-    --cache "$RP_MJCF_CACHE" \
-    --reuse-baskets "$RP_MJCF_CACHE/baskets" \
-    --out-dir "$OUT_DIR/_mjcf_work"
-
-fi
-
-read -r -a GPU_ARR <<< "$GPUS"
-echo "[1207qimai] Running collect_spec.py (visual_dr=$VISUAL_DR, roboras_dr=$ROBORAS_DR, cal=$RP_VISUAL_CAL, cam=$RP_VISUAL_CAL_CAM, isp=$RP_VISUAL_CAL_ISP, gpus=${GPU_ARR[*]}) ..."
-"$PY_BIN" -u -B "$CODE_DIR/collect_spec.py" \
-  --out-dir "$OUT_DIR" \
-  --pool-mode "$POOL_MODE" "${POOL_ARGS[@]}" \
-  --gpus "${GPU_ARR[@]}" \
-  --total-train "$TOTAL_TRAIN" \
-  --recovery-ratio "$RECOVERY_RATIO" \
-  --eval "$EVAL_N" \
-  --val "$VAL_N" \
-  --planner reach \
-  --speed-profile "$SPEED_PROFILE" \
-  --visual-dr "$VISUAL_DR" \
-  --roboras-dr "$ROBORAS_DR" \
-  --table-height-dr "$TABLE_HEIGHT_DR" \
-  --space-preset "$SPACE_PRESET" \
-  --seed-base "$SEED_BASE" \
-  --cpu-workers "$CPU_WORKERS" \
-  --render-workers-per-gpu "$RENDER_WORKERS_PER_GPU" \
-  --export-workers "$EXPORT_WORKERS"
-[[ "$POOL_MODE" != worker ]] || exit 0
-fi
-
-echo "[1207qimai] Auditing dataset to $OUT_DIR/AUDIT_1207QIMAI.json ..."
+echo "[roboras-collect] Auditing dataset to $OUT_DIR/AUDIT_SUMMARY.json ..."
 "$PY_BIN" -B - "$OUT_DIR" <<'PY'
 import json
 import sys
 from collections import Counter
 from pathlib import Path
 
-import h5py
 import numpy as np
+
+try:
+    import h5py
+except ImportError:
+    h5py = None
 
 out = Path(sys.argv[1]).resolve()
 errors = []
 try:
     request = json.loads((out / 'request.json').read_bytes())
     counts = request['counts']
-    if not isinstance(counts,list) or len(counts) not in (3,4) or any(type(n) is not int or n < 0 for n in counts) or not sum(counts):
+    if not isinstance(counts, list) or len(counts) != 3 or any(type(n) is not int or n < 0 for n in counts) or not sum(counts):
         raise ValueError('invalid counts')
 except (OSError, ValueError, KeyError, TypeError) as exc:
     errors.append(f'invalid request.json: {exc}')
-    request, counts = {}, [0,0,0]
-expected = dict(train=sum(counts[:2]),evaluation=counts[2],validation=counts[3] if len(counts)==4 else 0)
+    request, counts = {}, [0, 0, 0]
+
+expected = dict(train=counts[0], evaluation=counts[1], validation=counts[2])
 records = []
-for stem, split in [('train','train'), ('eval','evaluation'), ('val','validation')]:
-    mp = out / (stem+'_manifest.json')
+for stem, split in [('train', 'train'), ('eval', 'evaluation'), ('val', 'validation')]:
+    mp = out / (stem + '_manifest.json')
     if mp.is_file():
         rows = json.loads(mp.read_bytes())['records']
         listed = [Path(r['relative']).as_posix() for r in rows]
@@ -223,8 +231,8 @@ peak_cmd_vel = 0.0
 peak_dense_cmd_vel = 0.0
 max_cam_sync = 0.0
 max_ctx_err = 0.0
-roboras_dr_episodes = 0
-roboras_dr_render_episodes = 0
+saep_dr_episodes = 0
+saep_dr_render_episodes = 0
 if not (out / 'contexts.npz').is_file():
     errors.append('missing contexts.npz')
 contexts = np.load(out / 'contexts.npz') if (out / 'contexts.npz').is_file() else {}
@@ -233,7 +241,6 @@ for r in records:
     rel = r['relative']
     ep_dir = out / rel
     comp_p = ep_dir / 'COMPLETE.json'
-    # Manifests retain the collection host's absolute path; audit the local copy.
     case_p = out / r['case_rel'] if r.get('case_rel') else (out / 'attempts' / ep_dir.name / 'case')
     dr_p = case_p / 'domain_randomization.json'
     h5_p = ep_dir / 'episode.hdf5'
@@ -254,10 +261,10 @@ for r in records:
             max_cam_sync = max(max_cam_sync, float(sync))
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         errors.append(f'invalid COMPLETE.json ({exc}): {rel}')
-    if (case_p / 'roboras_dr.json').is_file() and (case_p / 'episode/roboras_dr_readback.json').is_file():
-        roboras_dr_episodes += 1
-    if (case_p / 'episode/roboras_dr_render_readback.json').is_file():
-        roboras_dr_render_episodes += 1
+    if (case_p / 'saep_dr.json').is_file() and (case_p / 'episode/saep_dr_readback.json').is_file():
+        saep_dr_episodes += 1
+    if (case_p / 'episode/saep_dr_render_readback.json').is_file():
+        saep_dr_render_episodes += 1
     try:
         if dr_p.is_file():
             dr = json.loads(dr_p.read_text(encoding='utf-8'))
@@ -311,63 +318,62 @@ for r in records:
         except (OSError, ValueError, TypeError, KeyError) as exc:
             errors.append(f'invalid common_command_readback ({exc}): {rel}')
     try:
-        with h5py.File(h5_p, 'r') as f:
-            a = f['signals/label'][:]
-            p = f['signals/previous_action'][:]
-            ctx_key = Path(rel).as_posix().replace('/', '__')
-            if ctx_key in contexts:
-                ctx = contexts[ctx_key]
-                if ctx.shape != (len(a)+1, a.shape[1]) or not all(np.isfinite(x).all() for x in (ctx,p,a)):
-                    errors.append(f'invalid context or actions: {rel}')
-                else:
-                    max_ctx_err = max(max_ctx_err, float(np.max(np.abs(ctx[0] - p[0]))), float(np.max(np.abs(ctx[1:] - a))))
+        if h5py is not None:
+            with h5py.File(h5_p, 'r') as f:
+                a = f['signals/label'][:]
+                p = f['signals/previous_action'][:]
+        else:
+            # Lightweight fallback for synthetic npz test fixtures when h5py is not installed.
+            with np.load(h5_p, allow_pickle=False) as f:
+                a = f['signals/label'][:]
+                p = f['signals/previous_action'][:]
+        ctx_key = Path(rel).as_posix().replace('/', '__')
+        if ctx_key in contexts:
+            ctx = contexts[ctx_key]
+            if ctx.shape != (len(a) + 1, a.shape[1]) or not all(np.isfinite(x).all() for x in (ctx, p, a)):
+                errors.append(f'invalid context or actions: {rel}')
             else:
-                errors.append(f'missing context: {ctx_key}')
-            dt = 0.06
-            arm_idx = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
-            if len(a) > 1:
-                vel = np.max(np.abs(np.diff(a[:, arm_idx], axis=0)) / dt)
-                peak_cmd_vel = max(peak_cmd_vel, float(vel))
+                max_ctx_err = max(max_ctx_err, float(np.max(np.abs(ctx[0] - p[0]))), float(np.max(np.abs(ctx[1:] - a))))
+        else:
+            errors.append(f'missing context: {ctx_key}')
+        dt = 0.06
+        arm_idx = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
+        if len(a) > 1:
+            vel = np.max(np.abs(np.diff(a[:, arm_idx], axis=0)) / dt)
+            peak_cmd_vel = max(peak_cmd_vel, float(vel))
     except Exception as exc:
         errors.append(f'corrupt hdf5 ({exc}): {rel}')
 
 if max_ctx_err > 1e-7:
     errors.append(f'context mismatch: {max_ctx_err}')
-if request.get('roboras_dr') == 'on' and (roboras_dr_episodes != len(records) or roboras_dr_render_episodes != len(records)):
-    errors.append('incomplete RoboRAS physics/render readbacks')
-if request.get('visual_dr') in ('mixed_1204','mixed_1204_50'):
+if request.get('saep_dr') == 'on' and (saep_dr_episodes != len(records) or saep_dr_render_episodes != len(records)):
+    errors.append('incomplete SAEP physics/render readbacks')
+if request.get('visual_dr') in ('mixed_1204', 'mixed_1204_50'):
     mod = 4 if request['visual_dr'].endswith('_50') else 10
     for sp_name, sp_n in expected.items():
         if not sp_n:
             continue
-        wanted = Counter(f'{sp_name}:'+{0:'lights_on_1204',1:'lights_off_1204'}.get(i%mod,'dr3d') for i in range(sp_n))
-        actual_modes = Counter({k:v for k,v in light_modes.items() if k.startswith(f'{sp_name}:')})
+        wanted = Counter(f'{sp_name}:' + {0: 'lights_on_1204', 1: 'lights_off_1204'}.get(i % mod, 'dr3d') for i in range(sp_n))
+        actual_modes = Counter({k: v for k, v in light_modes.items() if k.startswith(f'{sp_name}:')})
         if wanted != actual_modes:
             errors.append(f'incorrect {sp_name} appearance counts: expected {dict(wanted)}, got {dict(actual_modes)}')
+
 norm_scope = json.loads((out / 'normalization.json').read_text())['scope'] if (out / 'normalization.json').is_file() else None
 if expected.get('train') and norm_scope != 'train_only_t_ge_train_start_index':
     errors.append(f'unexpected norm_scope: {norm_scope}')
-attempts = [json.loads(p.read_bytes()) for p in sorted((out/'attempts').glob('*/outcome.json'))]
+attempts = [json.loads(p.read_bytes()) for p in sorted((out / 'attempts').glob('*/outcome.json'))]
 accepted = sum(row['passed'] is True for row in attempts)
-def rejection_reason(row):
-    reason = row.get('reason') or 'unspecified'
-    try:
-        detail = json.loads(reason)
-        if isinstance(detail, dict) and detail.get('failed_checks'):
-            return ' + '.join(detail['failed_checks'])
-    except ValueError:
-        pass
-    return reason
 summary = {
-    'total_attempts': len(attempts), 'accepted': accepted, 'rejected': len(attempts)-accepted,
-    'attempt_pass_rate': accepted/len(attempts) if attempts else None,
-    'rejection_reasons': dict(Counter(rejection_reason(row) for row in attempts if not row['passed'])),
+    'total_attempts': len(attempts),
+    'accepted': accepted,
+    'rejected': len(attempts) - accepted,
+    'attempt_pass_rate': accepted / len(attempts) if attempts else None,
     'dataset': str(out),
     'total_episodes': len(records),
     'splits': dict(Counter(r['split'] for r in records)),
     'light_modes': dict(sorted(light_modes.items())),
-    'roboras_dr_episodes': roboras_dr_episodes,
-    'roboras_dr_render_episodes': roboras_dr_render_episodes,
+    'saep_dr_episodes': saep_dr_episodes,
+    'saep_dr_render_episodes': saep_dr_render_episodes,
     'peak_cmd_vel_rad_s': round(peak_cmd_vel, 4),
     'peak_dense_cmd_vel_rad_s': round(peak_dense_cmd_vel, 4),
     'max_camera_sync': max_cam_sync,
@@ -375,7 +381,7 @@ summary = {
     'norm_scope': norm_scope,
     'errors': errors,
 }
-(out / 'AUDIT_1207QIMAI.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+(out / 'AUDIT_SUMMARY.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 print(json.dumps(summary, indent=2, ensure_ascii=False))
 if errors:
     raise SystemExit(1)

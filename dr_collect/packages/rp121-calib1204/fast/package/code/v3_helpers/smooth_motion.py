@@ -1,4 +1,4 @@
-"""v3 smooth motion kernel (InSpatio horizontal_motion + 0001-hayfung gripper timing).
+"""v3 smooth motion kernel (RoboRAS horizontal_motion + gripper timing).
 
 Shared by sampled_plan.py (offline timing) and physics.py (execution + metrics).
 
@@ -11,7 +11,7 @@ Shared by sampled_plan.py (offline timing) and physics.py (execution + metrics).
   i.e. zero joint velocity at its first and last knot. The commanded peak joint
   speed of the sampled spline is verified against the limit; if a multi-knot
   spline would exceed it, the segment is stretched (never the limit relaxed).
-* Gripper: linear constant-speed ``width_ramp`` for close/release (hayfung),
+* Gripper: linear constant-speed ``width_ramp`` for close/release (linear),
   followed by closed-loop ``close_hold`` / ``release_hold`` in physics.py.
 """
 import math
@@ -54,7 +54,7 @@ def vmax_for(phase):
 
 
 def adaptive_ticks(delta_rad, vmax_rad_s):
-    """InSpatio rule: duration = max(0.5 s, 1.875 * delta / vmax) at 120 Hz."""
+    """RoboRAS rule: duration = max(0.5 s, 1.875 * delta / vmax) at 120 Hz."""
     seconds = max(MIN_SEGMENT_S, 1.875 * float(delta_rad) / float(vmax_rad_s))
     return int(math.ceil(seconds * HZ - 1e-9))
 
@@ -64,7 +64,7 @@ def width_ramp_ticks(w0, w1, speed=GRIPPER_RAMP_SPEED_M_S):
 
 
 def width_ramp(w0, w1, ticks):
-    """Linear constant-speed width ramp (hayfung width_ramp); excludes w0, ends exactly at w1."""
+    """Linear constant-speed width ramp (linear width_ramp); excludes w0, ends exactly at w1."""
     return np.linspace(float(w0), float(w1), int(ticks) + 1)[1:]
 
 

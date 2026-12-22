@@ -87,7 +87,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
         entry_dir/=np.linalg.norm(entry_dir)
     hover=grasp-entry_dir*approach_distance
     if horizontal:
-        # InSpatio kernel: enter level approach directly after ready without pregrasp_hold idle pause.
+        # RoboRAS kernel: enter level approach directly after ready without pregrasp_hold idle pause.
         # Add a level pre-hover waypoint behind hover so Z-axis PD lag settles before approach.
         pre_hover = hover - entry_dir * 0.030
         ready_segs = [('ready', 55, pre_hover, u, .07), ('pregrasp', 60, hover, u, .07)]
@@ -109,7 +109,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
                 destination+(seat-destination)*(i/lower_segments),turn,0.0)
                for i in range(1,lower_segments+1)]
         if smooth_motion:
-            # hayfung timing: release ramp then a closed-loop still hold (physics.py
+            # roboras timing: release ramp then a closed-loop still hold (physics.py
             # extends it until opening >= 69.5 mm and the bottle is free).
             hold = [('release_hold', max(int(release_hold_steps), sm.RELEASE_HOLD_MIN_TICKS), seat, turn, .07)]
             close_cmd = ('close', sm.width_ramp_ticks(sm.GRIPPER_OPEN_M, sm.GRIPPER_CLOSED_CMD_M),
@@ -174,7 +174,7 @@ def plan(stage_path, out, arm, fruit, bin_xy, pitch, depth, lateral, wrist_roll,
 
     timing = None
     if smooth_motion:
-        # v3 / InSpatio kernel: adaptive limits on the largest joint displacement
+        # v3 / RoboRAS kernel: adaptive limits on the largest joint displacement
         # (free 0.9 rad/s, approach/lower 0.3 rad/s) with clamped cubic splines whose
         # commanded peak speed is verified; no pregrasp_hold, ready -> level approach.
         if any(r['phase'] == 'pregrasp_hold' for r in rows):

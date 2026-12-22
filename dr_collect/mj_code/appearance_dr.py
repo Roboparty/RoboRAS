@@ -1,19 +1,18 @@
-"""0001-hayfung intact-v1 Domain Randomization adapted strictly for RAS-Scene r6.
+"""Visual appearance Domain Randomization adapted for dual-arm Piper pick-and-place.
 
-Implements the official piper_domain / piper_domain_usd DR contract on r6/scene.usdc:
-- Catalog: /data/tutu_shake_scale_20261111/pkg/assets/domain/catalog.json
-  with strict seen/unseen split separation (no path or SHA-256 overlap) and
-  exclusion of category '001_bottle' from clutter distractors.
-- Table & Background textures: intact-v1 (clean_background_rate=0.02, planar dr_uv).
-- Clutter: intact-v1 (clutter_count=10, clean_background_rate=0.02, max_trials=50,
-  position_trials=100, clutter_clearance_m=0.005, task_clearance_m=0.07),
+Implements the appearance randomization contract on scene.usdc:
+- Catalog: domain_assets/catalog.json with strict seen/unseen split separation
+  (no path or SHA-256 overlap) and exclusion of category '001_bottle' from clutter distractors.
+- Table & Background textures: clean_background_rate=0.02, planar dr_uv.
+- Clutter: clutter_count=10, clean_background_rate=0.02, max_trials=50,
+  position_trials=100, clutter_clearance_m=0.005, task_clearance_m=0.07,
   excluding /World/Colliders/RealAlignedTable and protecting task bottles,
   basket, horizontal entry corridors, robot bases, and tabletop fixtures.
-- Table height: intact-v1 range [-0.03, 0.0] m applied via row-3 Z of the single
-  Z-flipped xformOp:transform Matrix4d on RegisteredTable & RealAlignedTable.
-- Lighting: intact-v1 (DomeLight 700 + DistantLight 1500 + 2x SphereLight 3000,
-  random initial_rgb, dynamic_light_rate=0.02 at 60 Hz simulation clock).
-- Calibration DR: strictly OFF (calib_dr='off', calibration_dr.json applied=False).
+- Table height: [-0.03, 0.0] m applied via row-3 Z of the single Z-flipped
+  xformOp:transform Matrix4d on RegisteredTable & RealAlignedTable.
+- Lighting: DomeLight 700 + DistantLight 1500 + 2x SphereLight 3000,
+  random initial_rgb, dynamic_light_rate=0.02 at 60 Hz simulation clock.
+- Geometric/camera calibration DR is handled separately by saep_dr.py & calib_dr16_r6.py.
 """
 from copy import deepcopy
 import hashlib
@@ -28,7 +27,8 @@ import numpy as np
 SCHEMA = 'piper-domain-randomization/1'
 UPSTREAM = '13c3c47ff4312dd62484bcd51be034af55c062d1'
 ROOT = '/World/DomainRandomization'
-DEFAULT_CATALOG = Path(__file__).resolve().parents[1] / 'domain_assets/catalog.json'
+_BUNDLE_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CATALOG = Path(os.environ.get('RP_PKG_DIR', str(_BUNDLE_ROOT / 'packages/rp121-calib1204/fast/package'))) / 'domain_assets/catalog.json'
 
 TABLE_MESH = '/World/ReplayScene/RegisteredTable'
 TABLE_COLLIDER = '/World/Colliders/RealAlignedTable'
@@ -101,9 +101,10 @@ def _extract_slot_index(case_id: str, seed: int) -> int:
     return int(seed)
 
 
-def _sample_1204_appearance(slot_idx: int, seed: int, case_id: str) -> dict:
-    """Deterministic 50/50/400 (10/10/80, 5/5/40) appearance bucketing with mild anchor jitter."""
-    bucket = int(slot_idx) % 10
+def _sample_1204_appearance(slot_idx: int, seed: int, case_id: str, schedule: str = 'mixed_1204') -> dict:
+    """Deterministic 50/50/400 (mixed_1204) or 125/125/250 (mixed_1204_50) appearance bucketing."""
+    mod = {'clean_1204': 2, 'mixed_1204_50': 4}.get(schedule, 10)
+    bucket = int(slot_idx) % mod
     r_jit = random.Random(seed_for(seed, case_id, 'appearance_1204_jitter'))
     if bucket == 0:
         # Lights-on 12-04: RaytracedLighting with ambient~1150 (+10%) & two rear-corner SphereLights 280k (+10%)
@@ -247,8 +248,9 @@ def sample_r6_domain(seed, case_id, split, catalog, config=None):
         return random.Random(seed_for(seed, case_id, name))
 
     anchor_spec = None
-    if cfg.get('appearance_schedule') == 'mixed_1204':
-        anchor_spec = _sample_1204_appearance(_extract_slot_index(case_id, seed), seed, case_id)
+    if cfg.get('appearance_schedule') in ('mixed_1204', 'mixed_1204_50', 'clean_1204'):
+        slot = cfg['appearance_slot'] if 'appearance_slot' in cfg else _extract_slot_index(case_id, seed)
+        anchor_spec = _sample_1204_appearance(slot, seed, case_id, schedule=cfg['appearance_schedule'])
 
     textures = {}
     if anchor_spec is not None:
@@ -302,7 +304,7 @@ def sample_r6_domain(seed, case_id, split, catalog, config=None):
         'asset_pool': catalog.get('pool', 'declared catalog'),
         'excluded_clutter_ids': catalog.get('excluded_clutter_ids', []),
         'alignment': {
-            'reference': '0001-hayfung intact-v1 adapted to RAS-Scene r6 bottle_in_basket',
+            'reference': 'RoboRAS appearance randomization adapted to bottle_in_basket',
             'robotwin_commit': UPSTREAM,
             'level': 'intact-v1 nuisance distributions + custom-v1 bottle friction + r6 Z-flipped table + bottle-corridor clutter protection',
             'exact_dataset_equivalence': False,

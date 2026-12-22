@@ -27,7 +27,23 @@ PRIVATE_PATTERNS = [
     r"/data/yanqimai",
     r"/data1/yanqimai",
     r"/data2/yanqimai",
+    r"/data/luohy",
+    r"/data/tutu_",
+    r"/opt/intact_piper",
+    r"/opt/recal-paper-map",
     r"/mnt/nas-h",
+    r"1207qimai",
+    r"1210qimai",
+    r"1209qimai",
+    r"1208qimai",
+    r"yanqimai",
+    r"hayfung_r6_dr",
+    r"0001-hayfung",
+    r"1123RoboParty",
+    r"InSpatio",
+    r"NAS-H",
+    r"\b5090-[0-9]+\b",
+    r"\b4090-[0-9]+\b",
     r"10\.43\.",
     r"116\.169\.",
     r"119\.6\.",
@@ -62,6 +78,7 @@ def test_imports() -> list[str]:
         "core.nh",
         "core.s2lib",
         "dr_collect.c2_dr",
+        "dr_collect.mj_code.saep_dr",
         "scene.build_workcell",
         "scene.scene_package",
         "daily_check.finger_check",
@@ -177,6 +194,29 @@ def test_saep_projection() -> dict:
     }
 
 
+def test_markdown_links() -> int:
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    checked = 0
+    broken: list[str] = []
+    for md in sorted(REPO_ROOT.rglob("*.md")):
+        rel = md.relative_to(REPO_ROOT)
+        if rel.parts[0] in {".git", "project_page"}:
+            continue
+        text = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8", errors="ignore"), flags=re.S)
+        for m in link_re.finditer(text):
+            url = m.group(1).strip()
+            if url.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            target_rel = url.split("#")[0]
+            if not target_rel:
+                continue
+            checked += 1
+            if not (md.parent / target_rel).resolve().exists():
+                broken.append(f"{rel} -> {url}")
+    assert not broken, "Broken markdown links found:\n" + "\n".join(broken)
+    return checked
+
+
 def test_dr_collect_backbone() -> dict:
     test_dir = REPO_ROOT / "dr_collect" / "mj_code" / "tests"
     assert test_dir.is_dir(), f"Missing dr_collect tests directory: {test_dir}"
@@ -207,6 +247,7 @@ def main() -> None:
         "modules_imported": len(loaded),
         "modules_skipped_optional_viz": skipped_optional,
         "text_files_scanned": test_no_private_paths(),
+        "markdown_links_checked": test_markdown_links(),
         "scene_smoke": test_scene_smoke(),
         "saep_projection": test_saep_projection(),
         "dr_collect_backbone": test_dr_collect_backbone(),

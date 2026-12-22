@@ -28,22 +28,26 @@ def _trunc(rng, sigma, bound, n):
     return a
 
 
-def _main5(seed, mode):
-    """主实验五组（G1..G5，dr_main5.json）。按对接文档叠加在包的基准上：
+def _main5(seed, mode, gamma=1.0):
+    """主实验五组（G1..G5，dr_main5.json）。按论文 Eq. (s2r_domain) 叠加在标定基准上：
     基座  T_base_ep = pose(d[0:6]) @ T_base_pkg（MODEL.json 的 candidate_bases，求解坐标系）→ 仿真里等价于右乘 B^-1 pose(d) B；
     零位  joint_zero[J2..J5] += d[6:10]；相机 T_link6_cam_ep = T_pkg @ pose(d[10:16]) @ pose(b)（b 只作用于相机）。
+    gamma > 0 缩放 theta 协方差（默认 gamma=1.0，对应 Theorem 1 最紧下界）；b_c 保持 kappa_max^2 Sigma_b + Sigma_rem。
     同一个 seed 在各组用同一组标准正态数 z16 / z6（成对抽样）；G3 的均匀分布由同一 z 经正态分布函数换算。"""
     from scipy.stats import norm
+    gamma = float(gamma)
+    if not np.isfinite(gamma) or gamma <= 0.0:
+        raise ValueError(f'gamma must be finite and positive, got {gamma!r}')
     M5 = json.loads((Path(__file__).resolve().parent / 'dr_main5.json').read_text()); grp = M5['groups'][mode]
     rec = dict(schema='shake-calibration-dr/1', group='calib-dr', applied=mode != 'G1',
-               c2_dr=dict(mode=mode, dims_per_arm=16, schema=M5['schema'], order=M5['order']), arms={}, cameras={},
+               c2_dr=dict(mode=mode, gamma=gamma, dims_per_arm=16, schema=M5['schema'], order=M5['order']), arms={}, cameras={},
                omitted=['controller', 'gripper', 'tool mount', 'head camera', 'focal'])
     zero3 = [0.] * 3
     for side in ('left', 'right'):
         g = grp[side]; z = _rng(seed, side).standard_normal(16); zb = _rng(seed, side, 'c2-main5-b').standard_normal(6); shift = np.array(g['shift'], float)
         if g['kind'] == 'none': d = shift.copy()
-        elif g['kind'] == 'gaussian': d = shift + np.linalg.cholesky(np.array(g['cov_theta'])) @ z
-        elif g['kind'] == 'uniform': d = shift + np.array(g['half_width']) * (2 * norm.cdf(z) - 1)
+        elif g['kind'] == 'gaussian': d = shift + gamma * (np.linalg.cholesky(np.array(g['cov_theta'])) @ z)
+        elif g['kind'] == 'uniform': d = shift + gamma * np.array(g['half_width']) * (2 * norm.cdf(z) - 1)
         else: raise ValueError(g['kind'])
         b = np.linalg.cholesky(np.array(g['cov_b'])) @ zb if g.get('cov_b') is not None else np.zeros(6)
         B = np.array(M5['package_base'][side]); D = np.linalg.inv(B) @ _pose(d[:6]) @ B
@@ -58,9 +62,9 @@ def _main5(seed, mode):
     return rec
 
 
-def record(seed, mode):
+def record(seed, mode, gamma=1.0):
     if mode in ('G1', 'G2', 'G3', 'G4', 'G5'):
-        return _main5(seed, mode)
+        return _main5(seed, mode, gamma=gamma)
     hand = mode == 'hand'; fixed = None
     if mode.startswith('f') and '@' in mode:
         # 'f<k>@<γ>' / 'f<k>@hand'：第 k 组固定偏差（与 seed 无关），幅度取该策略自己的训练宽度

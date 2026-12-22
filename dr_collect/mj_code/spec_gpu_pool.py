@@ -23,8 +23,8 @@ DEFAULT_LEASE_TTL_S = 600
 DEFAULT_POLL_INTERVAL_S = 20
 DEFAULT_STACK_MIN_FREE_MIB = 12000
 DEFAULT_STACK_MAX_UTIL = 50
-FIELDS = ("counts recovery_ratio recovery_modes groups planner speed_profile exclude_skus base tier "
-          "roboras_dr visual_dr table_height_dr space_preset visual_cal visual_cal_cam visual_cal_isp "
+FIELDS = ("counts groups gamma planner speed_profile exclude_skus base tier "
+          "saep_dr visual_dr table_height_dr space_preset visual_cal visual_cal_cam visual_cal_isp "
           "wrist_mount_visual profile_sha256 release_manifest_sha256").split()
 
 
@@ -309,8 +309,8 @@ class PoolStore:
                 stage = resolve_case_rel(self.out_dir, obj["stage_rel"])
                 if stage != case/"_render_attempts"/done_file.stem:
                     raise ValueError("incorrect attempt path")
-                if (case/"roboras_dr.json").exists():
-                    required["roboras_dr_render_readback.json"] = ep
+                if (case/"saep_dr.json").exists():
+                    required["saep_dr_render_readback.json"] = ep
                 if not ticket.get("skip_video", obj["worker_meta"].get("skip_video",False)) or (stage/"review.mp4").exists():
                     required["review.mp4"] = case
                 for name in [*required, "identity_render_patch.json"]:

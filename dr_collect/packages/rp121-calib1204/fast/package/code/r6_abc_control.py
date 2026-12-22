@@ -1,6 +1,6 @@
 """RoboRAS A/B/C control contract & readback for RAS-Scene r6 (250 Hz physics, 4 ms dense commands).
 
-Reuses the exact 0001-hayfung RoboRAS algorithms:
+Reuses the exact RoboRAS algorithms:
 - B-layer: readback & verify r6/scene.usdc joint drives (1000/200/100/0.01/0.05/vel=3.0 rad/s)
   and wrist added mass (+0.15 kg prior already authored on r6 link6).
 - A-layer: StreamingAccelMoveJ (5 ms integration grid) wrapped in MoveJ250 (linear 4 ms sample),

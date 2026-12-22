@@ -1,9 +1,9 @@
-"""Compose one 0001-hayfung-aligned bottle-in-basket case on RAS-Scene r6 (250 Hz).
+"""Compose one bottle-in-basket case on RAS-Scene r6 (250 Hz).
 
 Combines:
 - r6/scene/scene.usdc (250 Hz override + B-layer 1000/200/100/0.01/0.05/link6 +0.15kg)
-- hayfung_r6_dr.py (intact-v1 textures, clutter, lighting, table height [-30, 0] mm, calib_dr='off')
-- V3 stratified InSpatio placement + SKU whitelist + grasp height bands + horizontal smooth spline plan
+- appearance_dr.py (intact-v1 textures, clutter, lighting, table height [-30, 0] mm, calib_dr='off')
+- V3 stratified RoboRAS placement + SKU whitelist + grasp height bands + horizontal smooth spline plan
 """
 import argparse
 import hashlib
@@ -29,7 +29,7 @@ from basket_geometry import sections
 from dr_ras import SAMPLING, head_camera_model, head_visibility, sample_layout
 from pilot_ras_dr import measure_grip_band_at_height, triple_centers
 from sampled_plan import joint_frame, plan
-import hayfung_r6_dr as HDR
+import appearance_dr as HDR
 from head_camera_visibility import hide_head_camera_visuals
 from gripper_geometry import restore_finger_assembly
 from joint_coordinates import JointCoordinates, ENCODER_SPACE
@@ -335,7 +335,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
         estimated_margin = None
         objs[0]['basket_slot'], objs[1]['basket_slot'] = 'left', 'right'
 
-    # 3. Apply 0001-hayfung intact-v1 DR (textures, clutter, lighting, calib_dr=off)
+    # 3. Apply intact-v1 DR (textures, clutter, lighting, calib_dr=off)
     dr_plan['objects'] = {
         f'Bottle_{o["model_id"]}': {
             'sku': o['model_id'],
@@ -462,7 +462,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
     init_sha = HDR.canonical_hash(initial_state_payload)
     scene_id_sha = HDR.canonical_hash({'initial_state_sha256': init_sha, 'paired_domain_sha256': dr_plan['sha256']})
     case_meta = {
-        'schema': 'ras-r6-hayfung-case/1',
+        'schema': 'roboras-case/1',
         'case_id': case_id,
         'slot': slot,
         'seed': int(seed),
@@ -484,7 +484,7 @@ def compose_r6_case(case: Path, slot: str, skus: list, seed: int, split: str = '
     }
     write(case / 'case.json', case_meta)
     print(
-        'R6_HAYFUNG_CASE_PREPARED', slot, split, asplit,
+        'ROBORAS_CASE_PREPARED', slot, split, asplit,
         'skus=', [o['model_id'] for o in objs],
         'clutter=', f"{applied_dr['changes']['clutter']['actual']}/{applied_dr['changes']['clutter']['requested']}",
         'dz=', round(dz, 5),

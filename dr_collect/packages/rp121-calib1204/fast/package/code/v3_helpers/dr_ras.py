@@ -1,4 +1,4 @@
-"""v3 deterministic Domain Randomization + InSpatio-style placement for RAS-Scene.
+"""v3 deterministic Domain Randomization + RoboRAS-style placement for RAS-Scene.
 
 Whitelist (TASK_SPEC_v3 section 2.2):
   A visual / lighting / physics (with native candidates), B table height via the
@@ -87,7 +87,7 @@ LIGHT_GLOBAL = (0.66, 1.40)
 LIGHT_JITTER = (0.85, 1.15)
 LIGHT_RGB_JITTER = (0.95, 1.05)
 
-# InSpatio sampling_config (placement-and-sample-index.json)
+# RoboRAS sampling_config (placement-and-sample-index.json)
 SAMPLING = {
     "primary_abs_x_edges_m": [0.15, 0.22, 0.28, 0.365],
     "primary_y_edges_m": [-0.195, -0.13, -0.06, 0.055],
@@ -642,7 +642,7 @@ def _stratum(rng, edges):
 
 def sample_layout(seed, slot, skus, *, bases, table_xy_bounds, table_z, basket_half_xy, basket_height,
                   bottle_dims, cam):
-    """Stratified InSpatio placement with all hard filters (cylinder model).
+    """Stratified RoboRAS placement with all hard filters (cylinder model).
 
     bottle_dims[sku] = (radius_m, height_m). Returns basket pose, bottle xy, arm
     assignment, filter metrics and left-to-right order (head pixel u).

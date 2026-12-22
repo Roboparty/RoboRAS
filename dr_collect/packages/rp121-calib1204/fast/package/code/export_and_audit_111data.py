@@ -1,4 +1,4 @@
-"""Strict 0001-hayfung 111data-threeview/v1 exporter, auditor, and dataset publisher for RAS-Scene r6."""
+"""Strict 111data-threeview/v1 exporter, auditor, and dataset publisher for RAS-Scene r6."""
 import argparse
 import json
 import os
