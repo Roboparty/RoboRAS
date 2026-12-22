@@ -1,0 +1,461 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/robot-package.schema.json",
+  "title": "robot package：机器人 real2sim 产物",
+  "description": "一台具体机器人（含相机、支架、夹爪）在仿真里复现真机所需的全部参数。真机偏差写进包里由仿真复现，不改真机参数。",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "robot",
+    "producer",
+    "created_at",
+    "status",
+    "units",
+    "files",
+    "parameters"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ras/robot-package/1",
+        "rp-real2sim2real/robot-package/1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "base": {
+      "type": "string",
+      "description": "继承的上一版包 id；本包只覆盖写出的参数"
+    },
+    "robot": {
+      "type": "object",
+      "required": [
+        "model",
+        "unit_id"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "description": "Robot identity is validated against the installed plugin registry."
+        },
+        "unit_id": {
+          "type": "string",
+          "description": "具体整机编号；参数只对这台机器有效"
+        },
+        "arms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "producer": {
+      "$ref": "common.schema.json#/$defs/producer"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "accepted",
+        "deployed"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean",
+          "description": "是否通过冻结留出采纳门"
+        },
+        "deployed": {
+          "type": "boolean",
+          "description": "是否已作为现行仿真配置"
+        },
+        "release_status": {
+          "type": "string",
+          "description": "例外放行说明，如 user_authorized_residual_C"
+        },
+        "validation_report": {
+          "$ref": "common.schema.json#/$defs/relpath"
+        }
+      },
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "object",
+      "required": [
+        "length",
+        "angle"
+      ],
+      "properties": {
+        "length": {
+          "const": "m"
+        },
+        "angle": {
+          "const": "rad"
+        }
+      },
+      "additionalProperties": false
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "common.schema.json#/$defs/file"
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "description": "各层均可省略，省略即沿用 base 或仿真默认值。值可内联，也可用 file 指向 files[] 中的文件",
+      "properties": {
+        "kinematics": {
+          "type": "object",
+          "properties": {
+            "T_world_base": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "common.schema.json#/$defs/matrix4"
+              }
+            },
+            "joint_zero_offset_rad": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "joint_scale": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "file": {
+              "$ref": "common.schema.json#/$defs/relpath"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cameras": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "$ref": "common.schema.json#/$defs/relpath"
+            }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "parent",
+              "T_parent_camera_cv",
+              "K",
+              "resolution"
+            ],
+            "properties": {
+              "parent": {
+                "type": "string",
+                "description": "world 或机器人 link 名"
+              },
+              "T_parent_camera_cv": {
+                "$ref": "common.schema.json#/$defs/matrix4"
+              },
+              "K": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "D": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "resolution": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "intrinsics_source": {
+                "type": "object",
+                "required": [
+                  "source"
+                ],
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "serial": {
+                    "type": "string"
+                  },
+                  "read_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "firmware_version": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "gripper": {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "type": "string"
+            },
+            "max_opening_m": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "file": {
+              "$ref": "common.schema.json#/$defs/relpath"
+            }
+          },
+          "additionalProperties": false
+        },
+        "control": {
+          "type": "object",
+          "description": "控制响应：真机从指令到实际运动的前级模型",
+          "properties": {
+            "control_period_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "physics_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "planner_limits": {
+              "type": "object",
+              "properties": {
+                "velocity_rad_s": {
+                  "type": "number"
+                },
+                "acceleration_rad_s2": {
+                  "type": "number"
+                },
+                "jerk_rad_s3": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            "per_arm_model": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "common.schema.json#/$defs/relpath"
+              }
+            },
+            "b_velocity_limit_rad_s": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "attachments": {
+          "type": "object",
+          "description": "相机支架、外壳、碰撞网格等，视觉与碰撞使用同一变换",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/relpath"
+          }
+        },
+        "wrist_geometry": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "parent",
+              "T_parent_camera_cv",
+              "T_housing_camera_cv",
+              "housing",
+              "connector"
+            ],
+            "properties": {
+              "parent": {
+                "type": "string",
+                "minLength": 1
+              },
+              "T_parent_camera_cv": {
+                "$ref": "common.schema.json#/$defs/matrix4"
+              },
+              "T_housing_camera_cv": {
+                "$ref": "common.schema.json#/$defs/matrix4"
+              },
+              "housing": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "sha256",
+                  "units",
+                  "T_parent_mesh",
+                  "visual",
+                  "collision"
+                ],
+                "properties": {
+                  "file": {
+                    "$ref": "common.schema.json#/$defs/relpath"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "units": {
+                    "enum": [
+                      "m",
+                      "mm"
+                    ]
+                  },
+                  "T_parent_mesh": {
+                    "$ref": "common.schema.json#/$defs/matrix4"
+                  },
+                  "visual": {
+                    "const": true
+                  },
+                  "collision": {
+                    "const": true
+                  },
+                  "collision_file": {
+                    "$ref": "common.schema.json#/$defs/relpath"
+                  },
+                  "collision_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "collision_file": [
+                    "collision_sha256"
+                  ],
+                  "collision_sha256": [
+                    "collision_file"
+                  ]
+                }
+              },
+              "connector": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "sha256",
+                  "units",
+                  "T_parent_mesh",
+                  "visual",
+                  "collision"
+                ],
+                "properties": {
+                  "file": {
+                    "$ref": "common.schema.json#/$defs/relpath"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "units": {
+                    "enum": [
+                      "m",
+                      "mm"
+                    ]
+                  },
+                  "T_parent_mesh": {
+                    "$ref": "common.schema.json#/$defs/matrix4"
+                  },
+                  "visual": {
+                    "const": true
+                  },
+                  "collision": {
+                    "const": true
+                  },
+                  "collision_file": {
+                    "$ref": "common.schema.json#/$defs/relpath"
+                  },
+                  "collision_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "additionalProperties": false,
+                "dependentRequired": {
+                  "collision_file": [
+                    "collision_sha256"
+                  ],
+                  "collision_sha256": [
+                    "collision_file"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "layouts": {
+      "type": "object",
+      "description": "给消费端原样使用的目录布局，如 intact_profile：INTACT profiles/<name>/ 的逐字节副本",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "format",
+          "root"
+        ],
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "root": {
+            "$ref": "common.schema.json#/$defs/relpath"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "upstream": {
+      "$ref": "common.schema.json#/$defs/upstream"
+    },
+    "storage": {
+      "$ref": "common.schema.json#/$defs/storage"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

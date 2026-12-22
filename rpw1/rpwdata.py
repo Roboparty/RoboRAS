@@ -1,8 +1,9 @@
 """RPW1 data + nominal model + v1 parameters. Read-only on the export."""
-import json, numpy as np, cv2, sys
+import json, os, numpy as np, cv2, sys
 from scipy.spatial.transform import Rotation as R
-sys.path.insert(0, '/tmp/rpw'); from urdf import load, chain, T_of
-P = '/tmp/rpw1_zip/rpw1_geometric_calib_export_20261201/'
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); from urdf import load, chain, T_of
+P = os.environ.get('ROBORAS_RPW1_DATA_DIR', './data/rpw1').rstrip('/') + '/'
 CAMS = {'video4': 'Arm_L7_Link', 'video5': 'Arm_R7_Link', 'd455': 'Head_J2_Link'}
 J_CAL = load(P + 'static/robot/calibrated.urdf')
 PAR = json.load(open(P + 'results/v1_package/parameters.json'))

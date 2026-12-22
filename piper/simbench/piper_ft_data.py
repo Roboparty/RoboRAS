@@ -7,7 +7,28 @@ from nh import M
 from scipy.spatial.transform import Rotation as R
 side = sys.argv[1]; SEED = int(os.environ.get('FT_SEED', '0')); SUF = f'_s{SEED}' if SEED else ''
 SOLVE = os.path.join(HERE, '..', '..', 'solve'); TRUTH = json.load(open(SOLVE + '/truth.json'))
-HEAD = json.load(open('/home/ng1/Documents/ChatGPT/real2sim/rss2027/claude/geom_recal_20261127/solve/head.json'))
+_DEFAULT_HEAD = {
+    'cameras': {
+        'head': {
+            'K': [
+                [1370.201416015625, 0.0, 958.5931396484375],
+                [0.0, 1368.423095703125, 570.7257080078125],
+                [0.0, 0.0, 1.0],
+            ],
+            'resolution': [1920, 1080],
+        }
+    },
+    'solver_result': {
+        'T_world_camera': [
+            [0.999800244117465, 0.019898737301271948, -0.0018740641589617018, 0.16064419159657756],
+            [-0.016883214623275196, 0.7906449384597902, -0.6120421050482544, 0.4321604268794997],
+            [-0.01069714572404073, 0.6119514862648258, 0.7908229571349263, -0.5944035636797982],
+            [0.0, 0.0, 0.0, 1.0],
+        ]
+    },
+}
+_head_path = os.environ.get('ROBORAS_PIPER_HEAD_JSON')
+HEAD = json.load(open(_head_path)) if _head_path else _DEFAULT_HEAD
 KH = np.array(HEAD['cameras']['head']['K']); WH, HH = HEAD['cameras']['head']['resolution']; SIG = 0.3
 def ex(v): T = np.eye(4); T[:3, :3] = R.from_rotvec(v[:3]).as_matrix(); T[:3, 3] = v[3:]; return T
 rng = np.random.default_rng(20261204 + 1000*SEED + (0 if side == 'left' else 1))

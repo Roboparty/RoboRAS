@@ -3,7 +3,9 @@ workspace queries = held-out poses; G_i = Jr (parameter Jacobian projected by th
 V = A^-1 (B + Sigma0^-1) A^-1; nu = board-B segment poses (12) + per-round mount deviations from their mean (the mean is folded into the mount, theta);
 theta = mount 6 + base 6 + zero 4 = 16. Same K / capture / truncation / folding definitions as manifold_core.s2r_orthogonal_equivalent_projection."""
 import sys, json, math, copy, numpy as np, nh, s2lib
-sys.path.insert(0, '/tmp/s2rfold'); from manifold_core import s2r_orthogonal_equivalent_projection
+sys.path.insert(0, '/tmp/s2rfold'); from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from core.manifold_core import s2r_orthogonal_equivalent_projection
 side = sys.argv[1]; A = nh.load_arm(side); x = nh.fit_b0(A, A.train)
 tr = s2lib.blocks(A, x); sig = s2lib.common_sigma(tr)
 for b in tr.values(): s2lib.add_rigid(b, sig)

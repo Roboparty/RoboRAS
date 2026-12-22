@@ -1,6 +1,9 @@
 """Two-level-noise sandwich covariance (same recipe as recal1127/r2s_newalgo/s2lib.u0_fit) for the RPW1 'ours' fit, and the held-out kappa check
 (PROTOCOL: d_i^2 = xi^T (P_i + N_i)^-1 xi, P_i = Jr V Jr^T + Sigma_b[cam]; LS posterior reference P_i = Jr A^-1 Jr^T). Usage: cov_rpw.py fit_ours.json"""
-import sys, json, numpy as np; sys.path.insert(0, '/tmp/rpw')
+import os, sys, json, numpy as np
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+_OUT = os.environ.get('ROBORAS_RPW1_OUT_DIR', './rpw1_out')
 from model import *
 import fit as F
 fj = json.load(open(sys.argv[1])); var = fj['variant']
@@ -10,7 +13,7 @@ if fj.get('model') == 'ModelP':
 else:
     blocks, prior = F.VAR[var]
     m = Model(blocks, prior); m.init = {k: np.array(v) for k, v in fj['init'].items()}; m.g0 = {k: np.array(v) for k, v in fj['g0'].items()}
-    m.dirs = json.load(open('/tmp/rpw/dirs.json')) if 'backlash' in blocks else {}
+    m.dirs = json.load(open(os.path.join(_OUT, 'dirs.json'))) if 'backlash' in blocks else {}
 assert m.n == len(fj['x'])
 x = np.array(fj['x']); sig = {tuple(k.split(':')): v for k, v in fj['sig'].items()}
 tr = views('train'); va = views('val'); m.views = tr

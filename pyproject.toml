@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roboras"
+version = "0.2.0"
+description = "Unified real-to-sim-to-real workcell scene reconstruction, calibration, uncertainty quantification, and SAEP domain randomization."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "opencv-python>=4.8",
+    "pyyaml>=6.0",
+    "jsonschema>=4.18",
+]
+
+[project.optional-dependencies]
+usd = ["usd-core>=23.11"]
+viz = ["matplotlib>=3.7"]
+hardware = [
+    "pyrealsense2>=2.54",
+    "python-can>=4.3",
+    "piper_sdk>=0.4",
+]
+dev = ["pytest>=7.4"]
+
+[project.urls]
+Homepage = "https://roboparty.github.io/RoboRAS/"
+Repository = "https://github.com/Roboparty/RoboRAS"
+Paper = "https://arxiv.org/abs/2612.12589"
+
+[tool.setuptools.packages.find]
+include = ["core*", "scene*", "ras*", "dr_collect*", "daily_check*"]
+exclude = ["project_page*", "assets*", "tests*", "optional*"]
+
+[tool.setuptools.package-data]
+ras = ["core/schemas/*.json", "align/robot/targets/*.json", "robots/piper/*.json", "robots/configs/*"]
+scene = ["templates/*.json"]

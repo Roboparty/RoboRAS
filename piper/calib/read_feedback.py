@@ -1,6 +1,7 @@
 """Bounded receive-only inspection; no SDK controller instance or transmit calls."""
 import argparse
 import json
+import os
 from pathlib import Path
 import socket
 import time
@@ -10,17 +11,17 @@ from piper_sdk.protocol.protocol_v2.piper_protocol_v2 import C_PiperParserV2
 from piper_sdk.piper_msgs.msg_v2 import PiperMessage
 from ras.robots.piper.feedback import PassiveFeedback
 from ras.robots.piper.ownership import assert_idle, DeviceLocks
-from robot.controller.piper.preflight import resolve_can_interface_by_serial
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--output', required=True)
+    ap.add_argument('--can-left', default=os.environ.get('ROBORAS_CAN_LEFT', 'can0'))
+    ap.add_argument('--can-right', default=os.environ.get('ROBORAS_CAN_RIGHT', 'can1'))
     args = ap.parse_args()
     out = Path(args.output)
     out.mkdir(exist_ok=False)
-    expected = dict(left='002D002C5246571120393733',right='001A00325631511920313857')
-    buses = {s:resolve_can_interface_by_serial(sn) for s,sn in expected.items()}
+    buses = dict(left=args.can_left, right=args.can_right)
     # Load the kernel receive-only socket facility before inspecting receive lists.
     socket.socket(socket.PF_CAN,socket.SOCK_RAW,socket.CAN_RAW).close()
     result = dict(camera_opened=False, sdk_instances=0, motion_sends=0, buses=buses, feedback={}, errors={})
@@ -28,7 +29,7 @@ def main():
         (out/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     def tx():
         return {s:int((Path('/sys/class/net')/b/'statistics/tx_packets').read_text()) for s,b in buses.items()}
-    locks = DeviceLocks('/home/piper/xhy/intact_piper/artifacts/system_identification_locks',list(buses.values()))
+    locks = DeviceLocks(os.environ.get('ROBORAS_LOCK_DIR', '/tmp/roboras_device_locks'),list(buses.values()))
     receivers = {}
     result['tx_before'] = tx()
     try:

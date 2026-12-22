@@ -1,0 +1,185 @@
+"""Zero-hardware smoke tests for the open-source RoboRAS repository."""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import importlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+PRIVATE_PATTERNS = [
+    r"/home/ng1",
+    r"/home/piper",
+    r"/data/huangzengxiang",
+    r"/data/wqz",
+    r"/data/hanziqi",
+    r"10\.43\.",
+    r"116\.169\.",
+    r"119\.6\.",
+]
+PRIVATE_RE = re.compile("|".join(PRIVATE_PATTERNS))
+
+TEXT_SUFFIXES = {".py", ".sh", ".md", ".json", ".yaml", ".yml", ".toml", ".txt", ".cfg", ".ini", ".urdf"}
+
+
+def test_python_syntax() -> int:
+    py_files = sorted(
+        p for p in REPO_ROOT.rglob("*.py")
+        if ".git" not in p.parts and "__pycache__" not in p.parts
+    )
+    assert py_files, "No Python files found"
+    for path in py_files:
+        source = path.read_text(encoding="utf-8")
+        ast.parse(source, filename=str(path))
+    return len(py_files)
+
+
+def test_imports() -> list[str]:
+    modules = [
+        "core.manifold_core",
+        "core.pnp_planar",
+        "core.ftvis",
+        "core.nh",
+        "core.s2lib",
+        "dr_collect.c2_dr",
+        "scene.build_workcell",
+        "scene.scene_package",
+        "daily_check.finger_check",
+        "daily_check.refine_boardless",
+        "piper.calib.fast_layered_solve",
+        "piper.calib.fast_calib.optimize_plan_tsp",
+        "piper.verify.eval_dynamics_only",
+    ]
+    optional_viz_modules = [
+        "piper.verify.eval_dynamics_only",
+    ]
+    loaded: list[str] = []
+    skipped_optional: list[str] = []
+    for name in modules:
+        if name in optional_viz_modules:
+            if importlib.util.find_spec("matplotlib") is None:
+                skipped_optional.append(name)
+                continue
+        importlib.import_module(name)
+        loaded.append(name)
+    return loaded, skipped_optional
+
+
+def test_no_private_paths() -> int:
+    hits: list[str] = []
+    scanned = 0
+    for path in sorted(REPO_ROOT.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(REPO_ROOT)
+        if rel.parts[0] in {".git", "project_page", "__pycache__"} or "__pycache__" in rel.parts:
+            continue
+        if rel == Path("tests/test_opensource_smoke.py"):
+            continue
+        if path.suffix.lower() not in TEXT_SUFFIXES:
+            continue
+        scanned += 1
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            if PRIVATE_RE.search(line):
+                hits.append(f"{rel}:{lineno}: {line.strip()[:120]}")
+    assert not hits, "Private paths/IPs found:\n" + "\n".join(hits)
+    return scanned
+
+
+def test_scene_smoke() -> dict:
+    smoke_script = REPO_ROOT / "scene" / "examples" / "smoke_test.py"
+    with tempfile.TemporaryDirectory(prefix="roboras_scene_smoke_") as tmpdir:
+        proc = subprocess.run(
+            [sys.executable, str(smoke_script), "--out", tmpdir],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        out = Path(tmpdir) / "workcell"
+        overlay = out / "overlay_000.png"
+        assert overlay.is_file() and overlay.stat().st_size > 0, "overlay_000.png missing or empty"
+
+        manifest_path = out / "manifest.json"
+        assert manifest_path.is_file(), "manifest.json missing"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        usd_entry = out / manifest["entry"]
+        assert usd_entry.is_file() and usd_entry.stat().st_size > 0, f"USD entry missing: {usd_entry}"
+
+        reproj = json.loads((out / "reprojection.json").read_text(encoding="utf-8"))
+        rms_px = float(reproj["frames"][0]["board_A_fit"]["rms_px"])
+        assert rms_px < 0.5, f"Expected rms_px < 0.5, got {rms_px}"
+
+        # Validate SHA-256 hashes recorded in manifest.json
+        checked_hashes = 0
+        for meta in manifest["files"]:
+            target = out / meta["path"]
+            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            assert actual == meta["sha256"], f"SHA-256 mismatch for {target}"
+            checked_hashes += 1
+        assert checked_hashes > 0, "No SHA-256 hashes verified in manifest.json"
+
+        return {
+            "rms_px": round(rms_px, 4),
+            "usd_file": usd_entry.name,
+            "usd_bytes": usd_entry.stat().st_size,
+            "overlay_bytes": overlay.stat().st_size,
+            "hashes_verified": checked_hashes,
+        }
+
+
+def test_saep_projection() -> dict:
+    from core.manifold_core import s2r_orthogonal_equivalent_projection
+
+    rng = np.random.default_rng(0)
+    n_ws, d_task, p, q = 5, 6, 20, 6
+    G_full_list = [rng.normal(size=(d_task, p)) for _ in range(n_ws)]
+    G_eff_list = [G[:, :q] for G in G_full_list]
+    theta_hat = rng.normal(scale=0.05, size=p)
+    U = rng.normal(size=(p, q))
+    V_full = U @ U.T + 0.1 * np.eye(p)
+
+    res = s2r_orthogonal_equivalent_projection(G_full_list, G_eff_list, theta_hat, V_full)
+    theta_eff = np.asarray(res["theta_eff_hat"])
+    cov = np.asarray(res["Sigma_eff"])
+    assert theta_eff.shape == (q,), f"Unexpected theta_eff_hat shape: {theta_eff.shape}"
+    assert cov.shape == (q, q), f"Unexpected Sigma_eff shape: {cov.shape}"
+    eigs = np.linalg.eigvalsh(0.5 * (cov + cov.T))
+    assert np.all(eigs >= -1e-9), f"Covariance not PSD: min eig = {eigs.min()}"
+    assert res["orthogonality_fro_err"] < 1e-6, f"Orthogonality error too large: {res['orthogonality_fro_err']}"
+    return {
+        "theta_shape": list(theta_eff.shape),
+        "cov_shape": list(cov.shape),
+        "min_eig": float(eigs.min()),
+        "ortho_err": float(res["orthogonality_fro_err"]),
+        "variance_explained_ratio": round(float(res["variance_explained_ratio"]), 4),
+    }
+
+
+def main() -> None:
+    loaded, skipped_optional = test_imports()
+    report = {
+        "python_files_parsed": test_python_syntax(),
+        "modules_imported": len(loaded),
+        "modules_skipped_optional_viz": skipped_optional,
+        "text_files_scanned": test_no_private_paths(),
+        "scene_smoke": test_scene_smoke(),
+        "saep_projection": test_saep_projection(),
+    }
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

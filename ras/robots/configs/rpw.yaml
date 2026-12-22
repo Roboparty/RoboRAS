@@ -1,0 +1,317 @@
+schema: embodiedreal2sim/robot-spec/1
+name: rpw
+model: rpw
+implementation: implemented
+units:
+  length: m
+  angle: rad
+  time: s
+arms:
+  left:
+    joints:
+    - name: Arm_L1_Joint
+      lower_rad: -3.0194
+      upper_rad: 3.0194
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_L2_Joint
+      lower_rad: -2.0595
+      upper_rad: 2.0595
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_L3_Joint
+      lower_rad: -3.0194
+      upper_rad: 3.0194
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_L4_Joint
+      lower_rad: -2.5307
+      upper_rad: 0.7854
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_L5_Joint
+      lower_rad: -3.0194
+      upper_rad: 3.0194
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_L6_Joint
+      lower_rad: -1.0472
+      upper_rad: 1.0472
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_L7_Joint
+      lower_rad: -1.5708
+      upper_rad: 1.5708
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    kinematics:
+      type: urdf
+      path: rpw-kinematics.urdf
+      base_link: Leg_J6_Link
+      tip_link: flange_L
+    home_rad: null
+    gripper:
+      driver: RPW1 RAX (motion not qualified by this adapter)
+      max_opening_m: null
+      command_units: rad
+      feedback_units: rad
+      finger_mappings: null
+      T_link_gripper: null
+      effort_unit: null
+      command_range_rad:
+      - 0.0
+      - 1.1
+      nominal_open_rad: 0.0
+      operating_notes: 0=open; metric gap and load mapping require measurement
+  right:
+    joints:
+    - name: Arm_R1_Joint
+      lower_rad: -3.0194
+      upper_rad: 3.0194
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_R2_Joint
+      lower_rad: -2.0595
+      upper_rad: 2.0595
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_R3_Joint
+      lower_rad: -3.0194
+      upper_rad: 3.0194
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_R4_Joint
+      lower_rad: -2.5307
+      upper_rad: 0.7854
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_R5_Joint
+      lower_rad: -3.0194
+      upper_rad: 3.0194
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_R6_Joint
+      lower_rad: -1.0472
+      upper_rad: 1.0472
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Arm_R7_Joint
+      lower_rad: -1.5708
+      upper_rad: 1.5708
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    kinematics:
+      type: urdf
+      path: rpw-kinematics.urdf
+      base_link: Leg_J6_Link
+      tip_link: flange_R
+    home_rad: null
+    gripper:
+      driver: RPW1 RAX (motion not qualified by this adapter)
+      max_opening_m: null
+      command_units: rad
+      feedback_units: rad
+      finger_mappings: null
+      T_link_gripper: null
+      effort_unit: null
+      command_range_rad:
+      - 0.0
+      - 1.1
+      nominal_open_rad: 0.0
+      operating_notes: 0=open; metric gap and load mapping require measurement
+cameras:
+  head:
+    role: head
+    parent: Head_J2_Link
+    driver: rpw1-preview
+    channel: d455
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+  head_left:
+    role: head
+    parent: Head_J2_Link
+    driver: rpw1-preview
+    channel: video0
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+  head_right:
+    role: head
+    parent: Head_J2_Link
+    driver: rpw1-preview
+    channel: video1
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+  left:
+    role: wrist
+    parent: flange_L
+    driver: rpw1-preview
+    channel: video4
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+    wrist_geometry:
+      housing:
+        mesh: null
+        units: m
+        T_parent_mesh: null
+        collision_mesh: null
+      connector:
+        mesh: null
+        units: m
+        T_parent_mesh: null
+        collision_mesh: null
+      T_housing_camera_cv: null
+  right:
+    role: wrist
+    parent: flange_R
+    driver: rpw1-preview
+    channel: video5
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+    wrist_geometry:
+      housing:
+        mesh: null
+        units: m
+        T_parent_mesh: null
+        collision_mesh: null
+      connector:
+        mesh: null
+        units: m
+        T_parent_mesh: null
+        collision_mesh: null
+      T_housing_camera_cv: null
+mobile_base:
+  odometry:
+    topic: null
+    parent_frame: null
+    child_frame: null
+    clock: null
+  wheel_radius_m: null
+  track_width_m: null
+  T_base_arm:
+    left: null
+    right: null
+control_modes:
+- joint_position
+sdk:
+  extra: rpw
+  packages: []
+  native: Apex ROS 2 / RPW1
+  reference: https://github.com/Roboparty/RPW1
+  namespace: tj
+  ros_domain_id: 23
+  read_only_default: true
+  motion_status: requires explicit qualified RPW1 bridge; not commissioned
+  mobile_base_status: not_used
+  actuator_model: null
+  workspace: null
+  manufacturer_urdf_sha256: a2738a39132e3928006253d84eaed42d196288ea352d2ca4dfe2205e594fcf50
+  limits_note: Manufacturer URDF priors; not measured mechanical stops or firmware
+    readback. Velocity and acceleration unqualified.
+  auxiliary_groups:
+    body:
+    - name: Leg_J1_Joint
+      lower_rad: -0.191986218
+      upper_rad: 0.191986218
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Leg_J2_Joint
+      lower_rad: -1.570796327
+      upper_rad: 1.570796327
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Leg_J3_Joint
+      lower_rad: -2.443460953
+      upper_rad: 1.047197551
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Leg_J4_Joint
+      lower_rad: -0.959931089
+      upper_rad: 1.919862177
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Leg_J5_Joint
+      lower_rad: -0.523598776
+      upper_rad: 0.523598776
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Leg_J6_Joint
+      lower_rad: -2.967059728
+      upper_rad: 2.967059728
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    head:
+    - name: Head_J1_joint
+      lower_rad: -0.523595776
+      upper_rad: 0.523595776
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: Head_J2_Joint
+      lower_rad: -0.523595776
+      upper_rad: 0.523595776
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+  simulation_joint_map:
+    Arm_L1_Joint: Joint1_L
+    Arm_L2_Joint: Joint2_L
+    Arm_L3_Joint: Joint3_L
+    Arm_L4_Joint: Joint4_L
+    Arm_L5_Joint: Joint5_L
+    Arm_L6_Joint: Joint6_L
+    Arm_L7_Joint: Joint7_L
+    Arm_R1_Joint: Joint1_R
+    Arm_R2_Joint: Joint2_R
+    Arm_R3_Joint: Joint3_R
+    Arm_R4_Joint: Joint4_R
+    Arm_R5_Joint: Joint5_R
+    Arm_R6_Joint: Joint6_R
+    Arm_R7_Joint: Joint7_R
+# RPW2 ChArUco targets for the 2026-11-01 calibration session.
+targets:
+  dictionary: DICT_5X5_100
+  boards:
+    A: {cols: 7, rows: 5, square_mm: 36, marker_mm: 27, first_id: 0, legacy_pattern: false}
+    B: {cols: 9, rows: 7, square_mm: 24, marker_mm: 18, first_id: 20, legacy_pattern: false}
+    C: {cols: 7, rows: 5, square_mm: 36, marker_mm: 27, first_id: 51, legacy_pattern: false}
+  finger_markers:
+    - {id: 70, size_mm: 25, finger: left_inner}
+    - {id: 71, size_mm: 25, finger: left_outer}
+    - {id: 72, size_mm: 25, finger: right_inner}
+    - {id: 73, size_mm: 25, finger: right_outer}
+  print: {dpi: 300, quiet_zone_mm: 5, scale_percent: 100}
+  notes:
+    board_A: "central table world reference; use A3 only if pixel-size check fails"
+    board_B: "left inclined rigid support, approximately 35 degrees"
+    board_C: "right inclined rigid support, approximately 35 degrees"
+    fingertip_markers: "RPW2 enlarged markers; final size and placement must be measured"

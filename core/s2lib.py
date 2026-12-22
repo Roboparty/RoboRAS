@@ -17,8 +17,12 @@ Scoring is done here (score_pose), identically for every method; the corner nois
 """
 import os, json, math
 import numpy as np
-import nh
-from nh import M
+try:
+    from . import nh
+    from .nh import M
+except ImportError:
+    import nh
+    from nh import M
 
 CHI2_6_90 = 10.644640675668422
 

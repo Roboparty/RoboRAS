@@ -16,7 +16,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'r2s_algo'))
 import numpy as np
 from scipy.optimize import least_squares
-from r2s_common import Arm, M, pose, se3_log            # noqa: F401  (r2s_common puts /tmp/roboras-mapcal on sys.path)
+try:
+    from .r2s_common import Arm, M, pose, se3_log            # noqa: F401
+except ImportError:
+    from r2s_common import Arm, M, pose, se3_log            # noqa: F401
 from ras.robots.piper.calibration.geometry import _project, layout
 try:
     import cv2; cv2.setNumThreads(1)

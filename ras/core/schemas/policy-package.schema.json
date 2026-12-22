@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/policy-package.schema.json",
+  "title": "policy package：算法产物",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "producer",
+    "created_at",
+    "algorithm",
+    "checkpoint",
+    "io",
+    "upstream"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ras/policy-package/1",
+        "rp-real2sim2real/policy-package/1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "producer": {
+      "$ref": "common.schema.json#/$defs/producer"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "algorithm": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "config": {
+          "$ref": "common.schema.json#/$defs/relpath"
+        }
+      }
+    },
+    "checkpoint": {
+      "$ref": "common.schema.json#/$defs/file"
+    },
+    "io": {
+      "type": "object",
+      "required": [
+        "action_semantics",
+        "dims",
+        "cameras",
+        "control_period_s"
+      ],
+      "properties": {
+        "action_semantics": {
+          "type": "string"
+        },
+        "dims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cameras": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "control_period_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "chunk": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "normalizer": {
+          "$ref": "common.schema.json#/$defs/relpath"
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "enum": [
+            "http",
+            "websocket",
+            "zmq",
+            "grpc"
+          ]
+        },
+        "entry": {
+          "type": "string"
+        }
+      }
+    },
+    "evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "setting",
+          "episodes",
+          "success"
+        ],
+        "properties": {
+          "setting": {
+            "type": "string",
+            "description": "如 sim/clean、sim/randomized、real/batch-3"
+          },
+          "episodes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "success": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "report": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "upstream": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/upstream"
+        },
+        {
+          "minItems": 1
+        }
+      ]
+    },
+    "storage": {
+      "$ref": "common.schema.json#/$defs/storage"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

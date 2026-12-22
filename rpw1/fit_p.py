@@ -1,5 +1,8 @@
-"""Fit the Piper-identical model on RPW1 training views; score train + held-out. Usage: fit_p.py [variant] -> /tmp/rpw/fit_<variant>.json"""
-import sys, json, time, collections, numpy as np; sys.path.insert(0, '/tmp/rpw')
+"""Fit the Piper-identical model on RPW1 training views; score train + held-out. Usage: fit_p.py [variant] -> $ROBORAS_RPW1_OUT_DIR/fit_<variant>.json"""
+import os, sys, json, time, collections, numpy as np
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+_OUT = os.environ.get('ROBORAS_RPW1_OUT_DIR', './rpw1_out')
 from model_p import *
 import fit as F
 VARS = {'ours_p': ('zero', 'link', 'backlash', 'gravity', 'session', 'intr', 'cbase'),
@@ -7,7 +10,7 @@ VARS = {'ours_p': ('zero', 'link', 'backlash', 'gravity', 'session', 'intr', 'cb
         'twostep_p': ('zero', 'link', 'gravity', 'cbase')}                # step 2 of two-step: cameras (mount, intrinsics) fixed from step 1
 var = sys.argv[1] if len(sys.argv) > 1 else 'ours_p'
 if var == 'twostep_p':
-    MOUNT0.update({c: np.array(w['X']) for c, w in json.load(open('/tmp/rpw/tools/out_axyb_py.json'))['opencv_Park'].items()})
+    MOUNT0.update({c: np.array(w['X']) for c, w in json.load(open(os.path.join(_OUT, 'tools/out_axyb_py.json')))['opencv_Park'].items()})
 m = ModelP(VARS[var]);
 if var == 'twostep_p':
     for c in CAMS: m.sd[m.L['mount:' + c]] = 1e-9
@@ -30,4 +33,4 @@ for it in range(3):
 sc = F.score(m, x, tr + va)
 print(json.dumps({k: {kk: round(vv, 3) for kk, vv in v.items()} for k, v in sc.items()}))
 json.dump(dict(variant=var, model='ModelP', blocks=VARS[var], layout={k: [s.start, s.stop] for k, s in m.L.items()}, x=x.tolist(), sig={f'{k[0]}:{k[1]}': v for k, v in sig.items()},
-               init={k: v.tolist() for k, v in m.init.items()}, score=sc, cost=sol.cost, nfev=int(sol.nfev)), open(f'/tmp/rpw/fit_{var}.json', 'w'))
+               init={k: v.tolist() for k, v in m.init.items()}, score=sc, cost=sol.cost, nfev=int(sol.nfev)), open(os.path.join(_OUT, f'fit_{var}.json'), 'w'))

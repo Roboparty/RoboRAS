@@ -8,6 +8,10 @@ __pycache__/
 *.png
 *.jpg
 *.mp4
+*.egg-info/
+.pytest_cache/
+build/
+dist/
 .DS_Store
 .venv/
 venv/

@@ -37,7 +37,7 @@ elif what == 'export':    # hand-eye pose pairs: hand = base->link6 (nominal), e
     json.dump({side: rows}, open(f'{OUT}/pairs_{side}.json', 'w')); print(side, len(rows)); sys.exit()
 elif what == 'robotcal':
     import yaml
-    y = yaml.safe_load(open('/tmp/pipsim/ext/out14/robot/output.yaml'))
+    y = yaml.safe_load(open(os.environ.get('ROBORAS_ROBOTCAL_YAML', 'robotcal_output.yaml')))
     A2 = copy.deepcopy(A); A2.g.mount = np.asarray(y['frames'][side + '_camera_fixed'], float)
     x0 = np.zeros(A.n); x0[A.blocks['zero']] = [y['joint_offsets'][f'{side}_joint{k}'] for k in (2, 3, 4, 5)]
     A2.center = A2.center + x0                     # joint offsets 2-5 fixed at robot_calibration's values; base re-estimated

@@ -1,0 +1,292 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/scene-package.schema.json",
+  "title": "scene package：场景 real2sim / 程序化场景产物",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "source",
+    "producer",
+    "created_at",
+    "units",
+    "up_axis",
+    "entry",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ras/scene-package/1",
+        "rp-real2sim2real/scene-package/1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "single_image",
+            "multi_view",
+            "lidar",
+            "procedural",
+            "manual"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/file"
+          }
+        },
+        "scale_evidence": {
+          "type": "string",
+          "description": "绝对尺度依据：实测尺寸、检索规格或先验；没有写 none"
+        }
+      },
+      "additionalProperties": false
+    },
+    "producer": {
+      "$ref": "common.schema.json#/$defs/producer"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "units": {
+      "type": "object",
+      "required": [
+        "length"
+      ],
+      "properties": {
+        "length": {
+          "const": "m"
+        }
+      },
+      "additionalProperties": false
+    },
+    "up_axis": {
+      "enum": [
+        "Z",
+        "Y"
+      ]
+    },
+    "entry": {
+      "$ref": "common.schema.json#/$defs/relpath"
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "common.schema.json#/$defs/file"
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "prim_path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "prim_path": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "graspable": {
+            "type": "boolean"
+          },
+          "mass_kg": {
+            "type": "number"
+          },
+          "articulation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "joint",
+                "type"
+              ],
+              "properties": {
+                "joint": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "revolute",
+                    "prismatic"
+                  ]
+                },
+                "lower": {
+                  "type": "number"
+                },
+                "upper": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "deformable": {
+            "enum": [
+              "none",
+              "cloth",
+              "volume"
+            ]
+          }
+        }
+      }
+    },
+    "support_surfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "prim_path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "prim_path": {
+            "type": "string"
+          },
+          "height_m": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "prim_path": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "boolean",
+            "description": "是否来自真实拍摄位姿"
+          }
+        }
+      }
+    },
+    "robot_constraints": {
+      "type": "object",
+      "description": "生成时满足的机器人能力约束（RHG 粗略准则）",
+      "properties": {
+        "robots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "criteria_version": {
+          "type": "string"
+        }
+      }
+    },
+    "simulators": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "isaacsim",
+          "mujoco",
+          "physx",
+          "newton"
+        ]
+      }
+    },
+    "upstream": {
+      "$ref": "common.schema.json#/$defs/upstream"
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "accepted"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "deployed": {
+          "type": "boolean"
+        },
+        "consumption": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "scene": {
+          "type": "object",
+          "minProperties": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "uncertainty": {
+      "type": "object"
+    },
+    "consumption": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "consumed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "storage": {
+      "$ref": "common.schema.json#/$defs/storage"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

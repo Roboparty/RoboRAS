@@ -3,6 +3,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ import numpy as np
 import pyrealsense2 as rs
 
 EXPECTED_USB = dict(head="214523023652", left="401323026486", right="401323028203")
-LOCK_ROOT = Path('/home/piper/xhy/intact_piper/artifacts/system_identification_locks')
+LOCK_ROOT = Path(os.environ.get('ROBORAS_LOCK_DIR', '/tmp/roboras_device_locks'))
 
 
 def write(path, value):

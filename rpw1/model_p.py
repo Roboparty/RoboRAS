@@ -1,5 +1,5 @@
 """RPW1 with the same parameter blocks as the Piper unified model (paper eq. r2s_fk), one block set per camera chain. See PROTOCOL_zh.md (补充)."""
-import numpy as np, json, collections
+import os, numpy as np, json, collections
 from scipy.spatial.transform import Rotation as R
 from model import *
 CHAIN_J = {c: [j['name'] for j in CHN[c] if j['type'] == 'revolute' and not j['name'].startswith('Leg_')] for c in CAMS}
@@ -39,7 +39,7 @@ class ModelP(Model):
         self.sd = s
     def setup(self, views, init):
         self.views = views; self.init = init; self.g0 = {c: np.zeros(3) for c in CAMS}
-        self.dirs = json.load(open('/tmp/rpw/dirs_all.json'))
+        self.dirs = json.load(open(os.path.join(os.environ.get('ROBORAS_RPW1_OUT_DIR', '.'), 'dirs_all.json')))
         x0 = np.zeros(self.n); self.tau = {}
         g = np.array([0, 0, 1.])        # gravity in the world (board A) frame
         for v in views_all():

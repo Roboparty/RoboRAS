@@ -1,0 +1,311 @@
+schema: embodiedreal2sim/robot-spec/1
+name: piper
+model: piper-dual
+implementation: implemented
+units:
+  length: m
+  angle: rad
+  time: s
+arms:
+  left:
+    joints:
+    - name: left_joint1
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: left_joint2
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: left_joint3
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: left_joint4
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: left_joint5
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: left_joint6
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    kinematics: &id001
+      type: dh
+      convention: modified
+      a_m:
+      - 0
+      - 0
+      - 0.28503
+      - -0.02198
+      - 0
+      - 0
+      d_m:
+      - 0.123
+      - 0
+      - 0
+      - 0.25075
+      - 0
+      - 0.091
+      alpha_rad:
+      - 0
+      - -1.5707963267948966
+      - 0
+      - 1.5707963267948966
+      - -1.5707963267948966
+      - 1.5707963267948966
+      theta_rad:
+      - 0
+      - -3.0058060377846343
+      - -1.793849405199772
+      - 0
+      - 0
+      - 0
+      terminal_link: link6
+      link_prefix: "{arm}/"
+      source: 'agilexrobotics/piper_sdk: piper_sdk/kinematics/piper_fk.py dh_is_offset=0x01'
+      source_url: https://github.com/agilexrobotics/piper_sdk/blob/master/piper_sdk/kinematics/piper_fk.py
+    home_rad:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    gripper:
+      driver: piper_sdk.GripperCtrl
+      max_opening_m: null
+      command_units: 0.001 mm; 0.001 N.m
+      feedback_units: mm
+      finger_mappings: null
+      T_link_gripper: null
+      mapping: opening_m = feedback_mm / 1000; physical per-finger maps measured separately
+      effort_unit: N.m
+  right:
+    joints:
+    - name: right_joint1
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: right_joint2
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: right_joint3
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: right_joint4
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: right_joint5
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    - name: right_joint6
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: firmware_readonly
+    kinematics: *id001
+    home_rad:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    gripper:
+      driver: piper_sdk.GripperCtrl
+      max_opening_m: null
+      command_units: 0.001 mm; 0.001 N.m
+      feedback_units: mm
+      finger_mappings: null
+      T_link_gripper: null
+      mapping: opening_m = feedback_mm / 1000; physical per-finger maps measured separately
+      effort_unit: N.m
+cameras:
+  head:
+    role: head
+    parent: world
+    driver: pyrealsense2
+    serial: null
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+  left:
+    role: wrist
+    parent: left/link6
+    driver: pyrealsense2
+    serial: null
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+    wrist_geometry:
+      housing:
+        mesh: package://piper/assets/left_housing.stl
+        units: m
+        T_parent_mesh:
+        - - 1.0
+          - 0.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 1.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 1.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 0.0
+          - 1.0
+        collision_mesh: package://piper/assets/left_housing_collision.stl
+      connector:
+        mesh: package://piper/assets/left_connector.stl
+        units: m
+        T_parent_mesh:
+        - - 1.0
+          - 0.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 1.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 1.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 0.0
+          - 1.0
+        collision_mesh: package://piper/assets/left_connector_collision.stl
+      T_housing_camera_cv:
+      - - -0.012888002131439476
+        - 0.8943098558350792
+        - 0.44726254164338375
+        - -0.05769825640656947
+      - - -0.9997965526233488
+        - -0.004584464514860366
+        - -0.019642709781975593
+        - 0.036414112175759974
+      - - -0.015516209702338543
+        - -0.4474247025381496
+        - 0.8941869954294357
+        - 0.03132792746055536
+      - - 0.0
+        - 0.0
+        - 0.0
+        - 1.0
+  right:
+    role: wrist
+    parent: right/link6
+    driver: pyrealsense2
+    serial: null
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+    wrist_geometry:
+      housing:
+        mesh: package://piper/assets/right_housing.stl
+        units: m
+        T_parent_mesh:
+        - - 1.0
+          - 0.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 1.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 1.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 0.0
+          - 1.0
+        collision_mesh: package://piper/assets/right_housing_collision.stl
+      connector:
+        mesh: package://piper/assets/right_connector.stl
+        units: m
+        T_parent_mesh:
+        - - 1.0
+          - 0.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 1.0
+          - 0.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 1.0
+          - 0.0
+        - - 0.0
+          - 0.0
+          - 0.0
+          - 1.0
+        collision_mesh: package://piper/assets/right_connector_collision.stl
+      T_housing_camera_cv:
+      - - 0.023390468449288365
+        - 0.8881609278174473
+        - 0.45893687178540565
+        - -0.057729117622115286
+      - - -0.9997161519833675
+        - 0.018700836334556794
+        - 0.014761239241889497
+        - 0.025300614324716
+      - - 0.00452785261365954
+        - -0.45915187576534966
+        - 0.888346246421895
+        - 0.03286548100275592
+      - - 0.0
+        - 0.0
+        - 0.0
+        - 1.0
+mobile_base: null
+control_modes:
+- move_j
+sdk:
+  extra: piper
+  packages:
+  - piper_sdk
+  - pyrealsense2
+  transport: Linux SocketCAN
+  limits: 'SearchMotorMaxAngleSpdAccLimit: query only'

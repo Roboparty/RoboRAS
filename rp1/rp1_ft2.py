@@ -6,7 +6,8 @@ SRC = os.environ.get('ROBORAS_RP1_EXP_DIR', '.'); sys.path.insert(0, SRC)
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
 import exp_rp1_static_v2 as X
-from manifold_core import se3_exp, se3_log, so3_log, so3_exp
+sys.path.insert(0, os.path.dirname(HERE))
+from core.manifold_core import se3_exp, se3_log, so3_log, so3_exp
 import ftvis
 SEED = int(os.environ.get('FT_SEED', '0')); SUF = (f'_s{SEED}' if SEED else '') + ('_ts' if os.environ.get('FT_TAGSIG', '0') == '1' else '')
 setting, method = sys.argv[1], sys.argv[2]; obsset = sys.argv[3] if len(sys.argv) > 3 else 'all'

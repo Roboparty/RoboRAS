@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/common.schema.json",
+  "title": "RP-Real2Sim2Real 公共定义",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "relpath": {
+      "type": "string",
+      "description": "相对于产物根目录的 POSIX 路径；禁止绝对路径、盘符、反斜杠和 ..",
+      "pattern": "^(?![A-Za-z]:)(?!/)(?!(.*/)?\\.\\.(/|$))[^\\\\]+$"
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "path",
+        "sha256",
+        "role"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relpath"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "producer": {
+      "type": "object",
+      "required": [
+        "repo"
+      ],
+      "properties": {
+        "repo": {
+          "type": "string",
+          "description": "如 Roboparty/RP-RoboReal2Sim"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "version": {
+          "type": "string",
+          "description": "无 git 信息时用发布版本号"
+        },
+        "command": {
+          "type": "string"
+        },
+        "dirty": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "commit"
+          ]
+        },
+        {
+          "required": [
+            "version"
+          ]
+        }
+      ]
+    },
+    "upstream": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "manifest_sha256"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "scene",
+              "robot",
+              "dataset",
+              "policy"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "manifest_sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "matrix4": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "description": "远端存放位置。只写存储逻辑名和相对前缀，主机地址由各服务器本地配置解析",
+      "required": [
+        "store",
+        "prefix"
+      ],
+      "properties": {
+        "store": {
+          "type": "string",
+          "description": "如 shared-data、hf-private"
+        },
+        "prefix": {
+          "$ref": "#/$defs/relpath"
+        }
+      },
+      "additionalProperties": false
+    },
+    "robot_model": {
+      "type": "string",
+      "description": "Robot identity is validated against the installed plugin registry.",
+      "minLength": 1
+    }
+  }
+}

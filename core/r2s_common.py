@@ -1,7 +1,6 @@
 """Shared loader for the 2026-11-25 paper-method calibration (read-only)."""
-import sys, json, copy, math
+import os, sys, json, copy, math
 import numpy as np
-sys.path.insert(0, '/tmp/roboras-mapcal')
 from ras.robots.piper.calibration.geometry import Geometry, prepare_wrist
 from ras.robots.piper.calibration import measurement as M
 from ras.robots.piper.calibration.error_options import options

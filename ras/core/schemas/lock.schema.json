@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/lock.schema.json",
+  "title": "pipeline lock：一次完整运行的版本锁",
+  "type": "object",
+  "required": [
+    "schema",
+    "run_id",
+    "repos",
+    "artifacts"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ras/lock/1",
+        "rp-real2sim2real/lock/1"
+      ]
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "repos": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "url",
+          "commit"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$"
+          },
+          "image": {
+            "type": "string",
+            "description": "运行该仓库的容器镜像 tag"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "manifest_sha256"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "scene",
+              "robot",
+              "dataset",
+              "policy"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "manifest_sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          },
+          "storage": {
+            "$ref": "common.schema.json#/$defs/storage"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "repo",
+          "consumes",
+          "produces"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "consumes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "produces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,267 @@
+{
+  "type": "object",
+  "required": [
+    "schema",
+    "case_id",
+    "title",
+    "date",
+    "contributors",
+    "robot",
+    "stages",
+    "artifacts",
+    "failures"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ras/case/1",
+        "rp-real2sim2real/case/1"
+      ]
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "contributors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "github": {
+            "type": "string",
+            "minLength": 1
+          },
+          "org": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "robot": {
+      "type": "object",
+      "required": [
+        "model",
+        "description"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "common.schema.json#/$defs/robot_model"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "stages": {
+      "type": "object",
+      "required": [
+        "hardware",
+        "calibration",
+        "accuracy",
+        "scene",
+        "robot_package",
+        "sim_collection",
+        "training",
+        "sim_eval",
+        "real_deploy"
+      ],
+      "properties": {
+        "hardware": {
+          "$ref": "#/$defs/stage"
+        },
+        "calibration": {
+          "$ref": "#/$defs/stage"
+        },
+        "accuracy": {
+          "$ref": "#/$defs/stage"
+        },
+        "scene": {
+          "$ref": "#/$defs/stage"
+        },
+        "robot_package": {
+          "$ref": "#/$defs/stage"
+        },
+        "sim_collection": {
+          "$ref": "#/$defs/stage"
+        },
+        "training": {
+          "$ref": "#/$defs/stage"
+        },
+        "sim_eval": {
+          "$ref": "#/$defs/stage"
+        },
+        "real_deploy": {
+          "$ref": "#/$defs/stage"
+        }
+      },
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "robot_package",
+              "scene_package",
+              "dataset_manifest",
+              "policy_package",
+              "lock",
+              "report"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "reference_case": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]{8}$"
+    }
+  },
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/case.schema.json",
+  "title": "复现案例：证据、缺测与产物",
+  "$defs": {
+    "metric": {
+      "type": "object",
+      "required": [
+        "name",
+        "value",
+        "source"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "baseline": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "dependentRequired": {
+        "n": [
+          "denominator"
+        ]
+      }
+    },
+    "stage": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not_done",
+            "missing_measurement"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metric"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "passed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "metrics"
+            ],
+            "properties": {
+              "metrics": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

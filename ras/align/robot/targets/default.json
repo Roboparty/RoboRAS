@@ -1,0 +1,72 @@
+{
+  "dictionary": "DICT_5X5_100",
+  "boards": {
+    "A": {
+      "cols": 7,
+      "rows": 5,
+      "square_mm": 36,
+      "marker_mm": 27,
+      "first_id": 0,
+      "legacy_pattern": false
+    },
+    "B": {
+      "cols": 9,
+      "rows": 7,
+      "square_mm": 24,
+      "marker_mm": 18,
+      "first_id": 20,
+      "legacy_pattern": false
+    }
+  },
+  "single_markers": [],
+  "finger_markers": [
+    {
+      "id": 70,
+      "size_mm": 15,
+      "finger": "left gripper inner finger",
+      "set_size_mm": 15,
+      "active": true
+    },
+    {
+      "id": 71,
+      "size_mm": 15,
+      "finger": "left gripper outer finger",
+      "set_size_mm": 15,
+      "active": true
+    },
+    {
+      "id": 72,
+      "size_mm": 15,
+      "finger": "right gripper inner finger",
+      "set_size_mm": 15,
+      "active": true
+    },
+    {
+      "id": 73,
+      "size_mm": 15,
+      "finger": "right gripper outer finger",
+      "set_size_mm": 15,
+      "active": true
+    }
+  ],
+  "print": {
+    "dpi": 300,
+    "quiet_zone_mm": 5,
+    "scale_percent": 100
+  },
+  "mounting": {
+    "world_origin": "board A pattern upper-left, x right, y down, z right-handed",
+    "board_A": "flat on table; immobilize throughout calibration and use",
+    "board_B": "rigid inclined support, about 35 degrees; fixed within a session",
+    "finger_surface": "outer face, away from opposing finger's gripping surface",
+    "finger_tip_clearance_mm": 5,
+    "finger_sets": "70-73:15mm active; 74-81 are optional configured alternatives; do not mix sets",
+    "finger_warning": "verify distinct physical IDs; a second ID72 is not evidence of ID73",
+    "omitted_default_markers": "ID60/61 base markers are replaced by head FK plus the chain; ID62/64 gripper-body markers duplicate finger constraints; flange placement is difficult to keep flat"
+  },
+  "sources": [
+    "evidence/piper-calib-targets-20261020/targets_spec.json",
+    "evidence/piper-calib-targets-20261020/make_placement_pdf.py",
+    "evidence/piper-finger-markers-20261021/finger_markers_spec.json"
+  ]
+}

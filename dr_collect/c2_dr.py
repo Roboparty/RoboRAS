@@ -1,12 +1,16 @@
 """C2 域随机化：每条轨迹的 16 维几何扰动（每臂：基座 6 + J2–J5 零位 4 + 腕部相机安装 6）。
 mode: '0' / '1' / '2' / '4' …（标定协方差的倍数 γ）或 'hand'（人工范围，同样只作用在这 16 维）。
 同一个 seed 在各 γ 下用同一组标准正态数，只是倍数不同。'fix1'…'fix6'：固定偏差，所有 seed 相同。"""
-import hashlib, json
+import hashlib, json, os
 from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation as R
-RT = json.loads((Path(__file__).resolve().parent / 'dr16_runtime.json').read_text())
 F = np.diag([1., -1., -1., 1.])
+
+
+def _load_rt():
+    path = Path(os.environ.get('ROBORAS_DR16_RUNTIME', Path(__file__).resolve().parent / 'dr16_runtime.json'))
+    return json.loads(path.read_text())
 
 
 def _pose(v):
@@ -66,6 +70,7 @@ def record(seed, mode):
         k = int(mode[3:]); assert 1 <= k <= 6; fixed = k if k <= 4 else k-4; gamma = 1. if k <= 4 else 2.
     else:
         gamma = None if hand else float(mode)
+    RT = _load_rt()
     rec = dict(schema='shake-calibration-dr/1', group='calib-dr', applied=hand or gamma > 0,
                c2_dr=dict(mode=mode, dims_per_arm=16, calibrated_params_per_arm=73, runtime=RT['note']), arms={}, cameras={},
                omitted=['link 18', 'gravity 2', 'backlash 6', 'intrinsics 7', 'controller', 'gripper', 'tool mount', 'head camera', 'focal'])

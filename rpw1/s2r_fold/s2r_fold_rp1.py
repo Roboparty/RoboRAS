@@ -2,7 +2,9 @@
 Layout recovered from exp_rp1_static_v2.py: base 6 | mount x3 roles 18 | zero 16 | link 48 | backlash 16 | boardB 6 | intr x3 12 | e4 6 = 128.
 nu = boardB (6) + e4 board deformation (6); no capture rounds in this synthetic set. theta = base + zero (22), as in his row."""
 import sys, json, math, numpy as np; sys.path.insert(0, '/tmp/s2rfold')
-from manifold_core import s2r_orthogonal_equivalent_projection
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from core.manifold_core import s2r_orthogonal_equivalent_projection
 d = np.load('/tmp/s2rfold/rp1/s2r_artifact_rp1.npz'); G = d['G_fl']; V = d['V_god']; x = d['x_hat'][d['idx_act']]; ia = d['idx_act']
 assert list(d['zero_sl']) == [24, 40] and list(d['base_sl']) == [0, 6] and len(ia) == 128 and (ia == np.arange(128)).all()
 L = dict(base=(0, 6), mount=(6, 24), zero=(24, 40), link=(40, 88), backlash=(88, 104), boardB=(104, 110), intr=(110, 122), e4=(122, 128))

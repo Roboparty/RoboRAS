@@ -1,0 +1,26 @@
+"""每臂驱动契约：SI 单位；读取与运动指令分离。"""
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+
+@dataclass(frozen=True)
+class RobotState:
+    arm: str
+    joint_names: tuple[str, ...]
+    q_rad: tuple[float, ...]
+    gripper_opening_m: float | None
+    timestamp_s: float
+    clock: str
+    raw: dict
+
+
+@runtime_checkable
+class RobotDriver(Protocol):
+    def connect(self) -> None: ...
+    def read_state(self) -> RobotState: ...
+    def move_j(self, target, speed_percent: int): ...
+    def move_gripper(self, opening_m: float, *, effort: float): ...
+    def home(self): ...
+    def stop(self) -> None: ...
+    def query_firmware_limits(self) -> list[dict]: ...
+    def close(self) -> None: ...

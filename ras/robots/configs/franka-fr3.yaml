@@ -1,0 +1,109 @@
+schema: embodiedreal2sim/robot-spec/1
+name: franka-fr3
+model: franka-fr3
+implementation: template
+units:
+  length: m
+  angle: rad
+  time: s
+arms:
+  arm:
+    joints:
+    - name: fr3_joint1
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: fr3_joint2
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: fr3_joint3
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: fr3_joint4
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: fr3_joint5
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: fr3_joint6
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    - name: fr3_joint7
+      lower_rad: null
+      upper_rad: null
+      max_velocity_rad_s: null
+      max_acceleration_rad_s2: null
+      limit_source: manufacturer
+    kinematics:
+      type: urdf
+      path: null
+      base_link: fr3_link0
+      tip_link: fr3_link7
+    home_rad: null
+    gripper:
+      driver: null
+      max_opening_m: null
+      command_units: null
+      feedback_units: null
+      finger_mappings: null
+      T_link_gripper: null
+      effort_unit: N
+cameras:
+  wrist:
+    role: wrist
+    parent: fr3_link7
+    driver: null
+    serial: null
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+    wrist_geometry:
+      housing:
+        mesh: null
+        units: m
+        T_parent_mesh: null
+        collision_mesh: null
+      connector:
+        mesh: null
+        units: m
+        T_parent_mesh: null
+        collision_mesh: null
+      T_housing_camera_cv: null
+  external:
+    role: external
+    parent: world
+    driver: null
+    serial: null
+    K: null
+    D: null
+    T_parent_camera_cv: null
+    intrinsics_file: null
+mobile_base: null
+control_modes:
+- joint_position
+sdk:
+  extra: franka
+  packages:
+  - pylibfranka
+  native: libfranka / FCI
+  state: 'Robot.readOnce: RobotState.q, time; Gripper.readOnce: width'
+  command: Robot.control joint-position callback; Gripper.move/homing/stop
+  source_url: https://frankarobotics.github.io/libfranka/

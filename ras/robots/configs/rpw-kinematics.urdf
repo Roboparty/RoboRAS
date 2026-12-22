@@ -1,0 +1,279 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="rpw_manufacturer_kinematics_only">
+  <!--Kinematic extraction only; no mesh, mass or collision model. Source SHA256 a2738a39132e3928006253d84eaed42d196288ea352d2ca4dfe2205e594fcf50-->
+  <link name="Arm_L1_Link" />
+  <link name="Arm_L2_Link" />
+  <link name="Arm_L3_Link" />
+  <link name="Arm_L4_Link" />
+  <link name="Arm_L5_Link" />
+  <link name="Arm_L6_Link" />
+  <link name="Arm_L7_Link" />
+  <link name="Arm_R1_Link" />
+  <link name="Arm_R2_Link" />
+  <link name="Arm_R3_Link" />
+  <link name="Arm_R4_Link" />
+  <link name="Arm_R5_Link" />
+  <link name="Arm_R6_Link" />
+  <link name="Arm_R7_Link" />
+  <link name="C1_Link" />
+  <link name="C2_Link" />
+  <link name="C3_Link" />
+  <link name="C4_Link" />
+  <link name="C5_Link" />
+  <link name="C6_Link" />
+  <link name="C7_Link" />
+  <link name="C8_Link" />
+  <link name="Head_J1_Link" />
+  <link name="Head_J2_Link" />
+  <link name="IMU_Link" />
+  <link name="Leg_J1_Link" />
+  <link name="Leg_J2_Link" />
+  <link name="Leg_J3_Link" />
+  <link name="Leg_J4_Link" />
+  <link name="Leg_J5_Link" />
+  <link name="Leg_J6_Link" />
+  <link name="XJ_Link" />
+  <link name="YLD_Link" />
+  <link name="ZLD_Link" />
+  <link name="base_link" />
+  <link name="flange_L" />
+  <link name="flange_R" />
+  <joint name="ZLD" type="fixed">
+    <origin xyz="0.22097 0.2007 0.36602" rpy="0.1322 -0.19146 2.6076" />
+    <parent link="base_link" />
+    <child link="ZLD_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="YLD" type="fixed">
+    <origin xyz="-0.22097 -0.2007 0.36602" rpy="0.1322 -0.19146 -0.53402" />
+    <parent link="base_link" />
+    <child link="YLD_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C1" type="fixed">
+    <origin xyz="-0.17391 -0.2725 0.22896" rpy="1.5708 0 0" />
+    <parent link="base_link" />
+    <child link="C1_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C2" type="fixed">
+    <origin xyz="0.17397 -0.2725 0.22859" rpy="1.5708 0 0" />
+    <parent link="base_link" />
+    <child link="C2_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C3" type="fixed">
+    <origin xyz="0.32715 -0.18131 0.22859" rpy="1.5708 0 1.2399" />
+    <parent link="base_link" />
+    <child link="C3_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C4" type="fixed">
+    <origin xyz="0.32715 0.18131 0.22859" rpy="1.5708 0 1.9017" />
+    <parent link="base_link" />
+    <child link="C4_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C5" type="fixed">
+    <origin xyz="0.17397 0.2725 0.22859" rpy="1.5708 0 3.1416" />
+    <parent link="base_link" />
+    <child link="C5_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C6" type="fixed">
+    <origin xyz="-0.17391 0.2725 0.22896" rpy="1.5708 0 -3.1416" />
+    <parent link="base_link" />
+    <child link="C6_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C7" type="fixed">
+    <origin xyz="-0.32119 0.17219 0.22858" rpy="1.5708 0 -1.7285" />
+    <parent link="base_link" />
+    <child link="C7_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="C8" type="fixed">
+    <origin xyz="-0.32119 -0.17219 0.22858" rpy="1.5708 0 -1.413" />
+    <parent link="base_link" />
+    <child link="C8_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="IMU" type="fixed">
+    <origin xyz="0 0 0.1" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="IMU_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="XJ" type="fixed">
+    <origin xyz="0.34185 0.0175 0.199" rpy="1.5708 0 1.5708" />
+    <parent link="base_link" />
+    <child link="XJ_Link" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="Leg_J1_Joint" type="revolute">
+    <origin xyz="0.107 0 0.16" rpy="1.5708 0 1.5708" />
+    <parent link="base_link" />
+    <child link="Leg_J1_Link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.191986218" upper="0.191986218" effort="217" velocity="3.560471674" />
+  </joint>
+  <joint name="Leg_J2_Joint" type="revolute">
+    <origin xyz="0 0.15 0" rpy="3.1416 0 3.1416" />
+    <parent link="Leg_J1_Link" />
+    <child link="Leg_J2_Link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.570796327" upper="1.570796327" effort="217" velocity="3.560471674" />
+  </joint>
+  <joint name="Leg_J3_Joint" type="revolute">
+    <origin xyz="0 0.3 0" rpy="0 0 0" />
+    <parent link="Leg_J2_Link" />
+    <child link="Leg_J3_Link" />
+    <axis xyz="1 0 0" />
+    <limit lower="-2.443460953" upper="1.047197551" effort="217" velocity="3.560471674" />
+  </joint>
+  <joint name="Leg_J4_Joint" type="revolute">
+    <origin xyz="-0.012708 0.29 0" rpy="-1.5708 0 1.5708" />
+    <parent link="Leg_J3_Link" />
+    <child link="Leg_J4_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-0.959931089" upper="1.919862177" effort="108" velocity="3.560471674" />
+  </joint>
+  <joint name="Leg_J5_Joint" type="revolute">
+    <origin xyz="-0.002241 0.074501 -0.012708" rpy="0 1.5708 0" />
+    <parent link="Leg_J4_Link" />
+    <child link="Leg_J5_Link" />
+    <axis xyz="0 -1 0" />
+    <limit lower="-0.523598776" upper="0.523598776" effort="108" velocity="5.235987756" />
+  </joint>
+  <joint name="Leg_J6_Joint" type="revolute">
+    <origin xyz="0 -0.075 0.24" rpy="0 0 -1.5708" />
+    <parent link="Leg_J5_Link" />
+    <child link="Leg_J6_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-2.967059728" upper="2.967059728" effort="108" velocity="5.235987756" />
+  </joint>
+  <joint name="Head_J1_joint" type="revolute">
+    <origin xyz="0 0 0.39" rpy="0 0 -1.5708" />
+    <parent link="Leg_J6_Link" />
+    <child link="Head_J1_Link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.523595776" upper="0.523595776" effort="18" velocity="3.665191429" />
+  </joint>
+  <joint name="Head_J2_Joint" type="revolute">
+    <origin xyz="0 -0.002 -0.009" rpy="0 0 0" />
+    <parent link="Head_J1_Link" />
+    <child link="Head_J2_Link" />
+    <axis xyz="-1 0 0" />
+    <limit lower="-0.523595776" upper="0.523595776" effort="18" velocity="3.665191429" />
+  </joint>
+  <joint name="Arm_R1_Joint" type="revolute">
+    <origin xyz="0 0.2 0.15" rpy="-1.5708 0 3.141592653589793" />
+    <parent link="Leg_J6_Link" />
+    <child link="Arm_R1_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.0194" upper="3.0194" effort="35" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_R2_Joint" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5708 0 0" />
+    <parent link="Arm_R1_Link" />
+    <child link="Arm_R2_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-2.0595" upper="2.0595" effort="35" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_R3_Joint" type="revolute">
+    <origin xyz="0 -0.265 0" rpy="-1.5708 0 0" />
+    <parent link="Arm_R2_Link" />
+    <child link="Arm_R3_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.0194" upper="3.0194" effort="18" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_R4_Joint" type="revolute">
+    <origin xyz="0.018 0 0" rpy="-1.5708 0 3.1416" />
+    <parent link="Arm_R3_Link" />
+    <child link="Arm_R4_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-2.5307" upper="0.7854" effort="18" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_R5_Joint" type="revolute">
+    <origin xyz="0.018 0.25 0" rpy="-1.5708 0 3.1416" />
+    <parent link="Arm_R4_Link" />
+    <child link="Arm_R5_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.0194" upper="3.0194" effort="5.5" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_R6_Joint" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5708 -1.5708 0" />
+    <parent link="Arm_R5_Link" />
+    <child link="Arm_R6_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-1.0472" upper="1.0472" effort="5.5" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_R7_Joint" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5708 -1.5708 0" />
+    <parent link="Arm_R6_Link" />
+    <child link="Arm_R7_Link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.5708" upper="1.5708" effort="5.5" velocity="3.1416" />
+  </joint>
+  <joint name="flange_R_joint" type="fixed">
+    <origin xyz="0 -0.087 0" rpy="1.5708 -1.5708 0" />
+    <parent link="Arm_R7_Link" />
+    <child link="flange_R" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <joint name="Arm_L1_Joint" type="revolute">
+    <origin xyz="0 -0.2 0.15" rpy="1.5708 0 3.141592653589793" />
+    <parent link="Leg_J6_Link" />
+    <child link="Arm_L1_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.0194" upper="3.0194" effort="35" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_L2_Joint" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5708 0 0" />
+    <parent link="Arm_L1_Link" />
+    <child link="Arm_L2_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-2.0595" upper="2.0595" effort="35" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_L3_Joint" type="revolute">
+    <origin xyz="0 -0.265 0" rpy="-1.5708 0 0" />
+    <parent link="Arm_L2_Link" />
+    <child link="Arm_L3_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.0194" upper="3.0194" effort="18" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_L4_Joint" type="revolute">
+    <origin xyz="0.018 0 0" rpy="-1.5708 0 3.1416" />
+    <parent link="Arm_L3_Link" />
+    <child link="Arm_L4_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-2.5307" upper="0.7854" effort="18" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_L5_Joint" type="revolute">
+    <origin xyz="0.018 0.25 0" rpy="-1.5708 0 3.1416" />
+    <parent link="Arm_L4_Link" />
+    <child link="Arm_L5_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-3.0194" upper="3.0194" effort="5.5" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_L6_Joint" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5708 -1.5708 0" />
+    <parent link="Arm_L5_Link" />
+    <child link="Arm_L6_Link" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-1.0472" upper="1.0472" effort="5.5" velocity="3.1416" />
+  </joint>
+  <joint name="Arm_L7_Joint" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5708 -1.5708 0" />
+    <parent link="Arm_L6_Link" />
+    <child link="Arm_L7_Link" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.5708" upper="1.5708" effort="5.5" velocity="3.1416" />
+  </joint>
+  <joint name="flange_L_joint" type="fixed">
+    <origin xyz="0 -0.087 0" rpy="1.5708 -1.5708 0" />
+    <parent link="Arm_L7_Link" />
+    <child link="flange_L" />
+    <axis xyz="0 0 0" />
+  </joint>
+</robot>

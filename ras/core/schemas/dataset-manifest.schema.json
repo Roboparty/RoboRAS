@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roboparty.ai/rp-real2sim2real/dataset-manifest.schema.json",
+  "title": "dataset manifest：数据生成产物",
+  "description": "训练端只读这份清单就能正确取数，不再依赖口头说明",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "producer",
+    "created_at",
+    "task",
+    "format",
+    "layout",
+    "episodes",
+    "upstream"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "ras/dataset-manifest/1",
+        "rp-real2sim2real/dataset-manifest/1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "producer": {
+      "$ref": "common.schema.json#/$defs/producer"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "name",
+        "domain"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "如 click_bell、shake_bottle"
+        },
+        "domain": {
+          "enum": [
+            "clean",
+            "randomized"
+          ]
+        },
+        "target_object": {
+          "type": "string"
+        },
+        "truncation": {
+          "type": "string",
+          "description": "截断规则，如 first_contact"
+        }
+      }
+    },
+    "format": {
+      "type": "object",
+      "required": [
+        "container"
+      ],
+      "properties": {
+        "container": {
+          "enum": [
+            "hdf5",
+            "lerobot",
+            "npz"
+          ]
+        },
+        "quality": {
+          "type": "string"
+        },
+        "image_codec": {
+          "type": "string"
+        },
+        "index_format": {
+          "enum": [
+            "intact-selection-jsonl",
+            "intact-dataset-index",
+            "robotwin-memmap"
+          ]
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "required": [
+        "state_key",
+        "action_key",
+        "action_semantics",
+        "dims",
+        "cameras",
+        "control_period_s"
+      ],
+      "properties": {
+        "state_key": {
+          "type": "string"
+        },
+        "action_key": {
+          "type": "string"
+        },
+        "action_semantics": {
+          "enum": [
+            "absolute_joint_target_same_row",
+            "absolute_joint_target_next_row",
+            "delta_joint",
+            "ee_pose"
+          ],
+          "description": "same_row：state[k] 与 action[k] 已配对，训练端不得再移位"
+        },
+        "dims": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "gripper_normalization": {
+          "type": "string"
+        },
+        "cameras": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "role"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "control_period_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "language_key": {
+          "type": "string"
+        }
+      }
+    },
+    "episodes": {
+      "type": "object",
+      "required": [
+        "count",
+        "index"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attempted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "execution_attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "index": {
+          "$ref": "common.schema.json#/$defs/relpath",
+          "description": "相对数据集根目录（storage.prefix 指向的目录）的逐条索引文件"
+        },
+        "index_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "by_arm": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "description": "收录只用硬条件；其余超限只记录不拒收",
+      "properties": {
+        "hard_gates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recorded_only": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "allow_unaccepted_robot": {
+      "type": "boolean",
+      "default": false
+    },
+    "upstream": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/upstream"
+        },
+        {
+          "minItems": 1
+        }
+      ]
+    },
+    "consumption": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial"
+          ]
+        },
+        "robot": {
+          "type": [
+            "object",
+            "string",
+            "null"
+          ]
+        },
+        "scene": {
+          "type": [
+            "object",
+            "string",
+            "null"
+          ]
+        },
+        "unsupported_scene": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "task",
+        "randomization",
+        "robot_manifest_sha256",
+        "calib_dr"
+      ],
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "randomization": {
+          "enum": [
+            "clean",
+            "random"
+          ]
+        },
+        "robot_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scene_manifest_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "calib_dr": {
+          "enum": [
+            "off",
+            "on"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "storage": {
+      "$ref": "common.schema.json#/$defs/storage"
+    },
+    "default_package_user_approved": {
+      "type": "string",
+      "pattern": "^[0-9]{8}$",
+      "description": "Explicit user approval date for the SHA-pinned implicit default; does not change package acceptance."
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

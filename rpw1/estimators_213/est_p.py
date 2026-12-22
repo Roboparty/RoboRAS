@@ -10,7 +10,10 @@ Correspondence with exp_rpw1_v2.py (his line logic, our parameter blocks):
   eb       : job 10_zha_empirical_bayes: 3 rounds of MAP; after each, per-camera residual sigma and, per parameter block, prior sd *= clip(max(rms(x/sd), .2), .2, 5).
   lu       : job 09_lu_config_dependent: full fit with prior x 5, then joint corrections dq_j = phi(u)^T w_j, phi = [sin q, cos q] of the first 4 joints of the
              view's own chain (his code uses the first 4 free joints globally, which are all left-arm joints), on the chain's zero joints; w prior 0.04; x fixed."""
-import sys, json, time, collections, math, numpy as np; sys.path.insert(0, '/tmp/rpw')
+import os, sys, json, time, collections, math, numpy as np
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+_OUT = os.environ.get('ROBORAS_RPW1_OUT_DIR', './rpw1_out')
 from scipy.optimize import least_squares
 from model_p import *
 import fit as F
@@ -116,4 +119,4 @@ if x is not None: out['score'] = score(x)
 out['seconds'] = round(time.time() - t0, 1)
 s = out['score']; out['hold_px'] = {c: s[f'{c}/val']['pooled'] for c in CAMS}; out['train_px'] = {c: s[f'{c}/train']['pooled'] for c in CAMS}
 print(meth, json.dumps(out['hold_px']), json.dumps(out['train_px']), out['seconds'], flush=True)
-json.dump(out, open(f'/tmp/rpw/est_{meth}.json', 'w'), indent=1, default=float)
+json.dump(out, open(os.path.join(_OUT, f'est_{meth}.json'), 'w'), indent=1, default=float)

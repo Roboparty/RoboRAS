@@ -1,0 +1,16 @@
+# Core numerical calibration, uncertainty quantification, and scene reconstruction
+numpy>=1.24
+scipy>=1.10
+opencv-python>=4.8
+pyyaml>=6.0
+jsonschema>=4.18
+
+# Optional extras (install as needed):
+# Binary OpenUSD export (.usdc) in scene/build_workcell.py (falls back to ASCII .usda otherwise)
+# usd-core>=23.11
+# Plotting and workspace diagnostics (e.g. piper/calib/plan_finger_markers.py, piper/verify/eval_dynamics_only.py)
+# matplotlib>=3.7
+# Live hardware capture / passive CAN inspection on Piper workstation
+# pyrealsense2>=2.54
+# python-can>=4.3
+# piper_sdk>=0.4

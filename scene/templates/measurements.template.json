@@ -1,0 +1,35 @@
+{
+  "schema": "rp-workcell-measurements/1",
+  "id": "my_measured_workcell",
+  "units": "m",
+  "targets": "targets.json",
+  "intrinsics": "intrinsics.json",
+  "scale_evidence": "Describe printed ChArUco square size, tape-measure method, and date (template numbers are placeholders).",
+  "level_table": true,
+  "images": [
+    {
+      "path": "head_0.png",
+      "landmarks": [],
+      "object_contours_px": {}
+    }
+  ],
+  "table": {
+    "top_corners_board_m": [
+      [-0.6, -0.3, 0.0],
+      [0.8, -0.3, 0.0],
+      [0.8, 0.5, 0.0],
+      [-0.6, 0.5, 0.0]
+    ],
+    "thickness_m": 0.03
+  },
+  "objects": [
+    {
+      "name": "bell",
+      "category": "bell",
+      "dimensions_m": [0.085, 0.085, 0.045],
+      "base_center_board_m": [0.037, -0.142, 0.0],
+      "yaw_deg": 0.0,
+      "graspable": false
+    }
+  ]
+}

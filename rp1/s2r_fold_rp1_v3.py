@@ -1,7 +1,9 @@
 """Table IV RP1 row on the v3 fingertip calibration (same rule 1 as s2r_fold_rp1.py): artifact from rp1_ft3_more.py bounds16 (job 16 + tag mount).
 Layout: his 128 + tag mount ee:left 6 + ee:right 6 = 140. nu = boardB (6) + e4 (6) + tag mounts (12): calibration-only auxiliaries, marginalised. theta = base + zero (22)."""
-import sys, json, math, numpy as np; sys.path.insert(0, os.environ.get('ROBORAS_RP1_EXP_DIR', '.'))
-from manifold_core import s2r_orthogonal_equivalent_projection
+import os, sys, json, math, numpy as np; sys.path.insert(0, os.environ.get('ROBORAS_RP1_EXP_DIR', '.'))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from core.manifold_core import s2r_orthogonal_equivalent_projection
 H = os.environ.get('ROBORAS_RP1_OUT_DIR', '.')
 d = np.load(H + '/s2r_artifact_rp1.npz'); G = d['G_fl']; V = d['V_god']; ia = d['idx_act']; x = d['x_hat'][ia]
 assert len(ia) == 140 and (ia == np.arange(140)).all() and list(d['zero_sl']) == [24, 40]
