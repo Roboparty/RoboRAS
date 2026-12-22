@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real</title>
+<meta name="description" content="Open-source Real2Sim2Real system that brings both the real workstation and its residual error map into simulation: true-to-scale scene reconstruction, external-metrology-free joint calibration, SAEP posterior-driven domain randomization, automated sim data collection, and zero-shot real-world deployment.">
+<meta property="og:title" content="RoboRAS · Real-to-Sim-to-Real with Calibrated Error Maps">
+<meta property="og:description" content="A unified cross-embodiment calibration and posterior-driven domain randomization system for zero-shot sim-to-real transfer.">
+<meta property="og:image" content="https://roboparty.github.io/RoboRAS/media/posters/promo_en.jpg">
+<meta name="theme-color" content="#fbfbfd">
+<link rel="icon" type="image/svg+xml" href="assets/brand/roboras_mark.svg">
+<link rel="stylesheet" href="assets/fonts/inter.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>
+(function(){
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var l = (p === 'zh' || p === 'en') ? p : (localStorage.getItem('roboras_lang') || 'en');
+    if (l === 'zh' || l === 'en') {
+      document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+      document.documentElement.dataset.lang = l;
+    }
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#overview"><span class="i18n-en">Skip to content</span><span class="i18n-zh">跳转到正文</span></a>
+
+<!-- Sticky Frosted-Glass Navbar (RoboHome pattern + persistent EN/中文 switch) -->
+<header class="nav" id="nav">
+  <a class="lab nav-lab" href="https://github.com/Roboparty" target="_blank" rel="noopener"><img src="assets/brand/roboparty_lab.svg" alt="RoboParty Lab"></a>
+  <span class="nav-divider" aria-hidden="true"></span>
+  <a class="nav-mark" href="#top" aria-label="RoboRAS, back to top"><img src="assets/brand/roboras_logo.svg" width="264" height="56" alt="RoboRAS"></a>
+  <nav class="nav-sections" aria-label="Sections">
+    <a href="#overview"><span class="i18n-en">Overview</span><span class="i18n-zh">总览</span></a>
+    <a href="#film"><span class="i18n-en">Film</span><span class="i18n-zh">视频</span></a>
+    <a href="#method"><span class="i18n-en">Method</span><span class="i18n-zh">方法</span></a>
+    <a href="#results"><span class="i18n-en">Results</span><span class="i18n-zh">实验</span></a>
+    <a href="#platforms"><span class="i18n-en">Platforms</span><span class="i18n-zh">跨本体</span></a>
+    <a href="#toolkit"><span class="i18n-en">Code</span><span class="i18n-zh">开源</span></a>
+    <a href="#cite"><span class="i18n-en">Citation</span><span class="i18n-zh">引用</span></a>
+  </nav>
+  <div class="lang-toggle" role="group" aria-label="Language switch">
+    <button type="button" data-lang-btn="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang-btn="zh" aria-pressed="false">中文</button>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <a class="lab hero-lab" href="https://github.com/Roboparty" target="_blank" rel="noopener"><img src="assets/brand/roboparty_lab.svg" alt="RoboParty Lab"></a>
+        <div class="hero-eyebrow">
+          <span class="i18n-en">Open-Source Real2Sim2Real System</span>
+          <span class="i18n-zh">开源 Real2Sim2Real 系统</span>
+        </div>
+        <h1 class="hero-wordmark"><span class="wm-robo">Robo</span><span class="wm-ras">RAS</span></h1>
+        <p class="tagline">
+          <span class="i18n-en">Bring the real workstation—and its residual error map—into simulation.</span>
+          <span class="i18n-zh">把真实工作站和“残余误差地图”一起搬进仿真</span>
+        </p>
+        <p class="subline">
+          <span class="i18n-en">One end-to-end R2S2R system linking true-to-scale scene reconstruction, external-metrology-free joint calibration, SAEP posterior-driven domain randomization, automated simulation data collection, and zero-shot real-world deployment.</span>
+          <span class="i18n-zh">无需动捕等外部测量设备，把实测尺寸场景建模、运动学–相机–控制联合自标定、SAEP 等效投影域随机化、大规模自动化仿真数采与零样本真机部署串成完整闭环。</span>
+        </p>
+        <div class="links">
+          <a class="btn primary" href="#film">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span class="i18n-en">Watch the film</span><span class="i18n-zh">观看宣传片</span>
+          </a>
+          <a class="btn" href="https://arxiv.org/abs/2612.12589" target="_blank" rel="noopener">
+            <span class="i18n-en">Paper (arXiv)</span><span class="i18n-zh">论文 (arXiv)</span>
+          </a>
+          <a class="btn" href="https://github.com/Roboparty/RoboRAS" target="_blank" rel="noopener">
+            <span class="i18n-en">Code on GitHub</span><span class="i18n-zh">开源代码</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 2x2 Live Preview Mosaic -->
+      <div class="hero-mosaic" aria-label="Live pipeline previews">
+        <a class="mosaic-tile" href="#method" data-jump-step="1">
+          <video muted loop playsinline preload="none" data-loop poster="media/posters/hero_scene.jpg" data-src="media/loops/hero_scene.mp4" aria-label="Scene reconstruction sim-to-real alignment"></video>
+          <div class="mosaic-label">
+            <span><span class="i18n-en">01 · Scene Real2Sim</span><span class="i18n-zh">01 · 场景重建</span></span>
+            <span class="plat"><span class="i18n-en">1 Photo + Tape</span><span class="i18n-zh">照片+卷尺</span></span>
+          </div>
+        </a>
+        <a class="mosaic-tile" href="#method" data-jump-step="2">
+          <video muted loop playsinline preload="none" data-loop poster="media/posters/hero_calib.jpg" data-src="media/loops/hero_calib.mp4" aria-label="Dynamic closed-loop calibration overlay"></video>
+          <div class="mosaic-label">
+            <span><span class="i18n-en">02 · Joint Calibration</span><span class="i18n-zh">02 · 联合标定</span></span>
+            <span class="plat"><span class="i18n-en">No MoCap</span><span class="i18n-zh">免外设</span></span>
+          </div>
+        </a>
+        <a class="mosaic-tile" href="#method" data-jump-step="4">
+          <video muted loop playsinline preload="none" data-loop data-poster-en="media/posters/dr_en.jpg" data-poster-zh="media/posters/dr_zh.jpg" data-src-en="media/loops/dr_en.mp4" data-src-zh="media/loops/dr_zh.mp4" poster="media/posters/dr_en.jpg" aria-label="SAEP posterior domain randomization sampling"></video>
+          <div class="mosaic-label">
+            <span><span class="i18n-en">03 · SAEP Error Map</span><span class="i18n-zh">03 · 误差地图</span></span>
+            <span class="plat"><span class="i18n-en">γ = 1 DR</span><span class="i18n-zh">免调参 DR</span></span>
+          </div>
+        </a>
+        <a class="mosaic-tile" href="#method" data-jump-step="5">
+          <video muted loop playsinline preload="none" data-loop poster="media/posters/hero_burst.jpg" data-src="media/loops/hero_burst.mp4" aria-label="210-episode automated simulation data collection"></video>
+          <div class="mosaic-label">
+            <span><span class="i18n-en">04 · Sim → Real</span><span class="i18n-zh">04 · 数采迁移</span></span>
+            <span class="plat"><span class="i18n-en">210 Episodes</span><span class="i18n-zh">零样本真机</span></span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="paper-line">
+      <p class="paper-title">RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real</p>
+      <p class="authors">Zengxiang Huang<sup>*</sup>, Zhexiong Wang<sup>*</sup>, Zhengyi Fang, Yuchen Bian, Hanbing Zhang, Qimai Yan, Guangxin Yang, Junhan Sun, Shengze Xu, Jianjie Chen, Haoyang Luo, Rui Song, Mingzhe Liu, Haifeng Zhang<sup>†</sup>, and Qiaozhi Wang<sup>†</sup></p>
+      <p class="authors">
+        <sup>*</sup> <span class="i18n-en">Equal contribution</span><span class="i18n-zh">共同第一作者</span> ·
+        <sup>†</sup> <span class="i18n-en">Corresponding authors</span><span class="i18n-zh">通讯作者</span>:
+        <a href="mailto:wangqiaozhi@roboparty.com">wangqiaozhi@roboparty.com</a>,
+        <a href="mailto:hayfung@tongji.edu.cn">hayfung@tongji.edu.cn</a> ·
+        <a href="https://arxiv.org/abs/2612.12589" target="_blank" rel="noopener">arXiv:2612.12589</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Promo Film Theater -->
+  <section class="section film" id="film" aria-label="Promo film">
+    <div class="wrap">
+      <figure class="film-card">
+        <video id="film-video" controls playsinline preload="metadata"
+               poster="media/posters/promo_en.jpg"
+               src="media/video/roboras_promo_en.mp4"
+               data-poster-en="media/posters/promo_en.jpg"
+               data-poster-zh="media/posters/promo_zh.jpg"
+               data-src-en="media/video/roboras_promo_en.mp4"
+               data-src-zh="media/video/roboras_promo_zh.mp4"
+               aria-label="RoboRAS official promo video"></video>
+        <div class="player-bar">
+          <div class="film-chapters" id="film-chapters" role="group" aria-label="Film chapters">
+            <button class="chap-btn active" type="button" data-seek="0"><span class="t">00:00</span><span class="i18n-en">Overview</span><span class="i18n-zh">总览</span></button>
+            <button class="chap-btn" type="button" data-seek="13"><span class="t">00:13</span><span class="i18n-en">Scene</span><span class="i18n-zh">场景建模</span></button>
+            <button class="chap-btn" type="button" data-seek="30.5"><span class="t">00:31</span><span class="i18n-en">Calibration</span><span class="i18n-zh">联合标定</span></button>
+            <button class="chap-btn" type="button" data-seek="60.57"><span class="t">01:01</span><span class="i18n-en">SAEP DR</span><span class="i18n-zh">域随机化</span></button>
+            <button class="chap-btn" type="button" data-seek="73.57"><span class="t">01:14</span><span class="i18n-en">Sim &amp; Real</span><span class="i18n-zh">数采与真机</span></button>
+          </div>
+          <div class="speed-group" id="film-speeds" role="group" aria-label="Playback speed">
+            <button class="speed-btn" type="button" data-rate="1" aria-pressed="true">1×</button>
+            <button class="speed-btn" type="button" data-rate="1.5" aria-pressed="false">1.5×</button>
+            <button class="speed-btn" type="button" data-rate="2" aria-pressed="false">2×</button>
+          </div>
+        </div>
+        <figcaption>
+          <span class="i18n-en">Full system overview (01:35). Switching <b>EN / 中文</b> in the top bar swaps the video cut seamlessly at the same timestamp.</span>
+          <span class="i18n-zh">系统宣传片（01:35）。点击右上角 <b>EN / 中文</b> 可在当前播放进度无缝切换中英文成片。</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Overview & Headline KPIs -->
+  <section class="section" id="overview">
+    <div class="wrap narrow center">
+      <p class="eyebrow"><span class="i18n-en">Overview</span><span class="i18n-zh">系统总览</span></p>
+      <h2>
+        <span class="i18n-en">Put the real system’s errors inside the training loop.</span>
+        <span class="i18n-zh">把真实系统的误差，直接纳入训练闭环。</span>
+      </h2>
+      <p class="lead">
+        <span class="i18n-en">Policies trained in simulation often drift on hardware not just because rendering or physics looks imperfect, but because scene geometry, robot kinematics, camera mounts, and controller lag were never aligned—and domain randomization ranges are still guessed by hand. RoboRAS replaces both collapsed point estimates and unrealistic wide hand-tuned DR with a calibrated posterior projected directly onto simulator-tunable parameters.</span>
+        <span class="i18n-zh">仿真里训好的策略到真机上一跑就偏，问题不一定只是渲染或物理不够真，也可能是场景、机器人、相机和控制响应没有从一开始对齐，后面的域随机化还要靠经验拍范围。RoboRAS 的重点不是把仿真画得像现场，而是同时给出最优标定值与可信残余不确定度，经 SAEP 等效投影生成“误差地图”，让场景重建、机器人标定和域随机化共同服务于零样本迁回真机。</span>
+      </p>
+    </div>
+
+    <div class="wrap">
+      <div class="kpis" role="list" aria-label="Key numbers from arXiv:2612.12589">
+        <div class="kpi" role="listitem">
+          <span class="kpi-v">−84%</span>
+          <span class="kpi-l"><span class="i18n-en">Reprojection error</span><span class="i18n-zh">重投影误差最高下降</span></span>
+          <span class="kpi-c"><span class="i18n-en">Vs. open-source tools, no external metrology</span><span class="i18n-zh">对比开源工具，零动捕/激光跟踪仪</span></span>
+        </div>
+        <div class="kpi" role="listitem">
+          <span class="kpi-v">68.5→7.3<small>mm</small></span>
+          <span class="kpi-l"><span class="i18n-en">Closed-loop 3D error</span><span class="i18n-zh">闭环 3D 末端误差</span></span>
+          <span class="kpi-c"><span class="i18n-en">Nearly 10× drop; 1.0–2.6 mrad joint RMS</span><span class="i18n-zh">降近一个数量级，关节跟踪 1.0–2.6 mrad</span></span>
+        </div>
+        <div class="kpi" role="listitem">
+          <span class="kpi-v">&lt;2%→93.3%</span>
+          <span class="kpi-l"><span class="i18n-en">90% CI coverage</span><span class="i18n-zh">留出 90% 置信覆盖率</span></span>
+          <span class="kpi-c"><span class="i18n-en">Eliminates up to 105× posterior collapse</span><span class="i18n-zh">消除最高 105× 的后验坍缩</span></span>
+        </div>
+        <div class="kpi" role="listitem">
+          <span class="kpi-v">88%</span>
+          <span class="kpi-l"><span class="i18n-en">Zero-shot real success</span><span class="i18n-zh">零样本真机成功率</span></span>
+          <span class="kpi-c"><span class="i18n-en">100 trials, tuning-free SAEP (vs. 59% hand-tuned)</span><span class="i18n-zh">100 次抓取，免调参 SAEP（手工 DR 59%）</span></span>
+        </div>
+      </div>
+
+      <figure class="paper-fig">
+        <img src="media/paper/fig1_results.png" width="2200" height="695" loading="lazy"
+             alt="Overview of RoboRAS real-to-sim-to-real results: geometric calibration, controller calibration, SAEP domain randomization, and zero-shot real-world pick-and-place success rates.">
+        <figcaption>
+          <b><span class="i18n-en">RoboRAS results overview</span><span class="i18n-zh">RoboRAS 核心结果总览</span></b>
+          <span class="i18n-en"> (paper Fig. 1). (a) Held-out ChArUco corner alignment. (b) Closed-loop controller lag elimination under identical commands. (c) SAEP replaces wide hand-tuned ranges with a calibrated posterior centered on the real robot. (d) Zero-shot real-world pick-and-place success rates (100 trials per scheme).</span>
+          <span class="i18n-zh">（论文 Fig. 1）。(a) 留出视角 ChArUco 角点重投影对齐；(b) 同指令下消除仿真与真机轨迹滞后；(c) SAEP 用围绕真机校准的后验分布替代手工宽范围；(d) 零样本真机抓取放置成功率（每组方案 100 次测试）。</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Method: 5-Stage Scrollytelling + Interactive Compare Slider + Fig. 2 -->
+  <section class="section alt" id="method">
+    <div class="wrap narrow center">
+      <p class="eyebrow"><span class="i18n-en">Method</span><span class="i18n-zh">技术方法</span></p>
+      <h2>
+        <span class="i18n-en">From a real workstation to zero-shot deployment.</span>
+        <span class="i18n-zh">从真实工作站到零样本真机，五步闭环打通。</span>
+      </h2>
+      <p class="lead">
+        <span class="i18n-en">Every stage hands its measured parameters—and honest residual uncertainty—directly to the next.</span>
+        <span class="i18n-zh">场景侧靠一张照片和一把卷尺；机器人侧靠机载相机、两块低成本标定板和指尖标记，逐层传递参数与误差分布。</span>
+      </p>
+    </div>
+
+    <div class="wrap scrolly">
+      <div class="scrolly-media">
+        <div class="stage" id="stage">
+          <video data-step="1" muted loop playsinline preload="none" poster="media/posters/step1_scene.jpg" data-src="media/loops/step1_scene.mp4" class="on" aria-label="Scene reconstruction from one photo and tape measure"></video>
+          <video data-step="2" muted loop playsinline preload="none" poster="media/posters/hero_calib.jpg" data-src="media/loops/hero_calib.mp4" aria-label="Joint kinematic, camera, and control calibration overlay"></video>
+          <video data-step="3" muted loop playsinline preload="none" data-poster-en="media/posters/step3_diff_en.jpg" data-poster-zh="media/posters/step3_diff_zh.jpg" data-src-en="media/loops/step3_diff_en.mp4" data-src-zh="media/loops/step3_diff_zh.mp4" poster="media/posters/step3_diff_en.jpg" aria-label="Point estimate vs calibrated posterior distribution"></video>
+          <video data-step="4" muted loop playsinline preload="none" data-poster-en="media/posters/dr_en.jpg" data-poster-zh="media/posters/dr_zh.jpg" data-src-en="media/loops/dr_en.mp4" data-src-zh="media/loops/dr_zh.mp4" poster="media/posters/dr_en.jpg" aria-label="SAEP equivalent projection and domain randomization sampling"></video>
+          <video data-step="5" muted loop playsinline preload="none" poster="media/posters/hero_burst.jpg" data-src="media/loops/hero_burst.mp4" aria-label="210-episode automated simulation data generation"></video>
+        </div>
+        <div class="stage-bar">
+          <p class="stage-caption" id="stage-caption" aria-live="polite"><b>1 / 5</b> · Scene Real2Sim</p>
+          <div class="stage-pills" id="stage-pills" role="group" aria-label="Jump to method step">
+            <button type="button" data-step-btn="1" class="active">1</button>
+            <button type="button" data-step-btn="2">2</button>
+            <button type="button" data-step-btn="3">3</button>
+            <button type="button" data-step-btn="4">4</button>
+            <button type="button" data-step-btn="5">5</button>
+          </div>
+        </div>
+      </div>
+
+      <ol class="steps" id="method-steps">
+        <li class="step active" data-step="1">
+          <h3>
+            <span class="i18n-en">Scene Real2Sim: one photo &amp; a tape measure</span>
+            <span class="i18n-zh">场景 Real2Sim：一张照片 + 一把卷尺</span>
+          </h3>
+          <p>
+            <span class="i18n-en">In the full workstation pipeline, a single head-camera photo plus tape-measured dimensions build the tabletop scene at metric scale, anchored to calibration board A as the shared world frame.</span>
+            <span class="i18n-zh">用头部相机拍一张工作台照片，配合卷尺实测尺寸，以标定板 A 为统一世界坐标系，按真实比例生成工作台仿真场景。</span>
+          </p>
+        </li>
+        <li class="step" data-step="2">
+          <h3>
+            <span class="i18n-en">Command-decoupled joint calibration (G<sub>s</sub> &amp; G<sub>d</sub>)</span>
+            <span class="i18n-zh">指令接口解耦的联合自标定（G<sub>s</sub> / G<sub>d</sub>）</span>
+          </h3>
+          <p>
+            <span class="i18n-en">Using only onboard cameras, two low-cost ChArUco boards, and fingertip ArUco markers, we partition a bipartite factor graph at the joint-command interface: static manifold MAP estimates kinematics, mounts, and intrinsics, while dynamic identification recovers discrete delay, command-shaping pre-filter, and servo inertia.</span>
+            <span class="i18n-zh">只靠机载相机、两块低成本标定板和指尖标记，在指令接口处将静态与动态因子图解耦：静态子图在乘积流形上联合求解运动学、相机安装与内参；动态子图枚举整数延迟并辨识指令预滤波器与伺服动力学。</span>
+          </p>
+        </li>
+        <li class="step" data-step="3">
+          <h3>
+            <span class="i18n-en">Noise &amp; pose-bias separation (eliminating collapse)</span>
+            <span class="i18n-zh">分离像素噪声与姿态偏差（消除后验坍缩）</span>
+          </h3>
+          <p>
+            <span class="i18n-en">Standard posteriors shrink with tens of thousands of corners and collapse below 2% coverage. By separating homography pixel noise from pose-level shared systematic bias via two-level Godambe covariance and a χ² held-out scale test (κ<sub>max,c</sub>), RoboRAS restores 93.3% coverage with error-to-std ratios near 1.</span>
+            <span class="i18n-zh">常规独立噪声后验会随上万个角点虚假收缩，导致 90% 置信覆盖率塌缩到 &lt;2%。RoboRAS 通过单应性残差分离像素噪声与姿态级共享系统偏差，经二阶矩 Godambe 夹心协方差与留出集 χ² 尺度检验，将覆盖率恢复至 93.3%。</span>
+          </p>
+        </li>
+        <li class="step" data-step="4">
+          <h3>
+            <span class="i18n-en">SAEP: the “residual error map” for DR</span>
+            <span class="i18n-zh">SAEP 等效投影：生成可采样的“残余误差地图”</span>
+          </h3>
+          <p>
+            <span class="i18n-en">High-dimensional hardware errors ψ (link tolerances, bracket deflection, compliance, backlash) cannot all be toggled in a simulator. Sim-Admissible Equivalent Projection (SAEP) uniquely folds their reproducible subspace into simulator-tunable θ̂<sub>eff</sub> and Σ̂<sub>eff</sub>, injecting orthogonal remainders into camera-side bias b<sub>c</sub>.</span>
+            <span class="i18n-zh">连杆公差、支架挠度、柔顺与回差等高维误差无法全部直接放进仿真。SAEP 将其可复现部分最优折叠到仿真器可调参数（θ̂<sub>eff</sub>, Σ̂<sub>eff</sub>），把正交残余折入相机外参扰动 b<sub>c</sub>，避免过窄覆盖不住或手工宽域造出不现实组合。</span>
+          </p>
+        </li>
+        <li class="step" data-step="5">
+          <h3>
+            <span class="i18n-en">Tuning-free sim collection &amp; zero-shot real transfer</span>
+            <span class="i18n-zh">免调参仿真数采与零样本真机部署</span>
+          </h3>
+          <p>
+            <span class="i18n-en">Theorem 1 establishes that the geometric success lower bound is tightest at scale γ = 1—requiring zero manual DR tuning or real-world policy rollouts. One joint sample is drawn per episode to generate large-scale training data in simulation and deploy policies zero-shot onto real robots.</span>
+            <span class="i18n-zh">Theorem 1 证明在尺度因子 γ = 1 时真机成功率下界最紧，无需人工拍范围或真机试错。每个回合从联合误差分布中采样一次，自动化批量采集仿真轨迹，策略直接零样本迁回真机。</span>
+          </p>
+        </li>
+      </ol>
+    </div>
+
+    <!-- Interactive Before / After Compare Slider (RoboHome .compare pattern) -->
+    <div class="wrap compare-section">
+      <div class="center">
+        <div class="tabs compare-tabs" id="compare-tabs" role="tablist" aria-label="Comparison view">
+          <button role="tab" type="button" aria-selected="true" data-cmp="workcell">
+            <span class="i18n-en">Real vs. Calibrated Sim</span><span class="i18n-zh">真机 vs. 标定数字孪生</span>
+          </button>
+          <button role="tab" type="button" aria-selected="false" data-cmp="reproj">
+            <span class="i18n-en">ChArUco Reprojection (20.1 → 1.8 px)</span><span class="i18n-zh">角点重投影（20.1 → 1.8 px）</span>
+          </button>
+        </div>
+      </div>
+
+      <figure class="compare" id="compare-slider" style="--pos: 50%;">
+        <div class="compare-frame">
+          <img id="cmp-after" src="media/compare/workcell_sim.jpg" alt="Calibrated digital twin simulation view" loading="lazy">
+          <div class="compare-before">
+            <img id="cmp-before" src="media/compare/workcell_real.jpg" alt="Real head camera view" loading="lazy">
+          </div>
+          <div class="compare-handle" aria-hidden="true"></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Drag to compare before and after">
+          <span class="compare-label l" id="cmp-label-l"><span class="i18n-en">Real head camera</span><span class="i18n-zh">真机头部相机</span></span>
+          <span class="compare-label r" id="cmp-label-r"><span class="i18n-en">Calibrated sim twin</span><span class="i18n-zh">联合标定仿真</span></span>
+        </div>
+        <figcaption id="cmp-caption">
+          <span class="i18n-en">Drag (or swipe) to compare the real dual-arm Piper view with its joint-calibrated digital twin under identical commands (same camera).</span>
+          <span class="i18n-zh">左右拖动或滑动对比：同一头部相机视角下，双臂 Piper 真机画面与联合标定数字孪生的像素级重合。</span>
+        </figcaption>
+      </figure>
+
+      <figure class="paper-fig">
+        <img src="media/paper/fig2_overview.png" width="2200" height="1021" loading="lazy"
+             alt="RoboRAS system architecture diagram: self-collected data, command-decoupled real-to-sim calibration with Godambe covariance, and SAEP sim-to-real transfer.">
+        <figcaption>
+          <b><span class="i18n-en">RoboRAS pipeline architecture</span><span class="i18n-zh">RoboRAS 系统架构图</span></b>
+          <span class="i18n-en"> (paper Fig. 2). (a) Self-collected static ChArUco views and dynamic excitation trajectories. (b) Static manifold MAP with bias-separated Godambe / χ² uncertainty calibration and dynamic identification, decoupled at the joint-command interface. (c) SAEP maps the calibrated posterior onto simulator-tunable parameters for tuning-free joint DR (γ = 1).</span>
+          <span class="i18n-zh">（论文 Fig. 2）。(a) 自采静态标定板视角与动态激励轨迹；(b) 指令接口解耦的静态流形 MAP、偏差分离 Godambe 不确定度校准及动态辨识；(c) SAEP 等效投影生成免调参联合域随机化分布（γ = 1）。</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Quantitative Results -->
+  <section class="section" id="results">
+    <div class="wrap narrow center">
+      <p class="eyebrow"><span class="i18n-en">Results</span><span class="i18n-zh">实验结果</span></p>
+      <h2>
+        <span class="i18n-en">Higher accuracy, honest uncertainty, 88% zero-shot transfer.</span>
+        <span class="i18n-zh">标定更准、误差分布可信、真机零样本直达 88%。</span>
+      </h2>
+      <p class="lead">
+        <span class="i18n-en">Evaluated across three tree-structured embodiments—dual-arm Piper, wheeled-arm Luna (RPW1), and humanoid RP1—plus 100 real-world ACT pick-and-place trials per randomization scheme.</span>
+        <span class="i18n-zh">横跨双臂 Piper、轮臂 Luna（RPW1）、人形 RP1 三类构型验证；零样本真机迁移在 Piper 上用 ACT 策略对每组随机化方案各实测 100 次。</span>
+      </p>
+    </div>
+
+    <div class="wrap">
+      <!-- Visual bar chart of Fig. 1(d) real-world success rate -->
+      <div class="bar-card" aria-label="Real-world pick-and-place success rates (100 trials per scheme)">
+        <div class="bar-head">
+          <h3>
+            <span class="i18n-en">Zero-shot real-world pick-and-place (Dual-Arm Piper · ACT)</span>
+            <span class="i18n-zh">零样本真机抓取放置成功率（双臂 Piper · ACT）</span>
+          </h3>
+          <span class="chip teal"><span class="i18n-en">100 real trials / scheme</span><span class="i18n-zh">每组方案 100 次真机实测</span></span>
+        </div>
+        <div class="bars">
+          <div class="bar-row">
+            <span class="bar-label"><span class="i18n-en">Hand-tuned DR</span><span class="i18n-zh">手工拍范围 DR</span></span>
+            <div class="bar-track"><div class="bar-fill" style="--w: 59%"></div></div>
+            <span class="bar-val">59%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label"><span class="i18n-en">LSQ posterior (I<sub>η</sub><sup>−1</sup>)</span><span class="i18n-zh">坍缩后验 (I<sub>η</sub><sup>−1</sup>)</span></span>
+            <div class="bar-track"><div class="bar-fill" style="--w: 73%"></div></div>
+            <span class="bar-val">73%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label"><span class="i18n-en">No randomization</span><span class="i18n-zh">无域随机化</span></span>
+            <div class="bar-track"><div class="bar-fill" style="--w: 74%"></div></div>
+            <span class="bar-val">74%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label"><span class="i18n-en">16-D direct truncation</span><span class="i18n-zh">16 维直接截断</span></span>
+            <div class="bar-track"><div class="bar-fill" style="--w: 76%"></div></div>
+            <span class="bar-val">76%</span>
+          </div>
+          <div class="bar-row ours">
+            <span class="bar-label"><b>RoboRAS (SAEP, γ = 1)</b></span>
+            <div class="bar-track"><div class="bar-fill ours" style="--w: 88%"></div></div>
+            <span class="bar-val ours">88%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Segmented Tabs for Paper Tables 3, 2, 1 -->
+      <div class="center">
+        <div class="tabs" id="result-tabs" role="tablist" aria-label="Paper result tables">
+          <button role="tab" type="button" aria-selected="true" data-rtab="saep">
+            <span class="i18n-en">SAEP Projection (Tab. 3)</span><span class="i18n-zh">SAEP 等效投影 (表 3)</span>
+          </button>
+          <button role="tab" type="button" aria-selected="false" data-rtab="cov">
+            <span class="i18n-en">90% Coverage (Tab. 2)</span><span class="i18n-zh">置信覆盖率 (表 2)</span>
+          </button>
+          <button role="tab" type="button" aria-selected="false" data-rtab="acc">
+            <span class="i18n-en">Cross-Embodiment (Tab. 1)</span><span class="i18n-zh">跨本体标定精度 (表 1)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel: Table 3 (SAEP) -->
+      <div class="result-panel" data-rpanel="saep">
+        <div class="table-wrap compact">
+          <table class="results metrics">
+            <caption>
+              <b><span class="i18n-en">Table 3 · Workspace geometric mismatch after reduction to simulator-tunable parameters</span><span class="i18n-zh">表 3 · 降维到仿真可调参数后的工作空间几何失配</span></b>
+              <span class="i18n-en"> (mm / mrad, lower is better). SAEP captures up to 95.2% of variance and cuts orientation mismatch by 62%–79% vs. direct truncation.</span>
+              <span class="i18n-zh">（单位 mm / mrad，越低越好）。SAEP 最高捕获 95.2% 工作空间方差，姿态失配较直接截断降低 62%–79%。</span>
+            </caption>
+            <thead>
+              <tr>
+                <th><span class="i18n-en">Platform (Dim.)</span><span class="i18n-zh">平台（维度压缩）</span></th>
+                <th><span class="i18n-en">Var. Capt.</span><span class="i18n-zh">方差捕获</span></th>
+                <th><span class="i18n-en">Direct Trunc.</span><span class="i18n-zh">直接截断</span></th>
+                <th class="o">SAEP (Ours)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Piper left (73 → 16)</td><td>70.5%</td><td>5.01 / 12.31</td><td class="o"><b>2.48 / 4.70</b></td></tr>
+              <tr><td>Piper right (73 → 16)</td><td>62.5%</td><td>4.71 / 20.46</td><td class="o"><b>4.11 / 6.75</b></td></tr>
+              <tr><td>Luna (213 → 52)</td><td>70.8%</td><td>6.62 / 36.79</td><td class="o"><b>4.95 / 7.88</b></td></tr>
+              <tr><td>RP1 (140 → 22)</td><td>95.2%</td><td>13.72 / 39.33</td><td class="o"><b>5.42 / 11.25</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel: Table 2 (Uncertainty Coverage) -->
+      <div class="result-panel" data-rpanel="cov" hidden>
+        <div class="table-wrap compact">
+          <table class="results metrics">
+            <caption>
+              <b><span class="i18n-en">Table 2 · Held-out 90% confidence coverage (Cov.) and error-to-std ratio</span><span class="i18n-zh">表 2 · 留出集 90% 置信覆盖率（Cov.）与误差/标准差比（Ratio）</span></b>
+              <span class="i18n-en"> (Ratio = 1 is ideal). Independent-noise posteriors collapse below 2% (up to 105× underestimation); RoboRAS restores 93.3% overall.</span>
+              <span class="i18n-zh">（Ratio 越接近 1 越理想）。独立噪声后验坍缩至 &lt;2%（最高低估 105×）；RoboRAS 恢复至整体 93.3%。</span>
+            </caption>
+            <thead>
+              <tr>
+                <th rowspan="2"><span class="i18n-en">Platform (Samples)</span><span class="i18n-zh">平台（留出样本）</span></th>
+                <th colspan="2"><span class="i18n-en">Indep.-Noise Post.</span><span class="i18n-zh">独立噪声后验</span></th>
+                <th colspan="2" class="o">RoboRAS (Prop. 1)</th>
+              </tr>
+              <tr>
+                <th>Cov.</th><th>Ratio</th><th class="o">Cov.</th><th class="o">Ratio</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Piper 10 arms (137)</td><td>0.0%</td><td>104.9</td><td class="o"><b>91.2%</b></td><td class="o"><b>1.01</b></td></tr>
+              <tr><td>Luna (59 views)</td><td>1.7%</td><td>5.18</td><td class="o"><b>98.3%</b></td><td class="o"><b>0.78</b></td></tr>
+              <tr><td>RP1, camera (33)</td><td>0.0%</td><td>18.4</td><td class="o"><b>97.0%</b></td><td class="o"><b>0.92</b></td></tr>
+              <tr><td>RP1, dynamics (24)</td><td>0.0%</td><td>15.03</td><td class="o"><b>87.5%</b></td><td class="o"><b>1.16</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel: Table 1 (Cross-Embodiment Accuracy) -->
+      <div class="result-panel" data-rpanel="acc" hidden>
+        <div class="table-wrap">
+          <table class="results">
+            <caption>
+              <b><span class="i18n-en">Table 1 · Cross-embodiment calibration accuracy</span><span class="i18n-zh">表 1 · 跨本体联合标定精度对比</span></b>
+              <span class="i18n-en">. Wrist and Head report held-out camera reprojection RMS (px); Flange denotes 3D position error (mm). Bold marks best per column.</span>
+              <span class="i18n-zh">。Wrist / Head 为留出相机重投影 RMS（px）；Flange 为 3D 位置误差（mm）。加粗为列最优。</span>
+            </caption>
+            <thead>
+              <tr>
+                <th rowspan="2"><span class="i18n-en">Method</span><span class="i18n-zh">方法</span></th>
+                <th colspan="3"><span class="i18n-en">Dual-Arm Piper</span><span class="i18n-zh">双臂 Piper</span></th>
+                <th colspan="3"><span class="i18n-en">Wheeled-Arm Luna</span><span class="i18n-zh">轮臂 Luna</span></th>
+                <th colspan="3"><span class="i18n-en">Humanoid RP1</span><span class="i18n-zh">人形 RP1</span></th>
+              </tr>
+              <tr>
+                <th>Wrist</th><th>Head</th><th>Flange</th>
+                <th>Wrist</th><th>Head</th><th>Flange</th>
+                <th>Wrist</th><th>Head</th><th>Flange</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group"><td colspan="10"><span class="i18n-en">Existing calibration tools and joint baselines</span><span class="i18n-zh">现有标定工具与联合基线</span></td></tr>
+              <tr><td>OpenCV hand-eye</td><td>12.91</td><td>15.32</td><td>14.52</td><td>17.28</td><td>0.79</td><td>46.53</td><td>58.22</td><td>242.68</td><td>13.07</td></tr>
+              <tr><td>ETH hand-eye toolbox</td><td>15.92</td><td>14.17</td><td>18.03</td><td>20.25</td><td>1.12</td><td>46.19</td><td>28.24</td><td>33.00</td><td>14.43</td></tr>
+              <tr><td>Industrial Calibration</td><td>12.61</td><td>11.40</td><td>12.61</td><td>5.29</td><td>0.41</td><td>31.72</td><td>11.18</td><td>2.23</td><td>11.70</td></tr>
+              <tr><td>Probabilistic AX=YB</td><td>13.48</td><td>14.55</td><td>14.19</td><td>16.03</td><td>0.77</td><td>50.93</td><td>45.93</td><td>230.59</td><td>12.33</td></tr>
+              <tr><td>Excalibur</td><td>13.45</td><td>14.51</td><td>14.71</td><td>13.98</td><td>0.76</td><td>52.53</td><td>25.26</td><td>90.47</td><td>13.52</td></tr>
+              <tr><td>Certifiable RWHEC</td><td>13.24</td><td>14.80</td><td>14.76</td><td>17.01</td><td>0.80</td><td>54.02</td><td>48.59</td><td>221.18</td><td>13.42</td></tr>
+              <tr><td>Two-step (cam → kin)</td><td>18.76</td><td>13.57</td><td>13.24</td><td>10.32</td><td>0.57</td><td>20.45</td><td>9.82</td><td>2.23</td><td>10.85</td></tr>
+              <tr><td>robot_calibration</td><td>6.46</td><td>17.72</td><td>16.45</td><td>4.54</td><td>0.46</td><td>38.37</td><td>9.32</td><td>2.51</td><td>6.92</td></tr>
+              <tr><td>FIGAROH</td><td>6.72</td><td>11.11</td><td>14.14</td><td>14.26</td><td>0.63</td><td>77.92</td><td>8.25</td><td>2.14</td><td>10.56</td></tr>
+              <tr><td>Conventional joint LSQ</td><td>5.35</td><td>7.01</td><td>9.99</td><td>1.02</td><td>0.33</td><td>15.73</td><td>8.73</td><td>2.49</td><td><b>6.38</b></td></tr>
+              <tr class="group"><td colspan="10"><span class="i18n-en">Statistical estimators under the identical forward model</span><span class="i18n-zh">同一前向模型下的统计估计器</span></td></tr>
+              <tr><td>Config-dependent kin.</td><td>10.07</td><td>12.74</td><td>11.18</td><td><b>0.71</b></td><td><b>0.25</b></td><td>9.23</td><td>12.75</td><td>2.63</td><td>8.43</td></tr>
+              <tr><td>Alternating BA</td><td>6.02</td><td>8.50</td><td>11.63</td><td>2.19</td><td>0.83</td><td>11.71</td><td>7.65</td><td><b>2.01</b></td><td>7.29</td></tr>
+              <tr><td>Tikhonov</td><td>5.28</td><td>6.60</td><td>6.57</td><td>1.16</td><td>1.61</td><td><b>8.02</b></td><td>7.69</td><td>2.49</td><td>7.81</td></tr>
+              <tr><td>Empirical Bayes</td><td>5.03</td><td>6.77</td><td>6.02</td><td>0.72</td><td><b>0.25</b></td><td>9.02</td><td>7.56</td><td>2.39</td><td>7.82</td></tr>
+              <tr class="ours"><td>RoboRAS (Ours)</td><td><b>4.73</b></td><td><b>6.58</b></td><td><b>5.93</b></td><td>0.72</td><td><b>0.25</b></td><td>8.28</td><td><b>7.53</b></td><td>2.36</td><td>6.87</td></tr>
+            </tbody>
+          </table>
+          <p class="table-notes">
+            <span class="i18n-en">Dynamic identification (G<sub>d</sub>) additionally reduces joint tracking error to 1.0–2.6 mrad across platforms (1.03 mrad on RP1 vs. 57.3–263.6 mrad for nominal and recent actuator/controller baselines) and cuts closed-loop 3D flange error from 68.52 to 7.34 mm.</span>
+            <span class="i18n-zh">动态辨识（G<sub>d</sub>）另将各平台关节跟踪误差降至 1.0–2.6 mrad（RP1 上为 1.03 mrad，对比基线 57.3–263.6 mrad），闭环 3D 末端误差由 68.52 mm 降至 7.34 mm。</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- RoboHome-style capability comparison table -->
+      <h3 class="sub center">
+        <span class="i18n-en">How RoboRAS compares</span>
+        <span class="i18n-zh">与其他 R2S2R 路线对比</span>
+      </h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="i18n-en">Approach</span><span class="i18n-zh">方案类别</span></th>
+              <th><span class="i18n-en">No ext. metrology</span><span class="i18n-zh">免外部测量设备</span></th>
+              <th><span class="i18n-en">Joint kin.+cam.+ctrl.</span><span class="i18n-zh">联合运动学/相机/控制</span></th>
+              <th><span class="i18n-en">Calibrated uncertainty</span><span class="i18n-zh">经检验不确定度</span></th>
+              <th><span class="i18n-en">Tuning-free DR</span><span class="i18n-zh">免调参 DR</span></th>
+              <th><span class="i18n-en">Zero real rollouts</span><span class="i18n-zh">零真机策略试错</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="i18n-en">Hand-eye toolboxes (OpenCV / ETH)</span><span class="i18n-zh">常规手眼标定工具</span></td><td class="y">✓</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td></tr>
+            <tr><td><span class="i18n-en">Full-chain kinematic calibration</span><span class="i18n-zh">全链运动学标定</span></td><td class="p">◐</td><td class="p">◐</td><td class="n">✗</td><td class="n">✗</td><td class="y">✓</td></tr>
+            <tr><td><span class="i18n-en">Actuator / controller SysID</span><span class="i18n-zh">执行器 / 控制器辨识</span></td><td class="y">✓</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="p">◐</td></tr>
+            <tr><td><span class="i18n-en">Hand-tuned domain randomization</span><span class="i18n-zh">手工经验域随机化</span></td><td class="y">✓</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td class="p">◐</td></tr>
+            <tr><td><span class="i18n-en">Rollout-fitted DR</span><span class="i18n-zh">基于真机 Rollout 拟合 DR</span></td><td class="y">✓</td><td class="n">✗</td><td class="p">◐</td><td class="p">◐</td><td class="n">✗</td></tr>
+            <tr class="ours"><td>RoboRAS (ours)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          </tbody>
+        </table>
+        <p class="table-notes">
+          <span class="i18n-en">✓ supported · ◐ partial / case-dependent · ✗ not supported.</span>
+          <span class="i18n-zh">✓ 完整支持 · ◐ 部分支持 / 视实现而定 · ✗ 不支持。</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cross-Embodiment Zero-Shot Portraits (RoboHome .robots 4:5 portrait pattern) -->
+  <section class="section alt" id="platforms">
+    <div class="wrap narrow center">
+      <p class="eyebrow"><span class="i18n-en">Cross-Embodiment Zero-Shot</span><span class="i18n-zh">跨本体零样本真机</span></p>
+      <h2>
+        <span class="i18n-en">One pipeline. Three embodiments. Three policy families.</span>
+        <span class="i18n-zh">同一套流程，<br>通吃三类构型与三类策略。</span>
+      </h2>
+      <p class="lead">
+        <span class="i18n-en">Tap any portrait to inspect the full clip. Policies trained in calibrated simulation transfer zero-shot onto dual-arm, wheeled-arm, and humanoid hardware.</span>
+        <span class="i18n-zh">点击任意竖版卡片可放大观看。在标定与误差地图驱动的仿真中训练，直接零样本部署到双臂、轮臂和人形真机。</span>
+      </p>
+    </div>
+
+    <div class="wrap robots">
+      <figure class="robot" data-open-video="media/robots/piper_zeroshot.mp4" data-poster="media/posters/robot_piper.jpg" data-title-en="Dual-Arm Piper · ACT (Zero-Shot)" data-title-zh="双臂 Piper · ACT（零样本真机）" data-meta-en="73 → 16 dim SAEP · 88% real pick-and-place (100 trials)" data-meta-zh="73 → 16 维 SAEP · 88% 真机抓取成功率（100 次）">
+        <div class="robot-media">
+          <video muted loop playsinline preload="none" poster="media/posters/robot_piper.jpg" data-src="media/robots/piper_zeroshot.mp4" aria-label="Dual-Arm AgileX Piper executing zero-shot ACT policy"></video>
+          <span class="speed" aria-hidden="true">ACT</span>
+        </div>
+        <figcaption>
+          <b><span class="i18n-en">Dual-Arm Piper</span><span class="i18n-zh">双臂 Piper</span></b>
+          <span class="robot-sub">73 → 16 · 88%</span>
+        </figcaption>
+      </figure>
+
+      <figure class="robot" data-open-video="media/robots/luna_zeroshot.mp4" data-poster="media/posters/robot_luna.jpg" data-title-en="Wheeled-Arm Luna (RPW1) · π0.5 (Zero-Shot)" data-title-zh="轮臂 Luna (RPW1) · π0.5（零样本真机）" data-meta-en="213 → 52 dim SAEP · 0.72 / 0.25 px RMS · 98.3% coverage" data-meta-zh="213 → 52 维 SAEP · 0.72 / 0.25 px RMS · 98.3% 覆盖率">
+        <div class="robot-media">
+          <video muted loop playsinline preload="none" poster="media/posters/robot_luna.jpg" data-src="media/robots/luna_zeroshot.mp4" aria-label="Wheeled-Arm Luna executing zero-shot pi0.5 policy"></video>
+          <span class="speed" aria-hidden="true">π0.5</span>
+        </div>
+        <figcaption>
+          <b><span class="i18n-en">Wheeled-Arm Luna</span><span class="i18n-zh">轮臂 Luna</span></b>
+          <span class="robot-sub">213 → 52 · 98.3%</span>
+        </figcaption>
+      </figure>
+
+      <figure class="robot" data-open-video="media/robots/rp1_zeroshot.mp4" data-poster="media/posters/robot_rp1.jpg" data-title-en="Humanoid RP1 · RL (Zero-Shot)" data-title-zh="人形 RP1 · RL（零样本真机）" data-meta-en="140 → 22 dim SAEP · 1.03 mrad dyn. RMS · 95.2% var. captured" data-meta-zh="140 → 22 维 SAEP · 1.03 mrad 动态 RMS · 95.2% 方差捕获">
+        <div class="robot-media">
+          <video muted loop playsinline preload="none" poster="media/posters/robot_rp1.jpg" data-src="media/robots/rp1_zeroshot.mp4" aria-label="Humanoid RP1 executing zero-shot RL policy"></video>
+          <span class="speed" aria-hidden="true">RL</span>
+        </div>
+        <figcaption>
+          <b><span class="i18n-en">Humanoid RP1</span><span class="i18n-zh">人形 RP1</span></b>
+          <span class="robot-sub">140 → 22 · 1.03 mrad</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <!-- Supporting dual showcase cards: 3-platform self-calib & 4-camera sim collection -->
+    <div class="wrap showcase-grid">
+      <article class="show-card">
+        <div class="show-media">
+          <video muted loop playsinline preload="none" data-poster-en="media/posters/three_calib_en.jpg" data-poster-zh="media/posters/three_calib_zh.jpg" data-src-en="media/robots/three_calib_en.mp4" data-src-zh="media/robots/three_calib_zh.mp4" poster="media/posters/three_calib_en.jpg" aria-label="Self-calibration across Piper, RPW, and RP1"></video>
+        </div>
+        <div class="show-body">
+          <h3><span class="i18n-en">Self-calibration across all three platforms</span><span class="i18n-zh">三类构型机载自标定实拍</span></h3>
+          <p><span class="i18n-en">Onboard cameras and two low-cost ChArUco boards only—no external optical tracker required.</span><span class="i18n-zh">仅用机载相机与两块低成本标定板，无需动捕或激光跟踪仪。</span></p>
+        </div>
+      </article>
+      <article class="show-card">
+        <div class="show-media">
+          <video muted loop playsinline preload="none" poster="media/posters/sim_quadview.jpg" data-src="media/robots/sim_quadview.mp4" aria-label="Synchronized 4-camera simulation data collection"></video>
+        </div>
+        <div class="show-body">
+          <h3><span class="i18n-en">Synchronized multi-camera sim collection</span><span class="i18n-zh">校准后的四视角同步仿真数采</span></h3>
+          <p><span class="i18n-en">Overview, high, left-wrist, and right-wrist views rendered from the calibrated digital twin with per-episode error sampling.</span><span class="i18n-zh">总览、头部、左腕与右腕四路相机同步渲染，每回合采样一组真实误差。</span></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Open-Source Toolkit -->
+  <section class="section" id="toolkit">
+    <div class="wrap narrow center">
+      <p class="eyebrow"><span class="i18n-en">Open-Source Toolkit</span><span class="i18n-zh">开源工程模块</span></p>
+      <h2>
+        <span class="i18n-en">Built to run on your real robot today.</span>
+        <span class="i18n-zh">开箱即用的跨本体标定与日常巡检工具链。</span>
+      </h2>
+      <p class="lead">
+        <span class="i18n-en">The public <code>Roboparty/RoboRAS</code> repository ships the Lie-group MAP solver, Godambe covariance calibrator, SAEP projection library, fast TSP capture, daily checks, and DR sampler.</span>
+        <span class="i18n-zh">开源仓库 <code>Roboparty/RoboRAS</code> 包含李群流形 MAP 求解器、Godambe 夹心协方差、SAEP 投影库、零损 TSP 快速采集、日常自检与域随机化采样器。</span>
+      </p>
+    </div>
+
+    <div class="wrap">
+      <div class="module-grid">
+        <div class="mod-card">
+          <span class="mod-path">core/ · rpw1/s2r_fold/</span>
+          <h3><span class="i18n-en">Manifold MAP, Godambe &amp; SAEP</span><span class="i18n-zh">流形 MAP、Godambe 与 SAEP</span></h3>
+          <p><span class="i18n-en">Product-manifold Lie-group core, two-level sandwich covariance, planar IPPE PnP, and orthogonal projection for Piper, RPW1, and RP1.</span><span class="i18n-zh">乘积流形求解核心、二阶矩夹心协方差、平面 PnP，以及三类平台的 SAEP 等效投影。</span></p>
+        </div>
+        <div class="mod-card">
+          <span class="mod-path">piper/calib/fast_calib/</span>
+          <h3><span class="i18n-en">Fast TSP &amp; fingertip-ArUco calib</span><span class="i18n-zh">零损 TSP 快采与指尖标记联标</span></h3>
+          <p><span class="i18n-en">Hardened RealSense D435 <code>freeze_awb</code> capture, L<sub>∞</sub> TSP tour optimization, and joint wrist + 15 mm fingertip ArUco refit.</span><span class="i18n-zh">防偏色 D435 采集、L<sub>∞</sub> TSP 路径规划，以及腕部与 15 mm 指尖 ArUco 联合重拟合。</span></p>
+        </div>
+        <div class="mod-card">
+          <span class="mod-path">piper/verify/</span>
+          <h3><span class="i18n-en">Same-Action dynamic verification</span><span class="i18n-zh">Same-Action 闭环动态验证</span></h3>
+          <p><span class="i18n-en">Replays identical real-world command sequences against calibrated Robot Packages to audit delay, lag, and 3D flange error.</span><span class="i18n-zh">用完全相同的真机指令序列在标定后的 Robot Package 上闭环回放，量化延迟与 3D 误差。</span></p>
+        </div>
+        <div class="mod-card">
+          <span class="mod-path">daily_check/</span>
+          <h3><span class="i18n-en">Boardless drift recovery &amp; Web UI</span><span class="i18n-zh">无标定板漂移自愈与巡检面板</span></h3>
+          <p><span class="i18n-en">Mode A fingertip check recovers base-SE(2)/J1 drift without putting boards back on the table, plus a read-only 3-camera web monitor.</span><span class="i18n-zh">Mode A 无需重新摆板即可恢复基座/J1 漂移；附带只读三相机日常健康巡检 Web UI。</span></p>
+        </div>
+        <div class="mod-card">
+          <span class="mod-path">dr_collect/c2_dr.py</span>
+          <h3><span class="i18n-en">Posterior-guided DR sampler</span><span class="i18n-zh">后验驱动域随机化采样器</span></h3>
+          <p><span class="i18n-en">Samples joint 16-D simulator perturbations directly from the calibrated SAEP distribution—one correlated draw per episode.</span><span class="i18n-zh">直接从 SAEP 校准误差分布中按回合联合采样 16 维仿真扰动，杜绝不现实组合。</span></p>
+        </div>
+        <div class="mod-card">
+          <span class="mod-path">optional/robotdlss/</span>
+          <h3><span class="i18n-en">Optional visual Sim2Real bridge</span><span class="i18n-zh">可选 RobotDLSS 视觉桥接</span></h3>
+          <p><span class="i18n-en">Aspect-matched compositor and adapters for photorealistic appearance refinement on top of calibrated geometry.</span><span class="i18n-zh">在校准几何之上叠加逼真外观渲染的适配插件与画幅对齐合成器。</span></p>
+        </div>
+      </div>
+
+      <div class="code-box">
+        <button class="copy" type="button" data-copy="cli-text"><span class="i18n-en">Copy</span><span class="i18n-zh">复制</span></button>
+<pre id="cli-text">git clone https://github.com/Roboparty/RoboRAS.git &amp;&amp; cd RoboRAS
+pip install numpy scipy opencv-python
+
+# SAEP equivalent projection onto simulator-tunable parameters
+python3 rpw1/s2r_fold/s2r_fold_piper.py left
+python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
+python3 rp1/s2r_fold_rp1_v3.py
+
+# Two-level Godambe covariance &amp; offline daily calibration check
+python3 daily_check/calib_cov.py cov --solve &lt;SOLVE_DIR&gt; --out &lt;COV_DIR&gt;
+python3 daily_check/daily_check.py --solve &lt;SOLVE_DIR&gt; --cov &lt;COV_DIR&gt; --capture &lt;CAP_DIR&gt; --out &lt;OUT_DIR&gt;</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Release & BibTeX Citation -->
+  <section class="section alt" id="cite">
+    <div class="wrap narrow">
+      <div class="release">
+        <p>
+          <b><span class="i18n-en">Open Release.</span><span class="i18n-zh">开源发布。</span></b>
+          <span class="i18n-en">Calibration, Godambe covariance, SAEP projection, fast capture, and daily-check code are live on GitHub (non-commercial research license).</span>
+          <span class="i18n-zh">标定求解、Godambe 协方差、SAEP 投影、快采与日常巡检代码已在 GitHub 开源（非商业研究许可）。</span>
+        </p>
+        <div class="release-btns">
+          <a class="btn primary sm" href="https://github.com/Roboparty/RoboRAS" target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="btn sm" href="https://arxiv.org/abs/2612.12589" target="_blank" rel="noopener">arXiv ↗</a>
+        </div>
+      </div>
+
+      <h2 class="center"><span class="i18n-en">Citation</span><span class="i18n-zh">引用</span></h2>
+      <div class="bibtex">
+        <button class="copy" type="button" data-copy="bibtex-text"><span class="i18n-en">Copy</span><span class="i18n-zh">复制</span></button>
+<pre id="bibtex-text">@article{huang2026roboras,
+  title={RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real},
+  author={Huang, Zengxiang and Wang, Zhexiong and Fang, Zhengyi and Bian, Yuchen and Zhang, Hanbing and Yan, Qimai and Yang, Guangxin and Sun, Junhan and Xu, Shengze and Chen, Jianjie and Luo, Haoyang and Song, Rui and Liu, Mingzhe and Zhang, Haifeng and Wang, Qiaozhi},
+  journal={arXiv preprint arXiv:2612.12589},
+  year={2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Image Lightbox (paper figures) -->
+<dialog class="lightbox" id="lightbox" aria-label="Image viewer">
+  <button class="lb-close" type="button" aria-label="Close">×</button>
+  <img alt="">
+  <p class="lb-caption"></p>
+</dialog>
+
+<!-- Video Lightbox (3 robot portraits) -->
+<dialog class="lightbox video-lb" id="video-lightbox" aria-label="Video viewer">
+  <div class="vlb-head">
+    <div>
+      <h3 id="vlb-title">Demo</h3>
+      <div class="vlb-meta" id="vlb-meta"></div>
+    </div>
+    <button class="lb-close static" type="button" aria-label="Close">×</button>
+  </div>
+  <div class="vlb-wrap">
+    <video id="vlb-video" controls playsinline preload="metadata"></video>
+  </div>
+</dialog>
+
+<footer class="footer">
+  <div class="wrap">
+    <a class="lab" href="https://github.com/Roboparty" target="_blank" rel="noopener"><img src="assets/brand/roboparty_lab.svg" alt="RoboParty Lab"></a>
+    <p>© 2026 <span class="i18n-en">the RoboRAS authors</span><span class="i18n-zh">RoboRAS 作者团队</span>.</p>
+    <a href="https://github.com/Roboparty/RoboRAS/blob/main/LICENSE" target="_blank" rel="noopener"><span class="i18n-en">License &amp; commercial inquiries</span><span class="i18n-zh">许可与商用授权</span></a>
+    <a href="#top"><span class="i18n-en">Back to top ↑</span><span class="i18n-zh">返回顶部 ↑</span></a>
+  </div>
+</footer>
+
+<script src="assets/js/main.js"></script>
+</body>
+</html>

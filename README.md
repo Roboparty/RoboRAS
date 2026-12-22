@@ -5,6 +5,7 @@ by Zengxiang Huang<sup>&ast;</sup>, Zhexiong Wang<sup>&ast;</sup>, Zhengyi Fang,
 
 <sup>&ast;</sup> Equal contribution · <sup>†</sup> Corresponding authors: [wangqiaozhi@roboparty.com](mailto:wangqiaozhi@roboparty.com), [hayfung@tongji.edu.cn](mailto:hayfung@tongji.edu.cn)
 
+[![Project Page](https://img.shields.io/badge/Project_Page-RoboRAS-276749?logo=githubpages&logoColor=white)](https://roboparty.github.io/RoboRAS/)
 [![Paper on arXiv](https://img.shields.io/badge/arXiv-2612.12589-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.12589)
 [![GitHub repository](https://img.shields.io/badge/GitHub-RoboRAS-181717?logo=github&logoColor=white)](https://github.com/Roboparty/RoboRAS)
 [![License: RoboRAS Noncommercial](https://img.shields.io/badge/License-RoboRAS_Noncommercial-356C82)](LICENSE)
