@@ -183,7 +183,7 @@ python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_real.json --
 
 #### 4. Data collection (`1210qimai` MuJoCo + Isaac Sim 6.1 backbone)
 
-After placing the external binary `scene/*.usdc` and `domain_assets/` files under `dr_collect/packages/rp121-calib1204/fast/package/` (or setting `RP_PKG_DIR`), launch single-machine or multi-host collection via `dr_collect/run_collect_1207qimai.sh` (see [`dr_collect/README.md`](dr_collect/README.md) for all flags):
+After placing the external binary `scene/*.usdc` and `domain_assets/` files under `dr_collect/packages/rp121-calib1204/fast/package/` (or setting `RP_PKG_DIR`), launch single-machine or multi-host collection via `dr_collect/run_collect_1207qimai.sh` (see [`dr_collect/README.md`](dr_collect/README.md) for all flags, and [`dr_collect/docs/TASK_INTEGRATION_GUIDE.md`](dr_collect/docs/TASK_INTEGRATION_GUIDE.md) for stage data contracts and plugging in new tasks):
 
 ```sh
 # 10-episode smoke test (8 random + 1 lights-off + 1 lights-on)
@@ -243,7 +243,7 @@ PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
 | Closed-loop Same-Action real-to-sim dynamic verification | [`piper/verify/`](piper/verify/) |
 | Wheeled-arm RPW1 213-parameter calibration and estimators | [`rpw1/`](rpw1/) and [`rpw1/estimators_213/`](rpw1/estimators_213/) |
 | Humanoid RP1 fingertip-tag calibration and SAEP folding | [`rp1/`](rp1/) |
-| Posterior-guided DR sampler & `1210qimai` MuJoCo/Isaac Sim 6.1 data collection backbone | [`dr_collect/`](dr_collect/) (`c2_dr.py`, `run_collect_1207qimai.sh`, `mj_code/`) |
+| Posterior-guided DR sampler & `1210qimai` MuJoCo/Isaac Sim 6.1 data collection backbone | [`dr_collect/`](dr_collect/) (`c2_dr.py`, `run_collect_1207qimai.sh`, [`TASK_INTEGRATION_GUIDE.md`](dr_collect/docs/TASK_INTEGRATION_GUIDE.md)) |
 | Daily calibration health check (Mode A boardless / Mode B full) | [`daily_check/`](daily_check/) |
 | Optional RobotDLSS visual Sim-to-Real bridge | [`optional/robotdlss/`](optional/robotdlss/) |
 

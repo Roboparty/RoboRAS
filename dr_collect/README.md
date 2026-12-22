@@ -1,13 +1,13 @@
 # `1210qimai` 双臂 Piper 稳定版（干净 `v5.1` 轨迹规划 + `1209qimai` 冷启动渲染修复）
 
-> **RoboRAS `dr_collect/` 说明**：本目录同时包含 posterior-guided 16-D 域随机化采样器 [`c2_dr.py`](./c2_dr.py) 与 `1210qimai` MuJoCo + Isaac Sim 6.1 数据采集主干（基于 `b1f4330`，夹爪范围统一为 `0.0–70.0 mm`）。仓库仅内置轻量纯 Python 运行时、标定 JSON 与 20° 腕支架几何资产（`mj_code/assets/wrist_mount_20deg_shipped.npz`）；运行完整 MuJoCo + Isaac Sim 6.1 采集前，请将外部 OpenUSD 场景网格（`scene/*.usdc`）与 RoboTwin 杂物贴图（`domain_assets/`）放到 `packages/rp121-calib1204/fast/package/`，或通过环境变量 `RP_PKG_DIR=/path/to/rp121-calib1204/fast/package` 指定（各文件 SHA-256 已固定在 `packages/rp121-calib1204/fast/package/release-manifest.json`）。
+> **RoboRAS `dr_collect/` 说明**：本目录同时包含 posterior-guided 16-D 域随机化采样器 [`c2_dr.py`](./c2_dr.py) 与 `1210qimai` MuJoCo + Isaac Sim 6.1 数据采集主干（基于 `b1f4330`，夹爪范围统一为 `0.0–70.0 mm`）。**新任务接入、各阶段文件/NPZ/HDF5 数据契约与复用边界请先阅读 [`docs/TASK_INTEGRATION_GUIDE.md`](./docs/TASK_INTEGRATION_GUIDE.md)**。仓库仅内置轻量纯 Python 运行时、标定 JSON 与 20° 腕支架几何资产（`mj_code/assets/wrist_mount_20deg_shipped.npz`）；运行完整 MuJoCo + Isaac Sim 6.1 采集前，请将外部 OpenUSD 场景网格（`scene/*.usdc`）与 RoboTwin 杂物贴图（`domain_assets/`）放到 `packages/rp121-calib1204/fast/package/`，或通过环境变量 `RP_PKG_DIR=/path/to/rp121-calib1204/fast/package` 指定（各文件 SHA-256 已固定在 `packages/rp121-calib1204/fast/package/release-manifest.json`）。
 
-> **版本说明（详见 [1210qimai 更新说明](./2026-12-10-1210qimai.md)）**：本版本以 [`1207qimai-v5.1`](../../../2026-12-08/dual-arm/Qimai_20261208_004800_1207qimai_v5_1_patch/README.md) 为完整底座，**`mj_code/reach_g5/` 轨迹规划与冻结包 `packages/rp121-calib1204/fast/package/`（`370/370`）保持与 `v5.1` 逐字节一致**（完全不包含 `1208` 偏航/反腕、`entry_speed_scale` 动态降速与 `entry_precheck` / `placement_clearance`）；仅挑选合入 `1209qimai` 已验证无副作用的 3 项底座改进：① `render_isaac_r6_61.py` 修复冷启动第 1 条轨迹丢失双臂 `link3` 前臂（[`results/link3_cold_start_fix/`](./results/link3_cold_start_fix/)）并补齐 Windows 无窗标志；② `run_r6_mujoco.py` 保留 `close_hold` 超时失败诊断输出（不影响正常轨迹）；③ `usd_to_mjcf.py` 保留等价工具封装 `compute_active_sync_c0`。
+> **版本说明（详见 [1210qimai 更新说明](./2026-12-10-1210qimai.md)）**：本版本以 `1207qimai-v5.1` 为完整底座，**`mj_code/reach_g5/` 轨迹规划与冻结包 `packages/rp121-calib1204/fast/package/`（`370/370`）保持与 `v5.1` 逐字节一致**（完全不包含 `1208` 偏航/反腕、`entry_speed_scale` 动态降速与 `entry_precheck` / `placement_clearance`）；仅挑选合入 `1209qimai` 已验证无副作用的 3 项底座改进：① `render_isaac_r6_61.py` 修复冷启动第 1 条轨迹丢失双臂 `link3` 前臂（`results/link3_cold_start_fix/`，历史证据未随轻量代码库提交）并补齐 Windows 无窗标志；② `run_r6_mujoco.py` 保留 `close_hold` 超时失败诊断输出（不影响正常轨迹）；③ `usd_to_mjcf.py` 保留等价工具封装 `compute_active_sync_c0`。
 
 | 提交信息 | 内容 |
 | --- | --- |
 | 提交人 | 严起麦（@Laplace） |
-| 版本基线 | 2026-12-10（`1210qimai`：干净 `1207qimai-v5.1` 轨迹规划 + [`1209qimai`](../../../2026-12-09/dual-arm/Qimai_20261209_185200_1209qimai/README.md) 渲染/诊断修复） |
+| 版本基线 | 2026-12-10（`1210qimai`：干净 `1207qimai-v5.1` 轨迹规划 + `1209qimai` 渲染/诊断修复） |
 | 分支 / 机器人 / 任务 | `dual-arm` / Piper 双臂 / `bottle_in_basket` |
 | 轨迹规划策略 | 唯一默认策略：完整沿用 `1207qimai-v5.1` 原生规划（`mj_code/reach_g5/` 零改动） |
 | 继承的底座能力 | 完整保留 v4 动态 GPU 卡池、`v5` 的 `off` 双修与 `eval_manifest` 修复、`v5.1` 的 `.gitattributes` 规则、实时回读生效 USD 焦距、4 ms 硬门、以及 `1209qimai` 的 `link3` 冷启动渲染修复与 `close_hold` 超时诊断 |
@@ -19,8 +19,8 @@
 | v5.1 定点修补源码 | [`mj_code/render_isaac_r6_61.py`](./mj_code/render_isaac_r6_61.py) · [`mj_code/usd_to_mjcf.py`](./mj_code/usd_to_mjcf.py) · [`mj_code/run_r6_mujoco.py`](./mj_code/run_r6_mujoco.py) · [`mj_code/eval_manifest.py`](./mj_code/eval_manifest.py) | Python 3.10+ (LF) | 4 个核心模块 |
 | 4 ms 审计与冻结保护 | [`run_collect_1207qimai.sh`](./run_collect_1207qimai.sh) · [`.gitattributes`](./.gitattributes) · [`mj_code/tests/test_v5_audit_fixes.py`](./mj_code/tests/test_v5_audit_fixes.py) | Bash / Git / UnitTest | 3 个文件 (`20/20` 通过) |
 | 冻结资产与标定包（`370/370` 零差） | [`packages/rp121-calib1204/fast/package/`](./packages/rp121-calib1204/fast/package/) · [`mj_code/assets/sim2real_cal_profile.json`](./mj_code/assets/sim2real_cal_profile.json) | USD / JSON (`220e38d4...`) | 370 项严格匹配 |
-| 同源留出报告与 v5 闭环摘要 | [`results/roboras_dist_20261207_holdout/`](./results/roboras_dist_20261207_holdout/) · [`results/smoke_1207qimai_v5_220e38d4/`](./results/smoke_1207qimai_v5_220e38d4/) | JSON (3 + 6 份) | 留出报告 + 14/2 集实采 |
-| 上一版本 `v5` 归档参考 | [`Qimai_20261207_201300_1207qimai_v5_audit_fixes`](../../../2026-12-07/dual-arm/Qimai_20261207_201300_1207qimai_v5_audit_fixes/README.md) | `dual-arm@8d69b26` | 1 份历史归档 |
+| 同源留出报告与 v5 闭环摘要 | `results/roboras_dist_20261207_holdout/` · `results/smoke_1207qimai_v5_220e38d4/`（历史产物未随轻量代码库提交） | JSON (3 + 6 份) | 留出报告 + 14/2 集实采 |
+| 上一版本 `v5` 归档参考 | `Qimai_20261207_201300_1207qimai_v5_audit_fixes`（历史归档） | `dual-arm@8d69b26` | 1 份历史归档 |
 
 ## 质量与核验
 
@@ -59,8 +59,8 @@
 | [`packages/rp121-calib1204/fast/package/`](./packages/rp121-calib1204/fast/package/) | 自包含 `1204` 场景与 R2 已修标定包（发布清单含 `370` 项，`r6_abc_control.py` 已兼容 2 项线性夹爪系数） |
 | [`mj_code/`](./mj_code/) | 生产级 MuJoCo + Isaac Sim 6.1 数采、渲染、`roboras_full_dr.py`、`roboras_export.py`、`pkg_override/hayfung_r6_dr.py`、`sim2real_visual_cal.py` 与 `sim2real_align_pipeline/` 重标管线 |
 | [`deploy_and_lighting/`](./deploy_and_lighting/) | 开关灯仿真参数对齐说明 + **Piper 最新自适应曝光与软件白平衡部署策略** + 真实控制器代码与模板（[`piper_ref/`](./deploy_and_lighting/piper_ref/)） |
-| [`docs/`](./docs/) | **2026-11-27 → 2026-12-07 完整 Debug 路线记录**（[`DEBUG_TIMELINE_1127_TO_1207.md`](./docs/DEBUG_TIMELINE_1127_TO_1207.md)）及 **RoboRAS 全量域随机化审计与逐项覆盖表**（[`ROBORAS_DR_AUDIT.md`](./docs/ROBORAS_DR_AUDIT.md) · [`ROBORAS_DR_COVERAGE.md`](./docs/ROBORAS_DR_COVERAGE.md) · [`ROBORAS_DR_LIVE_VERIFICATION.md`](./docs/ROBORAS_DR_LIVE_VERIFICATION.md)） |
-| [`results/`](./results/) | `1206` 8 组消融总表、`R2` 标定留出验证报告与全景对照图、`RoboRAS 全量 DR` 实测证据、以及 `1207qimai` 10 条合入版冒烟实测报告与三视角拼图 |
+| [`docs/`](./docs/) | **新任务接入接口说明**（[`TASK_INTEGRATION_GUIDE.md`](./docs/TASK_INTEGRATION_GUIDE.md)）、**Debug 路线记录**（[`DEBUG_TIMELINE_1127_TO_1207.md`](./docs/DEBUG_TIMELINE_1127_TO_1207.md)）及 **RoboRAS 全量域随机化审计与逐项覆盖表**（[`ROBORAS_DR_AUDIT.md`](./docs/ROBORAS_DR_AUDIT.md) · [`ROBORAS_DR_COVERAGE.md`](./docs/ROBORAS_DR_COVERAGE.md) · [`ROBORAS_DR_LIVE_VERIFICATION.md`](./docs/ROBORAS_DR_LIVE_VERIFICATION.md)） |
+| `results/`（未随轻量代码库提交） | 历史 `1206` 8 组消融总表、`R2` 标定留出验证报告、`RoboRAS 全量 DR` 实测证据与冒烟报告 |
 
 ---
 
@@ -140,11 +140,11 @@ bash run_collect_1207qimai.sh --out-dir /data/roboras/piper_auto --gpus auto --m
 
 ```bash
 # 机器 A：生产、晋级、导出和审计；去掉 --no-local-render 即同时参与渲染
-OUT=/mnt/shared/yanqimai/piper_pool
+OUT=/mnt/shared/piper_pool
 bash run_collect_1207qimai.sh --out-dir "$OUT" --pool-mode coordinator --gpus auto --no-local-render
 
 # 机器 B：只渲染；OUT 可以是同一目录在 B 上的另一个挂载路径
-OUT=/mnt/shared/yanqimai/piper_pool
+OUT=/mnt/shared/piper_pool
 RP_RESTART_DESCRIPTOR_FATAL=1 bash run_collect_1207qimai.sh --out-dir "$OUT" --pool-mode worker --gpus auto
 ```
 
@@ -160,7 +160,7 @@ RP_RESTART_DESCRIPTOR_FATAL=1 bash run_collect_1207qimai.sh --out-dir "$OUT" --p
 
 两组直接验证（RoboRAS 开/关）中，左右夹爪耦合常数均为 0 m，左右 20° 支架均实际应用 6-DOF。左夹指可见 CAD 网格凸包到 MJCF STL 的最大顶点距离为 `0.069995 mm`（门槛 `0.1 mm`）；碰撞网格凸包到 STL 为 `3.29e-16 m`。两层 USD 的可见网格和碰撞网格对应顶点差均为 0。
 
-[完整审计与拒绝原因](./results/smoke_24ep_1207qimai_v2/AUDIT_1207QIMAI.json) · [几何读回](./results/smoke_24ep_1207qimai_v2/geometry_verify.json) · [三视图联系表](./results/smoke_24ep_1207qimai_v2/smoke_24ep_1207qimai_contact.png) · [原始检查输出](./results/smoke_24ep_1207qimai_v2/final-checks.log)
+历史评测产物（未随轻量代码库提交）：`results/smoke_24ep_1207qimai_v2/AUDIT_1207QIMAI.json` · `geometry_verify.json` · `smoke_24ep_1207qimai_contact.png` · `final-checks.log`
 
 ## 六、此前 10 集与 R2 发布记录
 
@@ -168,11 +168,11 @@ RP_RESTART_DESCRIPTOR_FATAL=1 bash run_collect_1207qimai.sh --out-dir "$OUT" --p
 | :--- | :--- | :--- |
 | RoboRAS 全量 DR 单元测试 | `6/6 OK`（边界/因果延迟/夹爪单位/投影读回全过） | [tests/test_roboras_full_dr.py](./mj_code/tests/test_roboras_full_dr.py) |
 | 从零构建 MJCF 缓存 | 自动完成 `bin_deep`（64 凸包）、7 种瓶子与 23 种杂物缓存 | `smoke_10ep/_mjcf_cache` |
-| 10 条合入版冒烟与分桶 | 22 次尝试，接受 10、拒绝 12（通过率 45.5%）；10 集均有 DR，随机/关灯/开灯为 8/1/1 | [AUDIT_1207QIMAI.json](./results/smoke_10ep_1207qimai/AUDIT_1207QIMAI.json) |
-| 相机同步与标签一致性 | `camera_sync_max = 2.78e-15`，`max_ctx_err = 0.0`，`peak_cmd_vel = 1.887 rad/s` | [smoke_summary.json](./results/smoke_10ep_1207qimai/smoke_summary.json) |
-| 开关灯像素亮度与溢出 | 开灯头视均值 `198.44`（溢出 `0.0%`），关灯 `120.46`（`0.0%`），目检无过曝无偏色 | [smoke_10ep_1207qimai_contact.png](./results/smoke_10ep_1207qimai/smoke_10ep_1207qimai_contact.png) |
-| R2 头视角静态对齐 | 盲测整臂轮廓中位偏差 **`2.78–2.96 px`（`0.25–0.27 cm`）** | [verification_report.json](./results/r2_calibration/verification_report.json) |
+| 10 条合入版冒烟与分桶 | 22 次尝试，接受 10、拒绝 12（通过率 45.5%）；10 集均有 DR，随机/关灯/开灯为 8/1/1 | `results/smoke_10ep_1207qimai/AUDIT_1207QIMAI.json`（历史产物） |
+| 相机同步与标签一致性 | `camera_sync_max = 2.78e-15`，`max_ctx_err = 0.0`，`peak_cmd_vel = 1.887 rad/s` | `results/smoke_10ep_1207qimai/smoke_summary.json`（历史产物） |
+| 开关灯像素亮度与溢出 | 开灯头视均值 `198.44`（溢出 `0.0%`），关灯 `120.46`（`0.0%`），目检无过曝无偏色 | `results/smoke_10ep_1207qimai/smoke_10ep_1207qimai_contact.png`（历史产物） |
+| R2 头视角静态对齐 | 盲测整臂轮廓中位偏差 **`2.78–2.96 px`（`0.25–0.27 cm`）** | `results/r2_calibration/verification_report.json`（历史产物） |
 
-R2 原自动验收 **15/17**：`table_edges`、`wrist_zero_occlusion` 未过。人工看图批准发布，保留原始 gate 值。见[发布记录](./results/r2_calibration/PUBLISH.md)。
+R2 原自动验收 **15/17**：`table_edges`、`wrist_zero_occlusion` 未过。人工看图批准发布，保留原始 gate 值（历史记录见 `results/r2_calibration/PUBLISH.md`）。
 
 12/07 下午版按 Piper 单电机对每臂共采一组夹指斜率和零偏，物理碰撞体与两层 USD 共用 R2 指模；完整回放进入物理接受条件。运行 `bash run_collect_1207qimai.sh --out-dir DIR --audit-only --py "$PY"` 可独立复核已采集目录。见[逐项修复和验证](./docs/DEBUG_TIMELINE_1127_TO_1207.md#1207-下午隔离修复)。
