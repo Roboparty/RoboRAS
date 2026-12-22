@@ -1,0 +1,79 @@
+{
+  "A_model": {
+    "left": "calibration/left_100.json",
+    "right": "calibration/right_100.json"
+  },
+  "A_model_status": "release-r4 frozen protocol model; no hardware refit or certification",
+  "B": {
+    "added_wrist_mass_kg": 0.15,
+    "armature": 0.01,
+    "damping": 200.0,
+    "joint_friction": 0.05,
+    "max_force": 100.0,
+    "stiffness": 1000.0,
+    "velocity_limit_rad_s": 3.0
+  },
+  "accepted": false,
+  "collection_identity": "ras_bottle_smooth_ik_dense250_ab_v1",
+  "collector_contract": {
+    "a_internal_period_s": 0.005,
+    "collection_identity": "ras_bottle_smooth_ik_dense250_ab_v1",
+    "command_period_s": 0.004,
+    "control_limits": {
+      "acceleration_rad_s2": 15.0,
+      "jerk_rad_s3": 500.0,
+      "velocity_rad_s": 3.0
+    },
+    "image_period_s": 0.06,
+    "physics_hz": 250,
+    "rt_subframes": 4
+  },
+  "correction": "calibration/correction.json",
+  "dynamics_certified": false,
+  "execution": "Dense joint commands at each 4 ms physics tick; frozen A model integration grid 5 ms.",
+  "image_period_s": 0.06,
+  "inherited_control_metadata": {
+    "A_model": {
+      "left": "../config/left_100.json",
+      "right": "../config/right_100.json"
+    },
+    "collector_contract": {
+      "b_velocity_limit_rad_s": 3.0,
+      "control_mode": "ras_motiongen_bottle_movej60_ab",
+      "control_period_s": 0.06,
+      "per_arm_model": {
+        "left": "../config/left_100.json",
+        "right": "../config/right_100.json"
+      },
+      "physics_hz": 250,
+      "planner_limits": {
+        "acceleration_rad_s2": 15.0,
+        "jerk_rad_s3": 500.0,
+        "velocity_rad_s": 3.0
+      },
+      "post_plan_retiming": false
+    },
+    "execution": "run_r6_episode.py: native MotionGen 4ms samples -> MOVE-J every 15 points -> frozen release-r4 encoder A 5ms sampled linearly at 4ms -> calibrated coordinate mapping -> USD B; selected-C independent fingers",
+    "movej_period_s": 0.06,
+    "source_control_sha256": "7a52a590d37335538d507aeebda1cdc4a9b88cbb7790eca1e84669e435952d8c"
+  },
+  "inherited_control_sha256": "ec22cdcb28dcf43054433e6c37dd942f2f74c6b321b71dee0932318e2922df48",
+  "movej_period_s": 0.004,
+  "physics_hz": 250,
+  "release_id": "ras-bottle-dense1355-v1-20261130",
+  "runtime": "PackageRuntime updates pose-dependent calibrated cameras; robot, camera and calibration source assets inherited unchanged",
+  "source_frozen_package_contract": {
+    "b_velocity_limit_rad_s": 3.0,
+    "control_period_s": 0.06,
+    "per_arm_model": {
+      "left": "calibration/left_100.json",
+      "right": "calibration/right_100.json"
+    },
+    "physics_hz": 200,
+    "planner_limits": {
+      "acceleration_rad_s2": 5.0,
+      "jerk_rad_s3": 100.0,
+      "velocity_rad_s": 1.8
+    }
+  }
+}

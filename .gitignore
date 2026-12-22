@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 *.log
 *.npz
+!dr_collect/mj_code/assets/wrist_mount_20deg_shipped.npz
 *.npy
 *.zip
 *.tar.gz

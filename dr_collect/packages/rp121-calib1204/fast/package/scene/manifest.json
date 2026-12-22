@@ -1,0 +1,36 @@
+{
+  "schema": "roboras/piper-minimal-scene/1",
+  "id": "ras-rp-bottles-20261204-calib1204",
+  "entry": "scene.usdc",
+  "runtime": "run_scene.py",
+  "status": {
+    "accepted": false,
+    "release_status": "candidate"
+  },
+  "calibration_files": {
+    "calibration/correction.json": "64a072ddbe42123e635c25f29625a288c8a63d472beeb8135108a5d226901095",
+    "calibration/gripper.json": "992d2beda0d0adfe44b5bb15ff7c50ee42d282b2e91f82b8f64c7e53653b8bd7",
+    "calibration/left_100.json": "51bf3eac6714a4d31ac8684a8be97ffc61b0e3e13e63cb13f21f068117311b3c",
+    "calibration/right_100.json": "3be5dc689cb4c6d5fd80573abb8c95a07b335e22e25a984f806d707763a70c14",
+    "calibration/runtime_model.json": "601ab4d9e40f2087f1fc5933363c5b9ca6f53d854df01cc70ac00480e97e9133",
+    "calibration/source-manifest.json": "b463973b3b0f8a540dfd54d5937f8261a179c6e35e5170a7bd60e61e63d2329c",
+    "calibration/source-manifest.upstream.json": "da231199867cc15047ab50b49b68db90c4ad8954d169426b04c31afcbebe7ae5",
+    "calibration/calib1204-provenance.json": "44f6b667938528f9ddc2627a1f269f492006f371ac3ff59c6b170438f81f92df"
+  },
+  "source_r5_scene_sha256": "c0bdb3044a8c6cd6bb07f28f618003027036df5ef95d37792694d95d113c06b2",
+  "source_manifest_sha256": "b463973b3b0f8a540dfd54d5937f8261a179c6e35e5170a7bd60e61e63d2329c",
+  "base_scene_id": "piper-r6-r5-calibration-task-assets-20261126",
+  "bottle_archive_sha256": "58c6af66b46000c9e3fa2e68cec917543a5486856b1fc50bb015fbdadf52fa7b",
+  "default_scene_model_ids": [
+    12,
+    8
+  ],
+  "active_task_state": "task_state.json",
+  "calibration_rebind": {
+    "from_package": "rp121-calib1127-v2",
+    "to_calibration_sha256": "121323e790737cf4c8b1f5f2d63228c5e4614a7106ef9b1298b9f60bc76d495f",
+    "to_acceptance_sha256": "1e784040f50f2aa96bdba524c8d74f71b18cbd49a229914689ddca19894e22c8",
+    "r5_camera_chain_candidate_applied": false,
+    "correction_json_role": "r5 finger records for restore_finger_assembly only"
+  }
+}

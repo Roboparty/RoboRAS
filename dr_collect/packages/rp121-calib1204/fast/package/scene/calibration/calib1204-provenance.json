@@ -1,0 +1,45 @@
+{
+  "schema": "ras/calib1204-provenance/1",
+  "source_dir_piper": "/opt/intact_piper/artifacts/calibration/intact_zero_dual_20261204/full-calibration-01",
+  "frozen_sha256": {
+    "calibration.json": "121323e790737cf4c8b1f5f2d63228c5e4614a7106ef9b1298b9f60bc76d495f",
+    "task.json": "fc975a92cddc245c2b340703da889967c5e3fd596790877c971048a598d6897f",
+    "head.json": "bdacdec6a43c8ed4c1508bdc8b43359d23a8b1fada2261d5fcd20b020d68eb4c",
+    "acceptance.json": "1e784040f50f2aa96bdba524c8d74f71b18cbd49a229914689ddca19894e22c8"
+  },
+  "selected_models": {
+    "left": "M4_medium_h0.003",
+    "right": "M5B_strong_h0.0003"
+  },
+  "to_nominal_option_c1": {
+    "method": "option_c1_tabletop_planar_2d_kabsch",
+    "yaw_deg": -178.3819378124397,
+    "z0_board_m": 0.004291469516242038,
+    "N_1204": [
+      [
+        -0.9996012632232488,
+        -0.02823675906482952,
+        0.0,
+        0.05773549690422002
+      ],
+      [
+        -0.02823675906482952,
+        0.9996012632232488,
+        0.0,
+        -0.32909632637056074
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0,
+        0.004291469516242038
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

@@ -1,0 +1,2574 @@
+{
+  "clutter": [
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.05656265538930893,
+          -0.05646129167079926,
+          0.0
+        ],
+        [
+          0.05656265538930893,
+          0.05646129167079926,
+          0.048853743314743056
+        ]
+      ],
+      "category": "002_bowl",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "68d9e490d96f9bd62c67ad825175b528fd8de9310f3a9ddd31a773729d677782"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "002_bowl-1",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.18722321179383558,
+      "path": "clutter/002_bowl-1/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "3ef7fc5bc8416fb18ddd6f4477cac9c9eec908c4ec2a90d4511196c451d1e15b",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/002_bowl/collision/base1.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/002_bowl/model_data1.json",
+        "scale": [
+          0.047,
+          0.047,
+          0.047
+        ],
+        "sha256": {
+          "collision": "931b2e31e2d0c392a6ebf64c079abd0d96a3247ba068f6f99fb3bf33f110d0b0",
+          "config": "b725e5708f1f9bc2ed8c75043a37d4630f6ece1a1827186f83cccb8ca6a786bc",
+          "visual": "c83390c30c350aae6abf66874ad39c4b7240a6bbc01753648842249e40cf6bfe"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/002_bowl/visual/base1.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.0461375255137682,
+          -0.04531312510371209,
+          0.0
+        ],
+        [
+          0.0461375255137682,
+          0.04531312510371209,
+          0.06529267571401579
+        ]
+      ],
+      "category": "004_fluted-block",
+      "dependencies": [],
+      "dynamic_friction": 0.5,
+      "id": "004_fluted-block-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.16380382018848758,
+      "path": "clutter/004_fluted-block-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "3282de03fd797b6524927bb8f61fde6c615b0d3e238d1169cd0382106f33c6c6",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/004_fluted-block/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/004_fluted-block/model_data0.json",
+        "scale": [
+          0.45,
+          0.4,
+          0.45
+        ],
+        "sha256": {
+          "collision": "7bed3686c15f83ae60562bc8c0d369da2e511613377f6e37a67019c2bc92117c",
+          "config": "c1e3de41c974ccaae04004f9b9206dcc00210cb1a802a342ac42937f26963b18",
+          "visual": "7fedfa5127b11c0df2ebbde7a9a70037f8e5530789e51b5650a0ad6a23f4efe9"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/004_fluted-block/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.03529307395219803,
+          -0.01634322702884674,
+          0.0
+        ],
+        [
+          0.03529307395219803,
+          0.01634322702884674,
+          0.09619966996833683
+        ]
+      ],
+      "category": "005_french-fries",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "7279b832cafc48057759963d620b48a8eb08dbcb5711062ccb0884330a9836aa"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "005_french-fries-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.06658587757793598,
+      "path": "clutter/005_french-fries-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "414dc6878468e0c3bd2afa9df7ef0da6e77e3f9880f4e848a7bc9cc7bce2c261",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/005_french-fries/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/005_french-fries/model_data0.json",
+        "scale": [
+          0.05,
+          0.05,
+          0.05
+        ],
+        "sha256": {
+          "collision": "a04c407b4d4515c918434a30016dd6870c0cf4ba73939d4dfdd1491821af48ad",
+          "config": "4898fa866977a4ad5243d0a4b82ccd272a2f2b366307ef2544b633d4a25c7d64",
+          "visual": "56351da2216cfae003565d4bc510f40756e51896e28fac172bfd68dd5833b4cd"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/005_french-fries/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.03382066726684571,
+          -0.031074370890855796,
+          0.0
+        ],
+        [
+          0.03382066726684571,
+          0.031074370890855796,
+          0.024699204443022604
+        ]
+      ],
+      "category": "006_hamburg",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "79bbd2647f41944a91ef8d93f8edc4da53fdfba4c381e5edb70d7280ce7df806"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "006_hamburg-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.031149331293337475,
+      "path": "clutter/006_hamburg-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "2f6be93da4dc6903c02c2978855dd1f68ccfbf804d8bd5b8e77341d7c7b84351",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/006_hamburg/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/006_hamburg/model_data0.json",
+        "scale": [
+          0.035,
+          0.035,
+          0.035
+        ],
+        "sha256": {
+          "collision": "4888deda13ad40c04c87b941bf52a527bf22c5b210d4df2f6d49ae060d678000",
+          "config": "699ab106373c7feab13d1603130c5d7524ce277612ff99cc8d8f48e45b874db7",
+          "visual": "817e8774fba3137a6ff75c5bab7fd07012faaf793cd17d8147f82843d30c9d3d"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/006_hamburg/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.06732902526855469,
+          -0.07280631959438325,
+          0.0
+        ],
+        [
+          0.06732902526855469,
+          0.07280631959438325,
+          0.19142687544226647
+        ]
+      ],
+      "category": "012_plant-pot",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "84bc17c525e87ab77ff27c3bdd80b20299f411a4d01c86e26de955bdf849c6ff"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "012_plant-pot-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 1.0,
+      "path": "clutter/012_plant-pot-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "49d1c654429344b091db91cd4fff93ee75c9131e89a07d03adaaba6defb71a4d",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/012_plant-pot/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/012_plant-pot/model_data0.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "bd3b45acfb1b301ea0b34598f1cc3dd517c914ceba7f4c1b327c6399effc01d5",
+          "config": "a5553812d56335ee81b8f2aca70608621e25677b0c45149805578a897b0ff5cd",
+          "visual": "9079163db80836ba906e0c8f05dc56cb0677820b5c695c206f877b1768e95c20"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/012_plant-pot/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.022821321487426757,
+          -0.07691479444503785,
+          0.0
+        ],
+        [
+          0.022821321487426757,
+          0.07691479444503785,
+          0.04561981439590454
+        ]
+      ],
+      "category": "018_microphone",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "650f76fe9d991e26b0ceaf1b5e75f99814d1b2c04e35f6a68bb702fc9b5fa1a9"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "018_microphone-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.09609160176959582,
+      "path": "clutter/018_microphone-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "5c61a17c27499e511fddd9c407a67b6dc6281224cbe36d04a159297a087d9ede",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/018_microphone/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/018_microphone/model_data0.json",
+        "scale": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "sha256": {
+          "collision": "7fbae03aa61349250b014b51fc0b62e8a5a2b8503d6b07af701e7e235ae123d3",
+          "config": "29c6f3ebefd7a74706c43ebadef621b23e1460b8b1d754e8e078375fb547476a",
+          "visual": "ca4e152028bdfc96c18762badf49e8c3d1c9fa8081feb4525206907bed23c854"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/018_microphone/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.05301303789019585,
+          -0.05311354100704194,
+          0.0
+        ],
+        [
+          0.05301303789019585,
+          0.05311354100704194,
+          0.008344373106956491
+        ]
+      ],
+      "category": "019_coaster",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "9b1b13803e79d4fc9ab3349b304aaa3a149bd716c3ec21b3d2bad6f70f6b78c3"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "019_coaster-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.028194403382218663,
+      "path": "clutter/019_coaster-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "9ae886c829883fa280c6291681c456ba5cc87c055d9b33965af724fcd92090c8",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/019_coaster/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/019_coaster/model_data0.json",
+        "scale": [
+          0.055,
+          0.055,
+          0.055
+        ],
+        "sha256": {
+          "collision": "a91454417d43afcb1b58606da13edc1ceddca373d1a0f2d2bd085d47cd8b6133",
+          "config": "153071f65e7521c1e29ec63caca178f8aba9460fbd60fbbe73fcf3872e49d97b",
+          "visual": "982bb9441fa9296c183b952004069161a833a5031ec67e3229114dc430b4a382"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/019_coaster/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.041990661501884456,
+          -0.04171975827217102,
+          0.0
+        ],
+        [
+          0.041990661501884456,
+          0.04171975827217102,
+          0.08949773788452148
+        ]
+      ],
+      "category": "021_cup",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "bc59d4ac737100f9c0774784e076a47752b7c591ebe09887caafd91b888db427"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "021_cup-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.188142887148639,
+      "path": "clutter/021_cup-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "6856a557b098a773c7d824b824ea68e42c44df84e0debd1f42e2f5787c7fb92d",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/021_cup/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/021_cup/model_data0.json",
+        "scale": [
+          0.088,
+          0.088,
+          0.088
+        ],
+        "sha256": {
+          "collision": "176cdeb32f0152656f50b68e1312e01e74c6e96634f6f9271d9566ee77c9e2ca",
+          "config": "6d9818a8cbd16380ca5ec4b0d9bc259273753a65101dfc61bbd2d8591fbff651",
+          "visual": "ea0b83f737c86b1823f6d3a7aeb7e9dcaf4d7b3b82b02a19207c968ebffad69a"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/021_cup/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.05798591315746307,
+          -0.03403284609317779,
+          0.0
+        ],
+        [
+          0.05798591315746307,
+          0.03403284609317779,
+          0.06288257740437984
+        ]
+      ],
+      "category": "023_tissue-box",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "cd2a9a71b99effc28cf03b3592307be0cbf62767829988a20820eaea5d39b09b"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "023_tissue-box-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.14891291003372029,
+      "path": "clutter/023_tissue-box-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "e5634af544db22adba32b2749cbd11bd72ed46a830676009f2ea31e4e9d87944",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/023_tissue-box/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/023_tissue-box/model_data0.json",
+        "scale": [
+          0.06,
+          0.06,
+          0.06
+        ],
+        "sha256": {
+          "collision": "bad3b2a7b88153b789e2bbca95c4507d87032c238a796cb1122f6946b3986cd6",
+          "config": "be2cf9684cf3b3821e620cb5789ef1009a41e1e1c0a256c95a53dc30cf9763d5",
+          "visual": "92cf401b009bda8b6e1cedea624036aedde4b25ea6f55add0b49a7c1ec272e21"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/023_tissue-box/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.027180836200714112,
+          -0.07717055320739746,
+          0.0
+        ],
+        [
+          0.027180836200714112,
+          0.07717055320739746,
+          0.07109341338276863
+        ]
+      ],
+      "category": "024_scanner",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "d101c25803734806944fe1b7d911133e088f2c2fa695a71f4768eb438da66cad"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "024_scanner-2",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.1789472543932227,
+      "path": "clutter/024_scanner-2/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "151ac0cebcddb196edd3e06c789739f268f47bdb40d8e1b032dad10671a43864",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/024_scanner/collision/base2.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/024_scanner/model_data2.json",
+        "scale": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "sha256": {
+          "collision": "09bcc7d8c519a3d8a37166dd406d5259954f369d0b648e797359b8a0db2fc3dc",
+          "config": "f6d2251c35ddcd56141349b390e9db06e266247ffaebec56d65775b834a59a3d",
+          "visual": "0adc2962e8d5f85ea7c83fed02888b2531f8e80cc8db2d25ab3eb2bb6ccb411c"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/024_scanner/visual/base2.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.022790937423706054,
+          -0.06392229557037353,
+          0.0
+        ],
+        [
+          0.022790937423706054,
+          0.06392229557037353,
+          0.15424096107482912
+        ]
+      ],
+      "category": "030_drill",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "f09e5ee0d27d88b3fb0035aac070adc7cfb7c4ca8e35d567c6701ea8ab9ce20f"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "030_drill-6",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.26964695497444596,
+      "path": "clutter/030_drill-6/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "b3665729fc07c1328c02f15906381190e3fe4795bc6e9fea6a8c9c4a635b6a72",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/030_drill/collision/base6.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/030_drill/model_data6.json",
+        "scale": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "sha256": {
+          "collision": "a7380998694f05aa74d23685384fca8b795acc0fb7ae002a6de70cf480d7a2bc",
+          "config": "e7a59695499cdd8d27e47cc982a5807cc7a94f67f0d60acfd01416ae09cb413a",
+          "visual": "c0dd9fa3830e7ae651931a408590c6a7e62d294f5d9efa4d8676856ff3904107"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/030_drill/visual/base6.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.0553621244430542,
+          -0.07732755184173584,
+          0.0
+        ],
+        [
+          0.0553621244430542,
+          0.07732755184173584,
+          0.11283331871032717
+        ]
+      ],
+      "category": "039_mug",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "bd7b1ecab2f7247f8747f2085bbe4a49a349db5686cebf31e98c7a610c6e3394"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "039_mug-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.5796497008693126,
+      "path": "clutter/039_mug-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "dbee39f7939514f0ca29b5d11a1561e3150652d68403a3e888ddfe9263faf5d1",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/039_mug/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/039_mug/model_data0.json",
+        "scale": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "sha256": {
+          "collision": "73bde98a69ce5f2908cc9640906d8025eec3a0c80e50728d9ea1bcfbb34f3320",
+          "config": "c0057dfc51631a35d6b2bbac6b8719dde2830cfc64ca620ee92de59c60139e88",
+          "visual": "392ec804651d7d3c2d38f158de6e3863d75c63d9e59acb02fd7c3ae3cc694812"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/039_mug/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.038354069441556934,
+          -0.10619856774806977,
+          0.0
+        ],
+        [
+          0.038354069441556934,
+          0.10619856774806977,
+          0.0941835680603981
+        ]
+      ],
+      "category": "041_shoe",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "2055fc800e4494cfcb0790aa7e46103edf04301c535384007277e3aff8721841"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "041_shoe-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.4603482485846951,
+      "path": "clutter/041_shoe-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "f015f065339bd1c7e4e329b9db8fddad9e82975eda076a49e2d34d72d169a892",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/041_shoe/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/041_shoe/model_data0.json",
+        "scale": [
+          0.11,
+          0.11,
+          0.11
+        ],
+        "sha256": {
+          "collision": "268e09cc23c46b0c886a2a5709521b8bb9320c0300a092014f623b712a128a29",
+          "config": "08d3fe1477ef47fbe76c276f612f66e36d7a55c7c89c0524dd0f31a22c6692ec",
+          "visual": "d3df38ad735be19e6c3a23433a7cfa9699fcad5ea3cb3a74d309faa4b460b7b8"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/041_shoe/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.08076675236225128,
+          -0.10748038068413734,
+          0.0
+        ],
+        [
+          0.08076675236225128,
+          0.10748038068413734,
+          0.053236204432323575
+        ]
+      ],
+      "category": "043_book",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "c22b21971d11dbd4c261d8e36794863c042d2fdc6ab7bb4ba0934a7ef961c369"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "043_book-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.5545620499037723,
+      "path": "clutter/043_book-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "a9aa52f7a2c01a911c13eb4c350915381b5ac9f73b48ae7ceaa1d65f0828e1f5",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/043_book/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/043_book/model_data0.json",
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "sha256": {
+          "collision": "474c90f9d8c8e7a3ad1550dec42432fd9535e29d8fa267a56ef89a2c66458c89",
+          "config": "b1b8e22a045d342071c4cc59d3594417337de9265578a1c928d6a61394e4e0dd",
+          "visual": "5af1fb5c6e73081ddbf4bdffde1e0f2c17360f0eb88e975bd016b693ac48dfde"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/043_book/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.059348532557487496,
+          -0.05860850811004639,
+          0.0
+        ],
+        [
+          0.059348532557487496,
+          0.05860850811004639,
+          0.19358312692493201
+        ]
+      ],
+      "category": "045_sand-clock",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "0f73a87d999f03493ea33958245ee656d8c36c62540216f426d83519d2110f5f"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "045_sand-clock-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.8080149539357797,
+      "path": "clutter/045_sand-clock-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "788eff05c215d99326150c12d3bf2fc9c5a4b73b94b7d4632fa54abadc9d3cff",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/045_sand-clock/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/045_sand-clock/model_data0.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "5c6ae5b1f06d8eb3ed06a0fab42950559e2f5b84f31adb0bfde195ad623dd334",
+          "config": "c6c2c93c048de9938eb218198cec25ab20655a1c61d55d6532377302bacd6ca2",
+          "visual": "76b4548a94c7a09c9d04635d83959c6f71ea29bb8459197ecc0ca6f6c55ebda8"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/045_sand-clock/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.09683112502098085,
+          -0.041829815506935125,
+          0.0
+        ],
+        [
+          0.09683112502098085,
+          0.041829815506935125,
+          0.12274595983326435
+        ]
+      ],
+      "category": "046_alarm-clock",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "e31de1e3fec6bccd395c2583249ec7ed8f6ce774d6e89a94e077a5f2fc53f173"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "046_alarm-clock-1",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.5966084211012816,
+      "path": "clutter/046_alarm-clock-1/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "70684ce5dfb1b9a017c4bff4b8003ca2bff122a185bd93ead0ed1132c93673f8",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/046_alarm-clock/collision/base1.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/046_alarm-clock/model_data1.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "7424b3844f750db446e9a1840c0d278f373f181b6171758bede8ceda554fe614",
+          "config": "cf152244f1dbf34006fa69e13bc314f61d914526e98640bf110808f2c3c80c43",
+          "visual": "7778fdb5249596febc53ad89315e11260d594caefe89ab9a4e0491eaacaea14e"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/046_alarm-clock/visual/base1.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.02178214117884636,
+          -0.04374987445771694,
+          0.0
+        ],
+        [
+          0.02178214117884636,
+          0.04374987445771694,
+          0.02654551347950474
+        ]
+      ],
+      "category": "047_mouse",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "928de1ec7857228ab0393727034110f0762c1699358db85ed41dd7ca09180f99"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "047_mouse-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.03035636431047811,
+      "path": "clutter/047_mouse-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "daa5e91a0ab42cb1e8a8786f611f43221a150994ee460f73176a1daaa16411d1",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/047_mouse/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/047_mouse/model_data0.json",
+        "scale": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "sha256": {
+          "collision": "bb489a586a323b9cda0303b00ae381235a7652d7c2936c314631927b7bf0edea",
+          "config": "ec9826adaf1ab0a950607cca52ae1f84be4f8713b58697c2b5992e58756853dd",
+          "visual": "29ea5540e000591c21a7bc88a4b3a84f8c5482f9c4f8b560758004afc566209b"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/047_mouse/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.011432648822665216,
+          -0.048080720007419586,
+          0.0
+        ],
+        [
+          0.011432648822665216,
+          0.048080720007419586,
+          0.04738064603880048
+        ]
+      ],
+      "category": "048_stapler",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "11fc7e68aa9fe24e59884400f2bc17d2fbf34a9d523ed94f10e6dbbb66f26837"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "048_stapler-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.03125360004533197,
+      "path": "clutter/048_stapler-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "756f72b98468c503dde20c09ddf0a08c67579553c24be1ba1152dafe0c4f6f15",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/048_stapler/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/048_stapler/model_data0.json",
+        "scale": [
+          0.05,
+          0.05,
+          0.05
+        ],
+        "sha256": {
+          "collision": "e7a723fdd2016d804b8b5b2ed94953036f2280ca6d29ca03b657429dbecb3102",
+          "config": "57600c0933f3375aefd0e403585d04dfd3c59041f4371d88d30212051d67a4db",
+          "visual": "92f7f99b39160e18a6037263283f5f4d30e815822257e0d7e5a397f9afd4ce7c"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/048_stapler/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.03909006714820862,
+          -0.024204273521900174,
+          0.0
+        ],
+        [
+          0.03909006714820862,
+          0.024204273521900174,
+          0.19356435909867287
+        ]
+      ],
+      "category": "049_shampoo",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "e542f6405b075af707ca4c591c75e363318f75eb6a7b2744e40342ce910ba08a"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "049_shampoo-1",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.2197683302330478,
+      "path": "clutter/049_shampoo-1/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "4c46d02bf03327735819cc1a142f2c19bee79fa89ffb591c538885423670e67c",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/049_shampoo/collision/base1.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/049_shampoo/model_data1.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "82e6ef155de3618cacf9b1db552ab2d8a3d5b9297d2ec091aebe8bbbff979906",
+          "config": "3ed489307887d19ef52de448d63eaf77867aacd7ab9916e2f68f490ede2c85e4",
+          "visual": "6fc3ee36638c9f54e6cbab40bcc9379918c6c8065522b3d43301e41062c1f99a"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/049_shampoo/visual/base1.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.04821005314588547,
+          -0.048082344233989716,
+          0.0
+        ],
+        [
+          0.04821005314588547,
+          0.048082344233989716,
+          0.06755870366469026
+        ]
+      ],
+      "category": "050_bell",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "b486d9bbff593fd4141d7627bcce03ede286c0341ad285d3f25a8a5718bd58c4"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "050_bell-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.18792553584579064,
+      "path": "clutter/050_bell-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "aa74e211f528d86edead8872786633c089ff6c46ec965788a5cb5fba79caf138",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/050_bell/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/050_bell/model_data0.json",
+        "scale": [
+          0.05,
+          0.05,
+          0.05
+        ],
+        "sha256": {
+          "collision": "c53dd199633820484c031ee9328e0de952adacccc44e48af49283ee5e7d29796",
+          "config": "cee44b84c415189c45f415e92f8708cbfadd5e350b311e06fbf9087f25eaadcb",
+          "visual": "c7983e86f99a94f7f07733f8b0712c5465dcf6dae13544522bb67868ee258e93"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/050_bell/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.03297617137432099,
+          -0.03279357105493545,
+          0.0
+        ],
+        [
+          0.03297617137432099,
+          0.03279357105493545,
+          0.19364368934184314
+        ]
+      ],
+      "category": "051_candlestick",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "67625ba7079fe5d00ea3d1c2883cfa8dbf16c6c96c4c3b2d23d880fd385b74b2"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "051_candlestick-1",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.2512890344031419,
+      "path": "clutter/051_candlestick-1/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "9ba7b5ab6545ead31be586d201f40b517eab7964b07df9e01d54257b0ad2adb3",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/051_candlestick/collision/base1.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/051_candlestick/model_data1.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "04107551b3a5b6930f24580e4c97a7e0a6541559f8b413d8e0afe8863df2308e",
+          "config": "8c2ffa41d79a2e028ab50b2db91f4f9b667f22761be2231e2ee0da7896181084",
+          "visual": "21f2a913295fd732ca21523f3b8323a18049972aa39808d0e5fa4e0f0fce1da4"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/051_candlestick/visual/base1.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.046505242586135864,
+          -0.09675133228302002,
+          0.0
+        ],
+        [
+          0.046505242586135864,
+          0.09675133228302002,
+          0.09601651933044199
+        ]
+      ],
+      "category": "052_dumbbell",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "1d251b78f4eee0047aab4fb426c9b67d5fddb3a90ca2e1880f0419c09e7f8854"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "052_dumbbell-0",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.5184251627125694,
+      "path": "clutter/052_dumbbell-0/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "c7a0df0708fca92cda4e10602cfaec85858a9d375cfeeb351ac2fecbd2728805",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/052_dumbbell/collision/base0.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/052_dumbbell/model_data0.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "f018f77b410191a86fc5c11cff9d7e6e3c8c0b6173f6790e67f0230dcccf473c",
+          "config": "7077a714bb9eb3a49d314298212c2d67bc13c950588731fd0ac0ea1eb36c1131",
+          "visual": "40d4d10d202782830c969e92771c42af2d3f92770ee9440053c868a6897f3d6c"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/052_dumbbell/visual/base0.glb"
+      },
+      "static_friction": 0.5
+    },
+    {
+      "adaptation": "GLB scale + Rx90; XY centered/Z grounded; per-component convex hull; estimated fixed mass/inertia",
+      "bounds_m": [
+        [
+          -0.05708795785903931,
+          -0.09549021124839784,
+          0.0
+        ],
+        [
+          0.05708795785903931,
+          0.09549021124839784,
+          0.07392724957317114
+        ]
+      ],
+      "category": "053_teanet",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "bc46d2e42acf201b84e743e33a06f31170e15e7e34f5438d9b6e973603850491"
+        }
+      ],
+      "dynamic_friction": 0.5,
+      "id": "053_teanet-1",
+      "license": "Source RoboTwin assets; retain and consult upstream asset-specific terms; not relicensed here",
+      "mass_kg": 0.48360318975105726,
+      "path": "clutter/053_teanet-1/asset.usda",
+      "physics": "dynamic-convex",
+      "restitution": 0.0,
+      "sha256": "801bca77d277eb107e3b3ccc4dfb3f3387f308021491b72bd1db4ebd7cd7d77c",
+      "source": {
+        "collision": "<ROBOTWIN_ASSETS_DIR>/objects/053_teanet/collision/base1.glb",
+        "config": "<ROBOTWIN_ASSETS_DIR>/objects/053_teanet/model_data1.json",
+        "scale": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "sha256": {
+          "collision": "87d7264da8d2b100a70863ff15afa309d086b108934e8751f788d3cce755e466",
+          "config": "db20cf190a763259e308e571425a27535a6228479c840c77c11a68bd316ac7b5",
+          "visual": "c25cfc029852e750354fe1ca7401a860ac39b974a8b1e01a7d287be89692d555"
+        },
+        "visual": "<ROBOTWIN_ASSETS_DIR>/objects/053_teanet/visual/base1.glb"
+      },
+      "static_friction": 0.5
+    }
+  ],
+  "excluded_bottle_clutter_ids": [
+    "001_bottle-19"
+  ],
+  "failures": [],
+  "pool": {
+    "full_original_clutter_pool": false,
+    "included_clutter_count": 23,
+    "kind": "bounded-stable-numbered-GLB-subset",
+    "requested": 24,
+    "selection": "category-round-robin; stable; 4mm..22cm extents; excludes apples/fruit and Objaverse URDF"
+  },
+  "portability": "Paths are relative to this catalog; asset bytes, split membership and original per-row hash fields are unchanged. Full file hashes are in ASSET-MANIFEST.json.",
+  "reference_commit": "13c3c47ff4312dd62484bcd51be034af55c062d1",
+  "schema": "piper-domain-assets/1",
+  "source_catalog_sha256": "43c7c2c59d49fa05c2cc74a6a1dc6b7a7fa09fe21c1c2f65b858907d785e2a8e",
+  "source_root": "<ROBOTWIN_ASSETS_DIR>",
+  "split_audit": {
+    "action": "Preserve historical source membership; do not interpret unseen as a disjoint held-out set.",
+    "heldout_texture_generalization_valid": false,
+    "shared_content_hashes": 1000,
+    "unseen_rows_with_seen_content": 1000
+  },
+  "texture_hash_policy": "hash selected textures in each frozen case; full content split overlap not audited",
+  "textures": {
+    "seen": [
+      {
+        "bytes": 693284,
+        "id": "seen/0.png",
+        "path": "textures/seen/0.png",
+        "sha256": "e1ca2ad05936b39f81b80cfa76f5a5f75003abee3c139ee436cbd52eeb289808"
+      },
+      {
+        "bytes": 1435198,
+        "id": "seen/1.png",
+        "path": "textures/seen/1.png",
+        "sha256": "7cf154d59e0c332c0d0b906e40e7d91796ab20d752f0843c6cc3883c667c820f"
+      },
+      {
+        "bytes": 743170,
+        "id": "seen/10.png",
+        "path": "textures/seen/10.png",
+        "sha256": "9aa1b85f9d756d8730a0089f97568fd4165b9a1897d8fa8e0e36b3c769bd6197"
+      },
+      {
+        "bytes": 721454,
+        "id": "seen/100.png",
+        "path": "textures/seen/100.png",
+        "sha256": "31052392fe874f81bf54d9677f5714ebf19028c1855c3aeff3e5a604419b91ff"
+      },
+      {
+        "bytes": 972670,
+        "id": "seen/1000.png",
+        "path": "textures/seen/1000.png",
+        "sha256": "0ecf3acd60fea8eae7f8c0c32f55d72a7cc37058ef5d2fac3f052bef7241dfe1"
+      },
+      {
+        "bytes": 790857,
+        "id": "seen/1001.png",
+        "path": "textures/seen/1001.png",
+        "sha256": "5c55ce3697e1493ebdd16660986530de145594459125f5734973652f8d674277"
+      },
+      {
+        "bytes": 787907,
+        "id": "seen/1002.png",
+        "path": "textures/seen/1002.png",
+        "sha256": "4e19dcc6e65a5f3d19aeb963072c7b7e34645da13bd72925374ddcd64b666970"
+      },
+      {
+        "bytes": 1281577,
+        "id": "seen/1003.png",
+        "path": "textures/seen/1003.png",
+        "sha256": "0424fec15a5bb470b30e6c74646c6264e8e927ca0a10c1eca6f68b467a12e7a4"
+      },
+      {
+        "bytes": 897372,
+        "id": "seen/1004.png",
+        "path": "textures/seen/1004.png",
+        "sha256": "485950d42349aac8ff43e7058ffd4d51e51346abe0ec633862bed854bb1fb1cc"
+      },
+      {
+        "bytes": 791555,
+        "id": "seen/1005.png",
+        "path": "textures/seen/1005.png",
+        "sha256": "43135a3de736f8565eb26632731d6a345d6b13ef0eff9c763bfc57314aa3c16b"
+      },
+      {
+        "bytes": 1162528,
+        "id": "seen/1006.png",
+        "path": "textures/seen/1006.png",
+        "sha256": "12f7e1a8661ac190f2d4e08876022ac5436fff32858d59901b3c01ad166827dc"
+      },
+      {
+        "bytes": 568442,
+        "id": "seen/1007.png",
+        "path": "textures/seen/1007.png",
+        "sha256": "8209eeff39af494ea51902e0eb7c7235ab07b5365dc204bc49fdb79626905b0a"
+      },
+      {
+        "bytes": 1113724,
+        "id": "seen/1008.png",
+        "path": "textures/seen/1008.png",
+        "sha256": "a9058450c9d2c962832947072e90266bbf7edbaac04c36d789198aa2ab5e67ce"
+      },
+      {
+        "bytes": 866341,
+        "id": "seen/1009.png",
+        "path": "textures/seen/1009.png",
+        "sha256": "78a5331ae305c5c35ca646b3208d7076dd337f058259b8b99212747622ce4c69"
+      },
+      {
+        "bytes": 687691,
+        "id": "seen/101.png",
+        "path": "textures/seen/101.png",
+        "sha256": "adade95b964965e03deacd33fb70980435ff825d2c57954575a0e12187d6c7cd"
+      },
+      {
+        "bytes": 856063,
+        "id": "seen/1010.png",
+        "path": "textures/seen/1010.png",
+        "sha256": "39344c8e0aa919db04ee974c5ea73e0c52e4e539cdcc9ec4f6192c313a0f50cc"
+      },
+      {
+        "bytes": 839109,
+        "id": "seen/1011.png",
+        "path": "textures/seen/1011.png",
+        "sha256": "b1a73dc5454b532db83e16902360466807e3e4e8050eebb37868dfd83f50c7bd"
+      },
+      {
+        "bytes": 610493,
+        "id": "seen/1012.png",
+        "path": "textures/seen/1012.png",
+        "sha256": "50cbee7e45100f8a4eeb3a8aecc1bf9df00075462c766e4cd63850fdb4468eb7"
+      },
+      {
+        "bytes": 799735,
+        "id": "seen/1013.png",
+        "path": "textures/seen/1013.png",
+        "sha256": "b70b1caf035d86af9d8c31b98e0440b1c1fad904256a7cdc81f2414a5658a2f6"
+      },
+      {
+        "bytes": 1386128,
+        "id": "seen/1014.png",
+        "path": "textures/seen/1014.png",
+        "sha256": "3580d5cf1a1d05f48c7747189528a00817441184c4cef5fae09926b557bb0129"
+      },
+      {
+        "bytes": 1328662,
+        "id": "seen/1015.png",
+        "path": "textures/seen/1015.png",
+        "sha256": "d7ed90dc5b9219e27dd0ab0032d765c7ec5bca3f4728e40c447e9c662b9bb79e"
+      },
+      {
+        "bytes": 1211557,
+        "id": "seen/1016.png",
+        "path": "textures/seen/1016.png",
+        "sha256": "881e8320a8a73792dbe5e83a80e601e0284acb74e473c7f562e5652cf7f956b2"
+      },
+      {
+        "bytes": 647091,
+        "id": "seen/1017.png",
+        "path": "textures/seen/1017.png",
+        "sha256": "de6e516aaf0ea18b5136c04d8cfb48500801c08b00f92b2968aac5efc7c4d7e4"
+      },
+      {
+        "bytes": 963246,
+        "id": "seen/1018.png",
+        "path": "textures/seen/1018.png",
+        "sha256": "0762b64100dff2336e56a4be869cbb92d71e2f8f133299691aa16b3437c499d8"
+      },
+      {
+        "bytes": 684295,
+        "id": "seen/1019.png",
+        "path": "textures/seen/1019.png",
+        "sha256": "22c5b250a4edb704c7ed2947b9b1c2ad41f201119818c8c40f837b57fcb038a4"
+      },
+      {
+        "bytes": 691773,
+        "id": "seen/102.png",
+        "path": "textures/seen/102.png",
+        "sha256": "c81171898c7c8300fc8ecc3d2286a3f8cae951754e473a4ae0d460b40e3002ef"
+      },
+      {
+        "bytes": 1595836,
+        "id": "seen/1020.png",
+        "path": "textures/seen/1020.png",
+        "sha256": "8898b8c3cf94f0e49ecf09a112136814ae640084da9de6dbaf01fd1b6cc12480"
+      },
+      {
+        "bytes": 1039410,
+        "id": "seen/1021.png",
+        "path": "textures/seen/1021.png",
+        "sha256": "277bf567c04ccee76d163902404b7b4bef0ff07a37d8f5e5e5d3703e77f9bf1a"
+      },
+      {
+        "bytes": 1154416,
+        "id": "seen/1022.png",
+        "path": "textures/seen/1022.png",
+        "sha256": "a4f8b2d44a3c329dc107cd8429e20fe70702138c276b3e4d5f2bdaa97f1d1f40"
+      },
+      {
+        "bytes": 856392,
+        "id": "seen/1023.png",
+        "path": "textures/seen/1023.png",
+        "sha256": "4ea2708869090e2e31307a0290b4ca89028f76cea742a5d30ab896e4ce039e44"
+      },
+      {
+        "bytes": 950771,
+        "id": "seen/1024.png",
+        "path": "textures/seen/1024.png",
+        "sha256": "2d6345e57f92feeaf221de75e6b3151aedebbed3669a74c0e549160d635c69ab"
+      },
+      {
+        "bytes": 889338,
+        "id": "seen/1025.png",
+        "path": "textures/seen/1025.png",
+        "sha256": "68852ae2455bdc309050e6b9e184041700da400581b9ab8020e4b5fc06fdeada"
+      },
+      {
+        "bytes": 986245,
+        "id": "seen/1026.png",
+        "path": "textures/seen/1026.png",
+        "sha256": "257f338c34d4a78d261a134bb36bd26c9801d55c17889ddfbeb04028460bba31"
+      },
+      {
+        "bytes": 987495,
+        "id": "seen/1027.png",
+        "path": "textures/seen/1027.png",
+        "sha256": "c45c2ac99a08b8a17c30a8d8d04996e80545e02299071993adac60992fe9c156"
+      },
+      {
+        "bytes": 773573,
+        "id": "seen/1028.png",
+        "path": "textures/seen/1028.png",
+        "sha256": "603767eb34b53b16e280931d683edb476909a560315b19899d0820a0e3e3158b"
+      },
+      {
+        "bytes": 845322,
+        "id": "seen/1029.png",
+        "path": "textures/seen/1029.png",
+        "sha256": "eca78403e30ddf7362b434438589c57fba5fc54cc57e67ec9efd095c61153bff"
+      },
+      {
+        "bytes": 1302531,
+        "id": "seen/103.png",
+        "path": "textures/seen/103.png",
+        "sha256": "595521458c4bae145a7a0ea8699f6f2a6907c98368144af7e51863dcd4a3ec6a"
+      },
+      {
+        "bytes": 1012683,
+        "id": "seen/1030.png",
+        "path": "textures/seen/1030.png",
+        "sha256": "d1ce365fbf9b8f99a054381312266cef4fe510f6c2f39e9b56bc2b36daf11784"
+      },
+      {
+        "bytes": 666705,
+        "id": "seen/1031.png",
+        "path": "textures/seen/1031.png",
+        "sha256": "c634702936b3b0b8f6cf5a7cdb913f60a7f84304c12989b2751fb7d51f301bcd"
+      },
+      {
+        "bytes": 1480110,
+        "id": "seen/1032.png",
+        "path": "textures/seen/1032.png",
+        "sha256": "4ac5a50800c27f1862e5c10b5d4d14af77b46aeb25066ed9394d8a58fa460b89"
+      },
+      {
+        "bytes": 743994,
+        "id": "seen/1033.png",
+        "path": "textures/seen/1033.png",
+        "sha256": "2efe128725976dc7ea3e8640da72d9559edcb6dd4b2eb2c0974993b458e0e5ae"
+      },
+      {
+        "bytes": 1289018,
+        "id": "seen/1034.png",
+        "path": "textures/seen/1034.png",
+        "sha256": "70516ffa364936aa7f964424fbbc65549a39957ee78fd5e73be1450549b86370"
+      },
+      {
+        "bytes": 607454,
+        "id": "seen/1035.png",
+        "path": "textures/seen/1035.png",
+        "sha256": "59b1cc4c6c741b40bbcac63ab9bdb6ac88f4fb249940f7bdf2db644f0a3fcc12"
+      },
+      {
+        "bytes": 764119,
+        "id": "seen/1036.png",
+        "path": "textures/seen/1036.png",
+        "sha256": "b72eace642c6da5f927f96909d02d214bd2cc07cb0249cd21cb8cba1b98a876f"
+      },
+      {
+        "bytes": 658942,
+        "id": "seen/1037.png",
+        "path": "textures/seen/1037.png",
+        "sha256": "42e289c00a2d73595b22a023a4f2ba8ff0057624939d3fe9ff322032e07aff92"
+      },
+      {
+        "bytes": 1169343,
+        "id": "seen/1038.png",
+        "path": "textures/seen/1038.png",
+        "sha256": "b328d7512d72657e626298af82b82945b97ea729193d84a1a956a29224d3c94f"
+      },
+      {
+        "bytes": 1371586,
+        "id": "seen/1039.png",
+        "path": "textures/seen/1039.png",
+        "sha256": "03fd088a6f347d7f379770e3564780e25d63f09bac094b1dc8b951c82dedce05"
+      },
+      {
+        "bytes": 824725,
+        "id": "seen/104.png",
+        "path": "textures/seen/104.png",
+        "sha256": "ef6c1eb48f44857648fa1fe22e011c2a709d5dddb277dce490c71e8d3e0574d3"
+      },
+      {
+        "bytes": 1152569,
+        "id": "seen/1040.png",
+        "path": "textures/seen/1040.png",
+        "sha256": "2a33aa69a9acb90f42c127b0b0ddddcb4ddf317d8c717f708f5264588b9389b6"
+      },
+      {
+        "bytes": 1360637,
+        "id": "seen/1041.png",
+        "path": "textures/seen/1041.png",
+        "sha256": "92228f427b59dee776711c03cc8c89a7c1b7aa8628a30156546500fdb9461003"
+      },
+      {
+        "bytes": 1495862,
+        "id": "seen/1042.png",
+        "path": "textures/seen/1042.png",
+        "sha256": "fa12cb04bf8ddc45d38126851f0fa511d40f25d10fd1714e869954f7a96d8b2f"
+      },
+      {
+        "bytes": 638617,
+        "id": "seen/1043.png",
+        "path": "textures/seen/1043.png",
+        "sha256": "1e56ed5ee4364011191d6b3570daa1693e290a67e26b7962f6875bc99456b162"
+      },
+      {
+        "bytes": 1432107,
+        "id": "seen/1044.png",
+        "path": "textures/seen/1044.png",
+        "sha256": "4c8da5a001e801b8501d27f5f814f973293f96e5e5ebcb22f4164ce5a8605284"
+      },
+      {
+        "bytes": 961699,
+        "id": "seen/1045.png",
+        "path": "textures/seen/1045.png",
+        "sha256": "5e83992e4e02fb476d4067635c660f418fc2a0fbb591624b137195e80504b6a7"
+      },
+      {
+        "bytes": 1176613,
+        "id": "seen/1046.png",
+        "path": "textures/seen/1046.png",
+        "sha256": "0ce23b9a904b9b860a1744faadd780870cfef05e29be5bf384448265baabf2b2"
+      },
+      {
+        "bytes": 1418483,
+        "id": "seen/1047.png",
+        "path": "textures/seen/1047.png",
+        "sha256": "cc9889c4605c3cd48ea8aad607f757ce49c42bf471bb0fe2e8df1f8a66b32fa9"
+      },
+      {
+        "bytes": 1048606,
+        "id": "seen/1048.png",
+        "path": "textures/seen/1048.png",
+        "sha256": "680897d314ce8021d99c6883c87cf27d03a7941449bc3b91c731a5927912ce84"
+      },
+      {
+        "bytes": 1540688,
+        "id": "seen/1049.png",
+        "path": "textures/seen/1049.png",
+        "sha256": "e3ffdd71a94844230026c70ebc6926189886f5504fe496a58a201afc5fc26e8c"
+      },
+      {
+        "bytes": 767789,
+        "id": "seen/105.png",
+        "path": "textures/seen/105.png",
+        "sha256": "ff62d2d4be54052cd9c02a71d066bec5c54794f6b5405b1c2a75946f03fc637f"
+      },
+      {
+        "bytes": 1168401,
+        "id": "seen/1050.png",
+        "path": "textures/seen/1050.png",
+        "sha256": "64bc8d75d649d49000d33d4318b7ce504feb1f1bf907d9cc89131cac54688587"
+      },
+      {
+        "bytes": 1554934,
+        "id": "seen/1051.png",
+        "path": "textures/seen/1051.png",
+        "sha256": "c4c608e2d09d3ef33a0adee9b6c40bc3b6766c55ddc051e8dcb11753bb661ce0"
+      },
+      {
+        "bytes": 737453,
+        "id": "seen/1052.png",
+        "path": "textures/seen/1052.png",
+        "sha256": "824b598b37786769b13f90474b6df06d9ea44a6b8782a1e08768c3b2caa9a7fc"
+      },
+      {
+        "bytes": 1363344,
+        "id": "seen/1053.png",
+        "path": "textures/seen/1053.png",
+        "sha256": "c05999df8f0b970e15ac0068a95a5ec2cf16ee423518dbab8e72b8ac8a35b8c3"
+      },
+      {
+        "bytes": 720090,
+        "id": "seen/1054.png",
+        "path": "textures/seen/1054.png",
+        "sha256": "f8d57108b50870c1e4087811ee9686a0c3f2bd2d900da55177f2167c13a8ae7e"
+      },
+      {
+        "bytes": 1212857,
+        "id": "seen/1055.png",
+        "path": "textures/seen/1055.png",
+        "sha256": "211b1bb6973a157d3bf3c842f9a018ccbd7157ab0d4cb743a008e536d851a40d"
+      },
+      {
+        "bytes": 1026234,
+        "id": "seen/1056.png",
+        "path": "textures/seen/1056.png",
+        "sha256": "7cace81925fe9db3f4f4a33e864c0f265716984dec86e53d59e6666be2ca5fba"
+      },
+      {
+        "bytes": 752773,
+        "id": "seen/1057.png",
+        "path": "textures/seen/1057.png",
+        "sha256": "640e4a2d4e69b637ef116014f16de06a8878885c91c9d61b4a4a4881cc676df6"
+      },
+      {
+        "bytes": 1506021,
+        "id": "seen/1058.png",
+        "path": "textures/seen/1058.png",
+        "sha256": "a1c41a81179a008a1c00ec65c997a28831d3794ee42869bcbc475155218e59ad"
+      },
+      {
+        "bytes": 777365,
+        "id": "seen/1059.png",
+        "path": "textures/seen/1059.png",
+        "sha256": "7cfe96bd686f6ba37dd6a7bdd38503c0a3124825f885d5f1cc0f7e20dbf9cb81"
+      },
+      {
+        "bytes": 669036,
+        "id": "seen/106.png",
+        "path": "textures/seen/106.png",
+        "sha256": "adb7444b2c5d578ab4d61aeeaca889a60699d599da499e24fd7af31dace8f0d9"
+      },
+      {
+        "bytes": 801291,
+        "id": "seen/1060.png",
+        "path": "textures/seen/1060.png",
+        "sha256": "ad4bf8a4ae407918bba1020d5ea910085b5da8f430ee41f12c246bb86aac4e72"
+      },
+      {
+        "bytes": 864426,
+        "id": "seen/1061.png",
+        "path": "textures/seen/1061.png",
+        "sha256": "c59d78bce1fa05a63d6a50fb89aa493f94617c2c245312f1e23d9dbfab116d29"
+      },
+      {
+        "bytes": 964424,
+        "id": "seen/1062.png",
+        "path": "textures/seen/1062.png",
+        "sha256": "20be2ed1c75b3ef3a8fe1b1095f4322cf7c8b18ac6ac05cc4b8ea60b68db270b"
+      },
+      {
+        "bytes": 444699,
+        "id": "seen/1063.png",
+        "path": "textures/seen/1063.png",
+        "sha256": "0ecc5e36f5ce60d14788ef3bda9e11336c2ee7f7036b2a8b14fe719860fd4af1"
+      },
+      {
+        "bytes": 642252,
+        "id": "seen/1064.png",
+        "path": "textures/seen/1064.png",
+        "sha256": "e2e2dcf56aee6b2e4d0be7e16079b563089fc2b791399e2584207fee403a142c"
+      },
+      {
+        "bytes": 839095,
+        "id": "seen/1065.png",
+        "path": "textures/seen/1065.png",
+        "sha256": "861db0eea5bbaad9b03bc94757cbefdcd4c353040c0534a0fd9875bb98b2c00d"
+      },
+      {
+        "bytes": 930140,
+        "id": "seen/1066.png",
+        "path": "textures/seen/1066.png",
+        "sha256": "6891532c607334929a22799c749991662d9322f1ea90d5032c32e972cf9bc08e"
+      },
+      {
+        "bytes": 1347117,
+        "id": "seen/1067.png",
+        "path": "textures/seen/1067.png",
+        "sha256": "64ddf28a50c173d310fd4193eb9579e44ac9f902e966875eb68f8bca7821599c"
+      },
+      {
+        "bytes": 663510,
+        "id": "seen/1068.png",
+        "path": "textures/seen/1068.png",
+        "sha256": "0e2ec336c4d063208cd475840af9491eccf51f782e0b6d8c91a97dc66f981a1e"
+      },
+      {
+        "bytes": 789023,
+        "id": "seen/1069.png",
+        "path": "textures/seen/1069.png",
+        "sha256": "1961c881719b96aa91ae90273aec6c288204108872154a1116a5413b6f826898"
+      },
+      {
+        "bytes": 1117663,
+        "id": "seen/107.png",
+        "path": "textures/seen/107.png",
+        "sha256": "36ba303f453e8ae928bcef9f9fb05c334e06afa3942977050e0d8e49b373cab2"
+      },
+      {
+        "bytes": 646389,
+        "id": "seen/1070.png",
+        "path": "textures/seen/1070.png",
+        "sha256": "440046a52cf8228ad444962494239f2d80ebbbf0cc1afdeffbd74e017b52a5d7"
+      },
+      {
+        "bytes": 704469,
+        "id": "seen/1071.png",
+        "path": "textures/seen/1071.png",
+        "sha256": "7032e5d1055c42fa1a6ed02baf29251a2de48a8de2d3bf4b9fded0297e15e2f9"
+      },
+      {
+        "bytes": 625986,
+        "id": "seen/1072.png",
+        "path": "textures/seen/1072.png",
+        "sha256": "d027a2e84b3f1120b2c8cce4886ad4a42d4547e74bd0228c9745c9c9554ee689"
+      },
+      {
+        "bytes": 790402,
+        "id": "seen/1073.png",
+        "path": "textures/seen/1073.png",
+        "sha256": "ebb6c5f61c71598137e93e9b49d3402e765da5116f145efaa751d4d0e9b10dfd"
+      },
+      {
+        "bytes": 1165976,
+        "id": "seen/1074.png",
+        "path": "textures/seen/1074.png",
+        "sha256": "4d97fc7e2e2b63cfc3406209ef7e3f7d499d15851bc61b6d54622b42966d1f1b"
+      },
+      {
+        "bytes": 765372,
+        "id": "seen/1075.png",
+        "path": "textures/seen/1075.png",
+        "sha256": "74d23692c53e82f1dbe44cac33052f5a89d3438e42027ee4bc5dbe6327c482ec"
+      },
+      {
+        "bytes": 1319549,
+        "id": "seen/1076.png",
+        "path": "textures/seen/1076.png",
+        "sha256": "1132a62d5f8c01f3581e7a18e1bd6fda9c95dd5fb321e097c8e821cd35d740f8"
+      },
+      {
+        "bytes": 802039,
+        "id": "seen/1077.png",
+        "path": "textures/seen/1077.png",
+        "sha256": "ae3fc2dced5d3ca77004f9154c4907d367d3e599dced723dfbc6c52eef012512"
+      },
+      {
+        "bytes": 1144699,
+        "id": "seen/1078.png",
+        "path": "textures/seen/1078.png",
+        "sha256": "fed535911f39c54b5599199b7cea444f77ae276ef5c258214fbdd18ca79a88cf"
+      },
+      {
+        "bytes": 905363,
+        "id": "seen/1079.png",
+        "path": "textures/seen/1079.png",
+        "sha256": "7d6c13f5b28d832105d11ddc2decc0a808d0364ce3191c5dd310e594395e7692"
+      },
+      {
+        "bytes": 794789,
+        "id": "seen/108.png",
+        "path": "textures/seen/108.png",
+        "sha256": "3c14d24b892ac5d5d974afbb09f7620e69317fbf8525805cf6c51c357a9bf37a"
+      },
+      {
+        "bytes": 818389,
+        "id": "seen/1080.png",
+        "path": "textures/seen/1080.png",
+        "sha256": "c84a71197636e49acff2c9c07bdb97250b573f32cd71f5fbe77b457c57200831"
+      },
+      {
+        "bytes": 741970,
+        "id": "seen/1081.png",
+        "path": "textures/seen/1081.png",
+        "sha256": "38a4d1f00450a271ab5f1a83871b30916ae4c4afd3d457fa15e3d9e1a4948caf"
+      },
+      {
+        "bytes": 1009286,
+        "id": "seen/1082.png",
+        "path": "textures/seen/1082.png",
+        "sha256": "bf52e2b1f355eeba6660486b8916c0ae3e14c8680d6789f2e46c6b7a23343f92"
+      },
+      {
+        "bytes": 648803,
+        "id": "seen/1083.png",
+        "path": "textures/seen/1083.png",
+        "sha256": "495f1c0281ab8a65ae301a5fb9d04806471b73e751a499cbdcaf1bbf007ea68d"
+      },
+      {
+        "bytes": 573792,
+        "id": "seen/1084.png",
+        "path": "textures/seen/1084.png",
+        "sha256": "9dd501ace8c52983283560c8166e51f45aa3656995bf1559fd5dd86295001292"
+      },
+      {
+        "bytes": 620188,
+        "id": "seen/1085.png",
+        "path": "textures/seen/1085.png",
+        "sha256": "c46843bd737304b8576463a195fc65b3f6acf21e5a77a55527bd50da0758d35e"
+      },
+      {
+        "bytes": 1467524,
+        "id": "seen/1086.png",
+        "path": "textures/seen/1086.png",
+        "sha256": "f2d291ec20ec0bc810bc5b8ecbb4e42c827636f1701b85db6270aed82c7a1cad"
+      },
+      {
+        "bytes": 1182353,
+        "id": "seen/1087.png",
+        "path": "textures/seen/1087.png",
+        "sha256": "68b7d47d46bf1a4727265736a56c22211cdf5d6e4d88dbe43e16e30a00951040"
+      },
+      {
+        "bytes": 841055,
+        "id": "seen/1088.png",
+        "path": "textures/seen/1088.png",
+        "sha256": "755892effb4ad618525cf652594c2efcac4909dd9bb30e1efc3644c976b6c949"
+      },
+      {
+        "bytes": 751167,
+        "id": "seen/1089.png",
+        "path": "textures/seen/1089.png",
+        "sha256": "fa13763f62aab7a23e59ef5f64950f9482b74976f8af7233221f28eaeca82010"
+      },
+      {
+        "bytes": 1416935,
+        "id": "seen/109.png",
+        "path": "textures/seen/109.png",
+        "sha256": "e9a7cbd81b9e134b6d717e0c12b57ed0b234c428758910d022f217c1c900a349"
+      },
+      {
+        "bytes": 1235421,
+        "id": "seen/1090.png",
+        "path": "textures/seen/1090.png",
+        "sha256": "9796ea03f1b3f9757138de9e946edcc874757eacd13ae54016bd0023b60c1067"
+      },
+      {
+        "bytes": 797604,
+        "id": "seen/1091.png",
+        "path": "textures/seen/1091.png",
+        "sha256": "dd8bb93cd480e12c87c99da4fc709ab0fff957d9794339ad7f9da4d9820ac334"
+      },
+      {
+        "bytes": 1113406,
+        "id": "seen/1092.png",
+        "path": "textures/seen/1092.png",
+        "sha256": "1d169fe0aa52bf0e78874397875d8d67600e9a0a5447500ae2d8e87a9d4865b0"
+      },
+      {
+        "bytes": 769055,
+        "id": "seen/1093.png",
+        "path": "textures/seen/1093.png",
+        "sha256": "aba7a5af756e85e82b4071ca5dcb361f427ef66b0340a5c661c0ad1c8f6d1cce"
+      },
+      {
+        "bytes": 1378249,
+        "id": "seen/1094.png",
+        "path": "textures/seen/1094.png",
+        "sha256": "e0ceda1c01f38084466b43cf7b98f9bb51e8d99ab634f0b5da226674d807e753"
+      },
+      {
+        "bytes": 1244292,
+        "id": "seen/1095.png",
+        "path": "textures/seen/1095.png",
+        "sha256": "85475803b7f2c303133641b67ba3b78d67955fc191572cf6a96e53d95b5f3bf1"
+      },
+      {
+        "bytes": 1465816,
+        "id": "seen/1096.png",
+        "path": "textures/seen/1096.png",
+        "sha256": "a65abef6568017adf375fef945fb361fb5e42c6d68813020779e5fa71ed4b888"
+      },
+      {
+        "bytes": 1163150,
+        "id": "seen/1097.png",
+        "path": "textures/seen/1097.png",
+        "sha256": "c06f331f8af39e690dad70bb05a1b4d2d8bca090442d28a18bef73ef2c1c1fcd"
+      },
+      {
+        "bytes": 688852,
+        "id": "seen/1098.png",
+        "path": "textures/seen/1098.png",
+        "sha256": "cf6426a9ca23293394e144521be8db0eee4a0dc076c59f04fdff44dad5dd82b3"
+      },
+      {
+        "bytes": 1488803,
+        "id": "seen/1099.png",
+        "path": "textures/seen/1099.png",
+        "sha256": "0e8be636fd650bc1411ec5b5012819d6fc0e8dfca3adc93d95859861e3730e4e"
+      },
+      {
+        "bytes": 1304950,
+        "id": "seen/11.png",
+        "path": "textures/seen/11.png",
+        "sha256": "4325b59701782512db93b5fa093f2f1797860b6b6c9edbbb0003f6e882918b91"
+      },
+      {
+        "bytes": 1398010,
+        "id": "seen/110.png",
+        "path": "textures/seen/110.png",
+        "sha256": "2e7802d09443ad888084cf10a78f944f6f9f29d5bc4046226261242d24d354dd"
+      },
+      {
+        "bytes": 675835,
+        "id": "seen/1100.png",
+        "path": "textures/seen/1100.png",
+        "sha256": "5a11177ee987b14e2cd9f0289557b7b3732f0fb6dd26eb2e7222c5792d8e60d0"
+      },
+      {
+        "bytes": 1356810,
+        "id": "seen/1101.png",
+        "path": "textures/seen/1101.png",
+        "sha256": "e33546e75e1cf6204e670b4ee637efd40aef158c402e85e44547f48a94dc685c"
+      },
+      {
+        "bytes": 789559,
+        "id": "seen/1102.png",
+        "path": "textures/seen/1102.png",
+        "sha256": "9bbe6cc92ba87c83bb60b68b88124c16a6c92a83535586b0cee809eb4b28a47e"
+      },
+      {
+        "bytes": 920567,
+        "id": "seen/1103.png",
+        "path": "textures/seen/1103.png",
+        "sha256": "79888075168518b3849a141b9af9910fdca9cd76200d99313418e2ecd8c26c4b"
+      },
+      {
+        "bytes": 888118,
+        "id": "seen/1104.png",
+        "path": "textures/seen/1104.png",
+        "sha256": "acb5f487b790ab02064f2719e52cf1e4954fa754f5c325151f31a5b44db267c1"
+      },
+      {
+        "bytes": 963421,
+        "id": "seen/1105.png",
+        "path": "textures/seen/1105.png",
+        "sha256": "b430939eee7edb9da4de0e07f476e4da1533cfd904aa2d9b69ef8ad685ce4b47"
+      },
+      {
+        "bytes": 863917,
+        "id": "seen/1106.png",
+        "path": "textures/seen/1106.png",
+        "sha256": "0dcdce647fc0df8a8cc702c351ab8b4db4aeed0f6574ba6a60052a86faa7e60c"
+      },
+      {
+        "bytes": 1081742,
+        "id": "seen/1107.png",
+        "path": "textures/seen/1107.png",
+        "sha256": "94ab9efb334cfb634b71b2c5388a8ef36e90bb6832ca4bd01da85f3da339f901"
+      },
+      {
+        "bytes": 827276,
+        "id": "seen/1108.png",
+        "path": "textures/seen/1108.png",
+        "sha256": "5f65d22e9798331e91bbc582f56285c12cd201483bdea81ac51c3aab36358dfc"
+      },
+      {
+        "bytes": 825837,
+        "id": "seen/1109.png",
+        "path": "textures/seen/1109.png",
+        "sha256": "c3ae6c498fc4a37bba84d36916f718d2363345fc6fae7ba9bf07c4c586529235"
+      },
+      {
+        "bytes": 1225434,
+        "id": "seen/111.png",
+        "path": "textures/seen/111.png",
+        "sha256": "62b4a122af7122a6ef51f93ce421ec0a4b83efa4f81df6924bee86acfa471609"
+      },
+      {
+        "bytes": 860030,
+        "id": "seen/1110.png",
+        "path": "textures/seen/1110.png",
+        "sha256": "c61068424fe97ab25314502e43a860bc19466acda8dd9da8bac8dc12e4f245c3"
+      },
+      {
+        "bytes": 1099130,
+        "id": "seen/1111.png",
+        "path": "textures/seen/1111.png",
+        "sha256": "bfd9e9ac5a04e47bb86a301ad2e115dc3649db328f8f79ebf2b213028174f6f0"
+      },
+      {
+        "bytes": 810033,
+        "id": "seen/1112.png",
+        "path": "textures/seen/1112.png",
+        "sha256": "9205fc0d2e2b27bd9b217478fca190f3ed816ab120bce9e5f121b615913d59d8"
+      },
+      {
+        "bytes": 917067,
+        "id": "seen/1113.png",
+        "path": "textures/seen/1113.png",
+        "sha256": "af1de06c2a78d0431ba4ddcda4dcd28e0be4d250ce0f88dd2a8109d521c3c8af"
+      },
+      {
+        "bytes": 1350061,
+        "id": "seen/1114.png",
+        "path": "textures/seen/1114.png",
+        "sha256": "08f45ce3295ad2c041346893e0fb9e2e2198ac2e45ded52d3a55d43a0accef38"
+      },
+      {
+        "bytes": 1094912,
+        "id": "seen/1115.png",
+        "path": "textures/seen/1115.png",
+        "sha256": "e47adaa79233d3962a9924295f62f7fb678dfbaa2383095313473e038b97036a"
+      },
+      {
+        "bytes": 999094,
+        "id": "seen/1116.png",
+        "path": "textures/seen/1116.png",
+        "sha256": "9484ef42ffc51dd658dbdc1c00f9dc07f4e256b1c44e82c4467d0b179e928261"
+      },
+      {
+        "bytes": 820008,
+        "id": "seen/1117.png",
+        "path": "textures/seen/1117.png",
+        "sha256": "434dceb09b40975bb5f191782acd782eb3fb15dad00181e83dba20f338d4a67f"
+      },
+      {
+        "bytes": 933415,
+        "id": "seen/1118.png",
+        "path": "textures/seen/1118.png",
+        "sha256": "c4986a5f7ef5122ec4fb1ce7bd19f4d576a5ca8f4f29877394dea38188711d37"
+      },
+      {
+        "bytes": 667011,
+        "id": "seen/1119.png",
+        "path": "textures/seen/1119.png",
+        "sha256": "9f0af1989def65cad92d8365a54bd0966c597b26fef2ab97e6a1d92d90646f17"
+      },
+      {
+        "bytes": 1534411,
+        "id": "seen/112.png",
+        "path": "textures/seen/112.png",
+        "sha256": "136cfc8c36e9e9ecc519a18a6d922430900993b8812b63c1c6c4788d4b8bf64b"
+      },
+      {
+        "bytes": 1372268,
+        "id": "seen/1120.png",
+        "path": "textures/seen/1120.png",
+        "sha256": "15f045779dfafba292056db180c996d139f9c8381d3f2b1c470d415150d183a7"
+      },
+      {
+        "bytes": 881300,
+        "id": "seen/1121.png",
+        "path": "textures/seen/1121.png",
+        "sha256": "c99d1b73d42291b3caa6dbb17fa75aa773a66dbdf226a98660558adf17cecb73"
+      },
+      {
+        "bytes": 983127,
+        "id": "seen/1122.png",
+        "path": "textures/seen/1122.png",
+        "sha256": "065be55232184ef57b1cc4868ec5bdae8c21a2e194ac374cefb3ec3906eceaf8"
+      },
+      {
+        "bytes": 1196567,
+        "id": "seen/1123.png",
+        "path": "textures/seen/1123.png",
+        "sha256": "6f8b9d8252e059286c897a384d2f91640f8e99655253130991cc530a7fc7daa5"
+      },
+      {
+        "bytes": 1349329,
+        "id": "seen/1124.png",
+        "path": "textures/seen/1124.png",
+        "sha256": "008631c7f12c883abecb6f2a48a1ecbb00ee54de8789147835176035f28ea6b7"
+      },
+      {
+        "bytes": 1186061,
+        "id": "seen/1125.png",
+        "path": "textures/seen/1125.png",
+        "sha256": "efa0f62d70263bddd6b06838ba5900fdc974f8cb18997e310718b764657ecdce"
+      },
+      {
+        "bytes": 761706,
+        "id": "seen/1126.png",
+        "path": "textures/seen/1126.png",
+        "sha256": "9ea622312f368f0696fb487d00dca0e3de2d1cc3875aae8b4084cd7d7c52c59d"
+      },
+      {
+        "bytes": 834276,
+        "id": "seen/1127.png",
+        "path": "textures/seen/1127.png",
+        "sha256": "bbbe98bc08f470e5744103259721dceb3f4ee76f16bc76bf0133d0de5fe363e2"
+      },
+      {
+        "bytes": 1301058,
+        "id": "seen/1128.png",
+        "path": "textures/seen/1128.png",
+        "sha256": "cff360fcef53d378aca521f910aa14a64b0acbfee1c8b9fdc13a1048400f5872"
+      },
+      {
+        "bytes": 1495449,
+        "id": "seen/1129.png",
+        "path": "textures/seen/1129.png",
+        "sha256": "bd82d440446ffc6b9b59b7cbef19001d8793ea091e59a5a9b8489a9f7d700359"
+      },
+      {
+        "bytes": 702170,
+        "id": "seen/113.png",
+        "path": "textures/seen/113.png",
+        "sha256": "f7920f5957420ba80f79f7f3c8469ded7a04f904f06c5a5697b670327acf00a2"
+      },
+      {
+        "bytes": 1439784,
+        "id": "seen/1130.png",
+        "path": "textures/seen/1130.png",
+        "sha256": "32d77a84b5859e8e804156b805f09a33836ab552612d3664ecb1c9739271bd4c"
+      },
+      {
+        "bytes": 982280,
+        "id": "seen/1131.png",
+        "path": "textures/seen/1131.png",
+        "sha256": "c630fcac7eed4467171b1ff4eb8620dbb5a83b431ab67d37a041684a87453391"
+      },
+      {
+        "bytes": 782044,
+        "id": "seen/1132.png",
+        "path": "textures/seen/1132.png",
+        "sha256": "2cb193c56a0e9acc8146a0efb4a79d11fe35e8c107eda251759f50e6b3d270d4"
+      },
+      {
+        "bytes": 734668,
+        "id": "seen/1133.png",
+        "path": "textures/seen/1133.png",
+        "sha256": "3216035d800a73cdabbc5cfdf04f3ba65c365674ea9b4aa56d1e8df2dc1dd770"
+      },
+      {
+        "bytes": 1118244,
+        "id": "seen/1134.png",
+        "path": "textures/seen/1134.png",
+        "sha256": "20005679ef4029b1477116065204dca416b6f1fd33e3fd18f846372c67b67337"
+      },
+      {
+        "bytes": 1088181,
+        "id": "seen/1135.png",
+        "path": "textures/seen/1135.png",
+        "sha256": "69cf7da0dfe9a74b51f944c2bb88de387e37b6455c4e21a222b0e0607e4b3c52"
+      },
+      {
+        "bytes": 826439,
+        "id": "seen/1136.png",
+        "path": "textures/seen/1136.png",
+        "sha256": "04f6ac3b573981fb34444ffc53a16fb1bfa022f90cd642e99ccd82e6450a8130"
+      },
+      {
+        "bytes": 713600,
+        "id": "seen/1137.png",
+        "path": "textures/seen/1137.png",
+        "sha256": "9591f63a4a51d826f629f7acb1e170d81323eedbec41f19d0042fbe202359271"
+      },
+      {
+        "bytes": 551174,
+        "id": "seen/1138.png",
+        "path": "textures/seen/1138.png",
+        "sha256": "88afe5a57595af4409844dedf7294516efe547abab35cbaf586e19d03305ad08"
+      },
+      {
+        "bytes": 761770,
+        "id": "seen/1139.png",
+        "path": "textures/seen/1139.png",
+        "sha256": "37dd25aa3eea82c08d4e6f2efbd51de4fc30ecc8773c304e5be268f8df3d25d6"
+      },
+      {
+        "bytes": 834093,
+        "id": "seen/114.png",
+        "path": "textures/seen/114.png",
+        "sha256": "3ef0b703469c06dfd57883234a3312c28de8114fcfa2515b86c1407cfbca9285"
+      },
+      {
+        "bytes": 981541,
+        "id": "seen/1140.png",
+        "path": "textures/seen/1140.png",
+        "sha256": "5fe50011e1142c9a3c84a677993bb5924a5edc0a770408ce8a42d5d2ea437742"
+      },
+      {
+        "bytes": 1329529,
+        "id": "seen/1141.png",
+        "path": "textures/seen/1141.png",
+        "sha256": "c39ab821a92f4a743e32c06ae6e71fcf1d80b0116adf961f2d4224594941f6a6"
+      },
+      {
+        "bytes": 793835,
+        "id": "seen/1142.png",
+        "path": "textures/seen/1142.png",
+        "sha256": "1cee15449fdb96a1dc6eab0e51c1ae7acfa0303c5ad07cbfbdfb33cda9d5ea5b"
+      },
+      {
+        "bytes": 730482,
+        "id": "seen/1143.png",
+        "path": "textures/seen/1143.png",
+        "sha256": "1cf908108ea780eed8848c1ebdcdd46c41188b19bc43f2aca875d01f7158993d"
+      },
+      {
+        "bytes": 1473258,
+        "id": "seen/1144.png",
+        "path": "textures/seen/1144.png",
+        "sha256": "51736ef3cb25038eec0eb2ebe14ba416ad6c8294c0be92684b100a170b6d2c68"
+      },
+      {
+        "bytes": 896555,
+        "id": "seen/1145.png",
+        "path": "textures/seen/1145.png",
+        "sha256": "9050229ee4c3cd7efed6a6db2c8492c965c1824cc70c64abf25c9d29f71f9c74"
+      },
+      {
+        "bytes": 1085335,
+        "id": "seen/1146.png",
+        "path": "textures/seen/1146.png",
+        "sha256": "4fd97353cbcfcbe302dd4254ec9e77e9344888dceb0dedc74bcabe301be109fb"
+      },
+      {
+        "bytes": 1538902,
+        "id": "seen/1147.png",
+        "path": "textures/seen/1147.png",
+        "sha256": "3b060da918e010682b5fb513a0d261c38d4fca81b5110ad1830c4aa37c390a16"
+      },
+      {
+        "bytes": 987292,
+        "id": "seen/1148.png",
+        "path": "textures/seen/1148.png",
+        "sha256": "877a0845a8ba70450ef37abf357160f36d50946e94131f21c9306aebe6a6d3af"
+      },
+      {
+        "bytes": 710588,
+        "id": "seen/1149.png",
+        "path": "textures/seen/1149.png",
+        "sha256": "97cf9a92e1a4f7232b7693005d2a8f1fd113268328e27a4687f5fd4c1575ee31"
+      },
+      {
+        "bytes": 803252,
+        "id": "seen/115.png",
+        "path": "textures/seen/115.png",
+        "sha256": "c5377539312586cb5dfdde5bb981128843432380444c94633d2b6e46337952db"
+      },
+      {
+        "bytes": 617431,
+        "id": "seen/1150.png",
+        "path": "textures/seen/1150.png",
+        "sha256": "dc159737e42baa501b195c246a4494bd7093d50ef07ebb91f5c96484658b0339"
+      },
+      {
+        "bytes": 662822,
+        "id": "seen/1151.png",
+        "path": "textures/seen/1151.png",
+        "sha256": "547702368e9e10062c5fb5938cccea4759bf85d42f8ecbb13c059e88e57d3d9f"
+      },
+      {
+        "bytes": 764504,
+        "id": "seen/1152.png",
+        "path": "textures/seen/1152.png",
+        "sha256": "d27f7f3c921a36376bc03b172c0bd4fb8d3891181cbad19a600a6930b4ebe9da"
+      },
+      {
+        "bytes": 1410313,
+        "id": "seen/1153.png",
+        "path": "textures/seen/1153.png",
+        "sha256": "c8acadffeab2ce8c40cbde26d8ff0e520cecb026b7b855b47ea4822422677783"
+      },
+      {
+        "bytes": 1321130,
+        "id": "seen/1154.png",
+        "path": "textures/seen/1154.png",
+        "sha256": "16922c5de50f85a662d92dda403f0dc61e598dcbaf2fd634b48da9e0d002cd6a"
+      },
+      {
+        "bytes": 1508575,
+        "id": "seen/1155.png",
+        "path": "textures/seen/1155.png",
+        "sha256": "22bd804ef7119bd3b0a7bc6a7b89b23e33e04089c8c293113624a2f9114f2a0d"
+      },
+      {
+        "bytes": 698425,
+        "id": "seen/1156.png",
+        "path": "textures/seen/1156.png",
+        "sha256": "2a46ea77c5bf761c1548d67bac38f72c444fc3785d41364811e1ad87f4361df3"
+      },
+      {
+        "bytes": 1315403,
+        "id": "seen/1157.png",
+        "path": "textures/seen/1157.png",
+        "sha256": "c38ae68840faba4304b5fd551dafe0814644f3f573c97153b3aadafad6442e53"
+      },
+      {
+        "bytes": 593410,
+        "id": "seen/1158.png",
+        "path": "textures/seen/1158.png",
+        "sha256": "4c4cb59bff7b01082d8701fe280006cf3d81587e1b2004fc4e4cf1654d7c28a1"
+      },
+      {
+        "bytes": 782365,
+        "id": "seen/1159.png",
+        "path": "textures/seen/1159.png",
+        "sha256": "059c3d069a12ebb269f40f28b868d1bf680f4f7d58096e4be9af66c6c128455e"
+      },
+      {
+        "bytes": 909473,
+        "id": "seen/116.png",
+        "path": "textures/seen/116.png",
+        "sha256": "228b83f7315a7df6a81b6fec4f1dbf68b180a4eaef4afde5de6f263e4d4e6c24"
+      },
+      {
+        "bytes": 1384636,
+        "id": "seen/1160.png",
+        "path": "textures/seen/1160.png",
+        "sha256": "8b4920554c927d2626fb5599644ca6514386f924bd4b748793134fa24f8d680b"
+      },
+      {
+        "bytes": 783543,
+        "id": "seen/1161.png",
+        "path": "textures/seen/1161.png",
+        "sha256": "8eb8ecc11ba78e8356eec1df5354ca4cf439d737ff4ac54bad9ab18f295d3bc3"
+      },
+      {
+        "bytes": 678457,
+        "id": "seen/1162.png",
+        "path": "textures/seen/1162.png",
+        "sha256": "ae1338676b2fec13cab9e12e775ecefbafae82e28d316101d56d89061653d4fe"
+      },
+      {
+        "bytes": 943478,
+        "id": "seen/1163.png",
+        "path": "textures/seen/1163.png",
+        "sha256": "2f12cd8f5de6c5495b674bc3d57f51a1883dccbbb086bff3182c074cfa82faf6"
+      },
+      {
+        "bytes": 841081,
+        "id": "seen/1164.png",
+        "path": "textures/seen/1164.png",
+        "sha256": "b50bbeb5564dcd61c0378c9ec16e68fcb8f07c829f1653e43b9a9fadaf28ee86"
+      },
+      {
+        "bytes": 1411577,
+        "id": "seen/1165.png",
+        "path": "textures/seen/1165.png",
+        "sha256": "6fd8d08daa421851c411c6a94072ece324db70f9d11c00cf1f04f8d831a4db51"
+      },
+      {
+        "bytes": 897315,
+        "id": "seen/1166.png",
+        "path": "textures/seen/1166.png",
+        "sha256": "ea52282f225fd8dec94cc238bea26a99d954d5fc902abc14ac7a12a804fdf7da"
+      },
+      {
+        "bytes": 938589,
+        "id": "seen/1167.png",
+        "path": "textures/seen/1167.png",
+        "sha256": "0b4058342cdc7ac0b34295bf7673e8330dc0645241daa016f5c3b17d025c7dfb"
+      },
+      {
+        "bytes": 703563,
+        "id": "seen/1168.png",
+        "path": "textures/seen/1168.png",
+        "sha256": "36d828680e470e61fa3ac900696efc2f9d0caf17c08cd7a7aa769770aa27012f"
+      },
+      {
+        "bytes": 817009,
+        "id": "seen/1169.png",
+        "path": "textures/seen/1169.png",
+        "sha256": "5d18dc1acf0116b2c6478b5dbed7ad82278620b465c02b296e290a9da00f4752"
+      },
+      {
+        "bytes": 966469,
+        "id": "seen/117.png",
+        "path": "textures/seen/117.png",
+        "sha256": "2a12e08d21f85657669f6060b6d8cf1a9e343258ca9996256a48a6c1d61398f8"
+      },
+      {
+        "bytes": 882604,
+        "id": "seen/1170.png",
+        "path": "textures/seen/1170.png",
+        "sha256": "6d5c1a4ddbe1de8cc8c9e3f1a4b6812de993810a1a936eb15fb9e5b6a59be33b"
+      },
+      {
+        "bytes": 891478,
+        "id": "seen/1171.png",
+        "path": "textures/seen/1171.png",
+        "sha256": "ae0a95ee2152eb23b1e4943bc9d72a3915ca2fc74e16bdc04ead1021ebddffda"
+      },
+      {
+        "bytes": 798170,
+        "id": "seen/1172.png",
+        "path": "textures/seen/1172.png",
+        "sha256": "8b57b4f7e05e0b92b0ef04746ff6251e4e04cd696403bf7a013b17cb95e64308"
+      },
+      {
+        "bytes": 1042283,
+        "id": "seen/1173.png",
+        "path": "textures/seen/1173.png",
+        "sha256": "9a18d4d63c75d0a1eb14061c4acdeae20bc71ee6bd9e8d79258aff25ec2bc0c0"
+      },
+      {
+        "bytes": 1322219,
+        "id": "seen/1174.png",
+        "path": "textures/seen/1174.png",
+        "sha256": "b35d967529dfd986fd67a33661ef499db9e947b9f4a49ba8c2f448ae008b7c47"
+      },
+      {
+        "bytes": 727274,
+        "id": "seen/1175.png",
+        "path": "textures/seen/1175.png",
+        "sha256": "8d04e0a322c7fc00e1e5e0c7c1ef2699c4151ea96135189b2f446f9a4be89ff8"
+      },
+      {
+        "bytes": 1107462,
+        "id": "seen/1176.png",
+        "path": "textures/seen/1176.png",
+        "sha256": "3194d294a210acc5b9d21545b05ff45141be03a397de7264166a90ad93f517c2"
+      },
+      {
+        "bytes": 1536049,
+        "id": "seen/1177.png",
+        "path": "textures/seen/1177.png",
+        "sha256": "dccab71ab612d9681ca480621394b2b4d6bdf972cfe88f87471a05db86f98c14"
+      }
+    ],
+    "unseen": [
+      {
+        "bytes": 710659,
+        "id": "unseen/0.png",
+        "path": "textures/unseen/0.png",
+        "sha256": "e92783d70cccf9c5a2b4e465e36334beb9163d67feac0fd288b4255259fa11c5"
+      },
+      {
+        "bytes": 1171436,
+        "id": "unseen/1.png",
+        "path": "textures/unseen/1.png",
+        "sha256": "4cc87b8712bf7b6fad1ee397efe4d59cabf43bc6452aa8b8d42829a38b0c2331"
+      },
+      {
+        "bytes": 912537,
+        "id": "unseen/10.png",
+        "path": "textures/unseen/10.png",
+        "sha256": "c13c9a60717ac96fbad5b5c9b2d4886682424315cff741f9811c0274d4888f90"
+      },
+      {
+        "bytes": 1207842,
+        "id": "unseen/100.png",
+        "path": "textures/unseen/100.png",
+        "sha256": "002acda7dd744334502590edcd05261315c03e4d0b2ca6acd2ed1e154e715cfc"
+      },
+      {
+        "bytes": 1226302,
+        "id": "unseen/101.png",
+        "path": "textures/unseen/101.png",
+        "sha256": "891ad84b6eb07f5cde7efa21d856bc3797a96c73873fe42f2b47186fb66f8e73"
+      },
+      {
+        "bytes": 866447,
+        "id": "unseen/102.png",
+        "path": "textures/unseen/102.png",
+        "sha256": "fc0e6b707d0bf236aea51f21807f658354e63af09cc4c084bdda0647d3cc9740"
+      },
+      {
+        "bytes": 1257568,
+        "id": "unseen/103.png",
+        "path": "textures/unseen/103.png",
+        "sha256": "42731ff3a4d78d64c81b26f1580a41b08efe1520807116eb79e01ced14a37dd1"
+      },
+      {
+        "bytes": 1067433,
+        "id": "unseen/104.png",
+        "path": "textures/unseen/104.png",
+        "sha256": "129f3355cd31dd2f27fee803b2e985d0a57ccfe1f5e10464210ef98647759c74"
+      },
+      {
+        "bytes": 619936,
+        "id": "unseen/106.png",
+        "path": "textures/unseen/106.png",
+        "sha256": "cdf83764e2f32eb0c8be68abdbddcb76abddb150b817a46f653245146067ce81"
+      },
+      {
+        "bytes": 1031775,
+        "id": "unseen/107.png",
+        "path": "textures/unseen/107.png",
+        "sha256": "4c90fe9ce7ab59addf10c34a945184cdd4d42b0d1b431b4e5134980045f0ae73"
+      },
+      {
+        "bytes": 1268225,
+        "id": "unseen/108.png",
+        "path": "textures/unseen/108.png",
+        "sha256": "7e2c8c93c689e3121f3e850fac0ae09d43389493e206150a46d6c75dca2f23b1"
+      },
+      {
+        "bytes": 685215,
+        "id": "unseen/109.png",
+        "path": "textures/unseen/109.png",
+        "sha256": "2ba8bc077f46db5940de920d1cf44a4a67d3c77c49f265b5facf9caf5411a570"
+      },
+      {
+        "bytes": 1243764,
+        "id": "unseen/11.png",
+        "path": "textures/unseen/11.png",
+        "sha256": "646eb03955048621f77f172eba73d9f3019827b7ba196d0b0c5845050c5c5251"
+      },
+      {
+        "bytes": 978307,
+        "id": "unseen/110.png",
+        "path": "textures/unseen/110.png",
+        "sha256": "641aec91a50a7bbad5ed24a5a9ccf3ec994ebfe648bf5f95a9514ca64d5b6e5a"
+      },
+      {
+        "bytes": 654121,
+        "id": "unseen/112.png",
+        "path": "textures/unseen/112.png",
+        "sha256": "a5b18a4d06a58a100b178a5539580a587c6e3d38c11fa587a5419c012f3a89e1"
+      },
+      {
+        "bytes": 629219,
+        "id": "unseen/113.png",
+        "path": "textures/unseen/113.png",
+        "sha256": "fc7a2c546d568a1951aaaf289360923a1d3deff2336007035e61e9c812647620"
+      },
+      {
+        "bytes": 1381859,
+        "id": "unseen/114.png",
+        "path": "textures/unseen/114.png",
+        "sha256": "19aed7b7e9b85416db816fadd38a92ade9d0d5982ac7b2a1d6a28b3c259f8ca5"
+      },
+      {
+        "bytes": 993850,
+        "id": "unseen/115.png",
+        "path": "textures/unseen/115.png",
+        "sha256": "c116c83ee2287006142d3d38bb8d50b45c58b1e9dba6d1793d5cc8c37ff673d9"
+      },
+      {
+        "bytes": 805141,
+        "id": "unseen/116.png",
+        "path": "textures/unseen/116.png",
+        "sha256": "998d70a0e876f3c72f22cb6e27e094ba5f4c55a76d4f8bc8cf57de95eb418fbf"
+      },
+      {
+        "bytes": 710458,
+        "id": "unseen/117.png",
+        "path": "textures/unseen/117.png",
+        "sha256": "a48b43b59a6beda3149cc6defb976543212e152689251d882576d5a7d6bd576d"
+      },
+      {
+        "bytes": 658865,
+        "id": "unseen/118.png",
+        "path": "textures/unseen/118.png",
+        "sha256": "07c3784b847aba6c6b8f1af5bea672dccf75de509ec608dd5b6613474b2252e1"
+      },
+      {
+        "bytes": 1265776,
+        "id": "unseen/119.png",
+        "path": "textures/unseen/119.png",
+        "sha256": "31530564b7135214707fabc88710b9fbd82528601cb99c9f12cc5142f0155b23"
+      },
+      {
+        "bytes": 1194833,
+        "id": "unseen/12.png",
+        "path": "textures/unseen/12.png",
+        "sha256": "a2d297da0743c1158f1680c3c97cbdabf519ca882dd2667cf5e5e5b9eb72bce6"
+      },
+      {
+        "bytes": 664562,
+        "id": "unseen/120.png",
+        "path": "textures/unseen/120.png",
+        "sha256": "1a4fd6374b1a1ba75844b6b28bb84aa01f7e0ada02511e40257e3baf68fbc3c7"
+      },
+      {
+        "bytes": 1103972,
+        "id": "unseen/121.png",
+        "path": "textures/unseen/121.png",
+        "sha256": "1e0a62783ceacc4dba8aadcf7727b10b003c2ab128836ae0b1ab9029725b58d9"
+      },
+      {
+        "bytes": 939789,
+        "id": "unseen/122.png",
+        "path": "textures/unseen/122.png",
+        "sha256": "0db5c515a4c772d25ab2d2da7ad36e71aa908c42d42539135d3546e1647f1911"
+      },
+      {
+        "bytes": 751405,
+        "id": "unseen/123.png",
+        "path": "textures/unseen/123.png",
+        "sha256": "36b436f5ec4baf405c89139eb1a6651d496fba1c8a6648d8ffec6ee220b859b6"
+      },
+      {
+        "bytes": 1296784,
+        "id": "unseen/124.png",
+        "path": "textures/unseen/124.png",
+        "sha256": "74d6d6f6fed31e250475fd69da4d1b488bca9a26670cfb67f32e962786617669"
+      },
+      {
+        "bytes": 761097,
+        "id": "unseen/125.png",
+        "path": "textures/unseen/125.png",
+        "sha256": "dd3cb625c056f080ddc08e3c0345aa509cc4ab8eb9062fb2d759ad5ec03c8ca6"
+      },
+      {
+        "bytes": 1471793,
+        "id": "unseen/126.png",
+        "path": "textures/unseen/126.png",
+        "sha256": "0dd9b2e3c7b3fc7238f7973fd74f46cc624df282c370ec03d2ad956f897d0c56"
+      },
+      {
+        "bytes": 942571,
+        "id": "unseen/127.png",
+        "path": "textures/unseen/127.png",
+        "sha256": "89dadc066690024dbbf05d9049a2d5fe466911c85a2634ea7ac9df1b751e80fd"
+      },
+      {
+        "bytes": 1084620,
+        "id": "unseen/128.png",
+        "path": "textures/unseen/128.png",
+        "sha256": "3c6d06fdf9aaf434de4f697bfdc492d443bf95866b18776ffb9604443388fa04"
+      },
+      {
+        "bytes": 1171761,
+        "id": "unseen/129.png",
+        "path": "textures/unseen/129.png",
+        "sha256": "ca2dbfc941ceff9dc759aa5d30e5f9d787813183dbd9d84da82bf17cafd1775d"
+      },
+      {
+        "bytes": 1498594,
+        "id": "unseen/13.png",
+        "path": "textures/unseen/13.png",
+        "sha256": "3a70ef2f09e9d3c487c5001f02444498037c528723838a7e2b360d4cc7e9c779"
+      },
+      {
+        "bytes": 807901,
+        "id": "unseen/130.png",
+        "path": "textures/unseen/130.png",
+        "sha256": "848176cbf52dfabe8778ad1f1621983730d50708c9e3c4346c043d55a371eae6"
+      },
+      {
+        "bytes": 1178018,
+        "id": "unseen/131.png",
+        "path": "textures/unseen/131.png",
+        "sha256": "27049f321b08ba48a7a53de4b4d5deb7df5626bff650a21e5d78748ce78682f3"
+      },
+      {
+        "bytes": 1256530,
+        "id": "unseen/132.png",
+        "path": "textures/unseen/132.png",
+        "sha256": "62a8c6bea8cd56ffae0fa19e958a670f450e57a0090e180239f32a1fd81f925d"
+      },
+      {
+        "bytes": 991598,
+        "id": "unseen/133.png",
+        "path": "textures/unseen/133.png",
+        "sha256": "33ba5dd7983999c903aa88537e69c382d8fcd886bb38e71f1641c111d92c69c9"
+      },
+      {
+        "bytes": 1534043,
+        "id": "unseen/134.png",
+        "path": "textures/unseen/134.png",
+        "sha256": "6d7b0169f339411c7bb04c25dd27a1bb5708376913bb6eca3723f34083c26abc"
+      },
+      {
+        "bytes": 1267508,
+        "id": "unseen/135.png",
+        "path": "textures/unseen/135.png",
+        "sha256": "13d34b549c255603aa0bcd68c4adfaaa549cf656e81beea0f613e1bfbc309fdf"
+      },
+      {
+        "bytes": 1072421,
+        "id": "unseen/136.png",
+        "path": "textures/unseen/136.png",
+        "sha256": "55201d92787f733796758098deb1227639224fccffffa118879229a546328005"
+      },
+      {
+        "bytes": 1488106,
+        "id": "unseen/137.png",
+        "path": "textures/unseen/137.png",
+        "sha256": "11e0bb1c1f3080aa34633d789e397699933b7d57bd6043cfb974bc4fdc7691ab"
+      },
+      {
+        "bytes": 751573,
+        "id": "unseen/138.png",
+        "path": "textures/unseen/138.png",
+        "sha256": "06f943b9a9d62443962a2a6b256a69b5398172df322e5d9ec48c8ae462e98b54"
+      },
+      {
+        "bytes": 725508,
+        "id": "unseen/139.png",
+        "path": "textures/unseen/139.png",
+        "sha256": "e763bbb47909b9eb8ecdadf99bf828defa5ce4ffddb3da6eb3d8e7c7f6cd60ff"
+      },
+      {
+        "bytes": 745325,
+        "id": "unseen/14.png",
+        "path": "textures/unseen/14.png",
+        "sha256": "ffb46ac963b90b265b0ab1943bcb8fc61c1eca3373d92207880dbd9df8829e35"
+      },
+      {
+        "bytes": 1130635,
+        "id": "unseen/140.png",
+        "path": "textures/unseen/140.png",
+        "sha256": "248eef5e2139ff2a25c044668c5543c52a8c290eb4cefaae6bef31a24f7eda49"
+      },
+      {
+        "bytes": 816326,
+        "id": "unseen/141.png",
+        "path": "textures/unseen/141.png",
+        "sha256": "2a5f48a19e15a23ffc35e69cb08e65588f7eb76d1e6ed278440b93c2cd4ef9d1"
+      },
+      {
+        "bytes": 611037,
+        "id": "unseen/142.png",
+        "path": "textures/unseen/142.png",
+        "sha256": "639159db2cf805dd75621cb5a44f6fa82bb8f27ff5cab78aa07bca95a1d3dc23"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1760 @@
+{
+  "default": "B001",
+  "recipes": {
+    "B001": {
+      "skus": [
+        0,
+        1
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.4,
+              -0.061
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.061
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.4,
+              -0.0605
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.0605
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.4,
+              -0.06025
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.06025
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.4,
+              -0.060125
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.060125
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        }
+      ]
+    },
+    "B002": {
+      "skus": [
+        12,
+        1
+      ],
+      "grasp_layouts": [
+        {
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.061
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        },
+        {
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.061
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.0605
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        },
+        {
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.0605
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.06025
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        },
+        {
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.06025
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.060125
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        }
+      ]
+    },
+    "B003": {
+      "skus": [
+        0,
+        1
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.409,
+              -0.066
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.41,
+              -0.07
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.4045,
+              -0.063
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.405,
+              -0.065
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.40225,
+              -0.0615
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.4025,
+              -0.0625
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.401125,
+              -0.06075
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.40125,
+              -0.06125
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        }
+      ]
+    },
+    "B004": {
+      "skus": [
+        12,
+        1
+      ],
+      "grasp_layouts": [
+        {
+          "1": {
+            "xy_m": [
+              0.39,
+              -0.068
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.438,
+              -0.063
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        },
+        {
+          "1": {
+            "xy_m": [
+              0.395,
+              -0.064
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.439,
+              -0.0615
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        },
+        {
+          "1": {
+            "xy_m": [
+              0.3975,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.4395,
+              -0.06075
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        },
+        {
+          "1": {
+            "xy_m": [
+              0.39875,
+              -0.061
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "12": {
+            "xy_m": [
+              -0.43975,
+              -0.060375
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.048,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.012,
+              0.012
+            ]
+          }
+        }
+      ]
+    },
+    "B005": {
+      "skus": [
+        0,
+        1
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.391,
+              -0.072
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.393,
+              -0.064
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.3955,
+              -0.066
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.3965,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.39775,
+              -0.063
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.39825,
+              -0.061
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.398875,
+              -0.0615
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          },
+          "1": {
+            "xy_m": [
+              0.399125,
+              -0.0605
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0
+          }
+        }
+      ]
+    },
+    "B006": {
+      "skus": [
+        0,
+        1,
+        12
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.23,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.062
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.23,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.062
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.007
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.23,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.062
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.005
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.23,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.4,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.44,
+              -0.062
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.008
+            ],
+            "release_hold_steps": 120
+          }
+        }
+      ]
+    },
+    "B007": {
+      "skus": [
+        0,
+        1,
+        12
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.224,
+              -0.067
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.404,
+              -0.065
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.444,
+              -0.064
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.227,
+              -0.0645
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.402,
+              -0.0635
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.442,
+              -0.063
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.2285,
+              -0.06325
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.401,
+              -0.06275
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.441,
+              -0.0625
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.22925,
+              -0.062625
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.4005,
+              -0.062375
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.4405,
+              -0.06225
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        }
+      ]
+    },
+    "B008": {
+      "skus": [
+        0,
+        1,
+        12
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.237,
+              -0.063
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.395,
+              -0.067
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.436,
+              -0.063
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.2335,
+              -0.0625
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.3975,
+              -0.0645
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.438,
+              -0.0625
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.23175,
+              -0.06225
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.39875,
+              -0.06325
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.439,
+              -0.06225
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.230875,
+              -0.062125
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.399375,
+              -0.062625
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.4395,
+              -0.062125
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        }
+      ]
+    },
+    "B009": {
+      "skus": [
+        0,
+        1,
+        12
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.229,
+              -0.07
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.409,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.442,
+              -0.066
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.2295,
+              -0.066
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.4045,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.441,
+              -0.064
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.22975,
+              -0.064
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.40225,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.4405,
+              -0.063
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.229875,
+              -0.063
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.401125,
+              -0.062
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.44025,
+              -0.0625
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        }
+      ]
+    },
+    "B010": {
+      "skus": [
+        0,
+        1,
+        12
+      ],
+      "grasp_layouts": [
+        {
+          "0": {
+            "xy_m": [
+              -0.221,
+              -0.063
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.398,
+              -0.072
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.437,
+              -0.064
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.2255,
+              -0.0625
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.399,
+              -0.067
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.4385,
+              -0.063
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.22775,
+              -0.06225
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.3995,
+              -0.0645
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.43925,
+              -0.0625
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        },
+        {
+          "0": {
+            "xy_m": [
+              -0.228875,
+              -0.062125
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              0.005,
+              0.009
+            ],
+            "release_hold_steps": 90
+          },
+          "1": {
+            "xy_m": [
+              0.39975,
+              -0.06325
+            ],
+            "height_mm": 155,
+            "approach_distance_m": 0.075,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.015,
+            "retract_distance_m": 0.06,
+            "placement_yaw_offset_deg": 0.0,
+            "drop_slot_offset_xy_m": [
+              -0.022,
+              0.005
+            ],
+            "release_hold_steps": 90
+          },
+          "12": {
+            "xy_m": [
+              -0.439625,
+              -0.06225
+            ],
+            "height_mm": 128,
+            "approach_distance_m": 0.05,
+            "yaw_offset_deg": 0.0,
+            "roll_deg": 0.0,
+            "placement_pitch_deg": 90.0,
+            "release_gap_m": 0.025,
+            "retract_distance_m": 0.03,
+            "placement_yaw_offset_deg": -14.0,
+            "drop_slot_offset_xy_m": [
+              0.014,
+              0.006
+            ],
+            "release_hold_steps": 120
+          }
+        }
+      ]
+    }
+  },
+  "source_commit": "4d92db992a3a55e78e1f4bf27ee1076114767560",
+  "note": "Only object placement is consumed. Historical grasp motion parameters are provenance, not validated motions for the r5 robot."
+}

@@ -14,6 +14,7 @@ by Zengxiang Huang<sup>&ast;</sup>, Zhexiong Wang<sup>&ast;</sup>, Zhengyi Fang,
 
 - 🧱 **December 22, 2026:** Added the standalone **measured workcell scene reconstruction** module ([`scene/`](scene/)), bundled the minimal pure-Python [`ras/`](ras/) core package, promoted [`core/manifold_core.py`](core/manifold_core.py) to the top level, removed hardcoded paths and legacy scripts, and added `pyproject.toml`, `requirements.txt`, and zero-hardware smoke tests (`tests/test_opensource_smoke.py`).
 - 🛠️ **December 12, 2026:** Released the complete end-to-end Piper real-to-sim workflow: hardened RealSense D435 `freeze_awb` capture, zero-loss TSP & parallel calibration (`piper/calib/fast_calib/`), joint wrist + fingertip-ArUco calibration (`piper/calib/`), closed-loop Same-Action dynamic verification (`piper/verify/`), dual-mode daily checks with boardless drift recovery (`daily_check/refine_boardless.py`), and the optional RobotDLSS visual Sim-to-Real plugin (`optional/robotdlss/`).
+- 📦 **December 22, 2026:** Added the `1210qimai` MuJoCo + Isaac Sim 6.1 data collection backbone under [`dr_collect/`](dr_collect/) (`run_collect_1207qimai.sh`, `mj_code/`, and pure-Python `packages/rp121-calib1204/fast/package/` runtime & calibration manifests).
 - 📄 **December 8, 2026:** The RoboRAS technical report is now available on [arXiv](https://arxiv.org/abs/2612.12589).
 - 🚀 **December 8, 2026:** We released the [RoboRAS calibration, uncertainty quantification, SAEP folding, and daily-check code](#code).
 
@@ -69,7 +70,11 @@ daily_check/           Daily geometric calibration check (boardless fingertip Mo
   finger_check.py      Head-camera fingertip ArUco (ID=1) 3D/2D end-to-end verification module
   refine_boardless.py  Boardless base-SE(2)/J1 drift refiner (no calibration boards needed if wrist cameras are intact)
   capture_boardless_refine.py  Supervised boardless train-pose sampler (with D435 AE+AWB warmup/restore)
-dr_collect/            Posterior-guided 16-D domain randomization sampler (c2_dr.py)
+dr_collect/            Posterior-guided 16-D DR sampler + 1210qimai MuJoCo/Isaac Sim 6.1 data collection backbone
+  c2_dr.py             Posterior-guided 16-D domain randomization sampler
+  run_collect_1207qimai.sh  End-to-end collection entrypoint (8:1:1 mixed_1204 lighting, 4 ms audit, GPU pool)
+  mj_code/             MuJoCo 250 Hz / 4 ms trajectory planner, RoboRAS full DR (U1-U7), Isaac Sim 6.1 render pool & Sim2Real alignment pipeline
+  packages/rp121-calib1204/fast/package/  Calibrated Piper runtime, control contract, JSON catalogs & pinned release-manifest.json
 optional/robotdlss/    Optional visual Sim-to-Real bridge adapters & aspect-matched compositor for AllenAI RobotDLSS (no weights bundled)
 tests/                 Zero-hardware open-source smoke tests (syntax, imports, privacy scan, scene & SAEP checks)
 assets/                Figures and visual assets
@@ -96,6 +101,7 @@ Cloning the repository is enough to run the zero-hardware scene reconstruction s
 | Environment variable | What to provide |
 | --- | --- |
 | `ROBORAS_DATA_DIR` | Directory containing calibration data (`task.json`, `calibration.json`) loaded by `core/r2s_common.py` (defaults to `./data`) |
+| `RP_PKG_DIR` | External asset directory for `dr_collect/run_collect_1207qimai.sh` holding binary OpenUSD scene meshes (`scene/*.usdc`) and clutter textures (`domain_assets/`) from `rp121-calib1204/fast/package` |
 | `ROBORAS_RPW1_DATA_DIR` | Directory containing RPW1 raw data files for `rpw1/rpwdata.py` |
 | `ROBORAS_RPW1_OUT_DIR` | Output directory for RPW1 fitting and covariance results |
 | `ROBORAS_RP1_EXP_DIR` | Directory containing RP1 experiment assets imported by `rp1/exp_rp1_static_v2.py`, `rp1/rp1_ft2.py`, and `rp1/s2r_fold_rp1_v3.py` (defaults to `.`) |
@@ -175,7 +181,27 @@ python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.js
 python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
 ```
 
-#### 4. Verification tests
+#### 4. Data collection (`1210qimai` MuJoCo + Isaac Sim 6.1 backbone)
+
+After placing the external binary `scene/*.usdc` and `domain_assets/` files under `dr_collect/packages/rp121-calib1204/fast/package/` (or setting `RP_PKG_DIR`), launch single-machine or multi-host collection via `dr_collect/run_collect_1207qimai.sh` (see [`dr_collect/README.md`](dr_collect/README.md) for all flags):
+
+```sh
+# 10-episode smoke test (8 random + 1 lights-off + 1 lights-on)
+PY=/path/to/isaacsim/python bash dr_collect/run_collect_1207qimai.sh \
+  --out-dir /tmp/smoke_1210qimai_10ep --gpus "0" \
+  --total-train 10 --eval 0 --val 0 --speed-profile medium --visual-dr mixed_1204
+
+# Standard 500 + 100 + 50 (8:1:1 mixed_1204) collection with dynamic idle-GPU discovery
+PY=/path/to/isaacsim/python bash dr_collect/run_collect_1207qimai.sh \
+  --out-dir /data/roboras/piper_1210qimai --gpus auto \
+  --total-train 500 --eval 100 --val 50 --speed-profile slow --visual-dr mixed_1204
+
+# Multi-host render pool (coordinator + worker sharing the same OUT directory)
+OUT=/mnt/shared/piper_pool bash dr_collect/run_collect_1207qimai.sh --out-dir "$OUT" --pool-mode coordinator --gpus auto --no-local-render
+OUT=/mnt/shared/piper_pool bash dr_collect/run_collect_1207qimai.sh --out-dir "$OUT" --pool-mode worker --gpus auto
+```
+
+#### 5. Verification tests
 
 ```sh
 PYTHONPATH=. python3 tests/test_opensource_smoke.py
@@ -217,7 +243,7 @@ PIPER_HOST=piper@<ROBOT_IP> daily_check/piper_check.sh
 | Closed-loop Same-Action real-to-sim dynamic verification | [`piper/verify/`](piper/verify/) |
 | Wheeled-arm RPW1 213-parameter calibration and estimators | [`rpw1/`](rpw1/) and [`rpw1/estimators_213/`](rpw1/estimators_213/) |
 | Humanoid RP1 fingertip-tag calibration and SAEP folding | [`rp1/`](rp1/) |
-| Posterior-guided domain randomization sampling | [`dr_collect/c2_dr.py`](dr_collect/c2_dr.py) |
+| Posterior-guided DR sampler & `1210qimai` MuJoCo/Isaac Sim 6.1 data collection backbone | [`dr_collect/`](dr_collect/) (`c2_dr.py`, `run_collect_1207qimai.sh`, `mj_code/`) |
 | Daily calibration health check (Mode A boardless / Mode B full) | [`daily_check/`](daily_check/) |
 | Optional RobotDLSS visual Sim-to-Real bridge | [`optional/robotdlss/`](optional/robotdlss/) |
 

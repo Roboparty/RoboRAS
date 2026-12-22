@@ -1,0 +1,39 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def Xform "Objects"
+    {
+        def Xform "basket" (
+            prepend references = @../assets/baskets/bin_shallow.usdc@
+        )
+        {
+            double3 xformOp:translate = (0, -0.19, 0.004291496627009852)
+            uniform token[] xformOpOrder = ["!resetXformStack!", "xformOp:translate"]
+        }
+
+        def Xform "Bottle_12" (
+            prepend references = @../assets/bottles/001_bottle-12/asset.usdc@
+        )
+        {
+            float xformOp:rotateX = 90
+            double3 xformOp:translate = (-0.4, -0.061, 0.004291496633529112)
+            uniform token[] xformOpOrder = ["!resetXformStack!", "xformOp:translate", "xformOp:rotateX"]
+        }
+
+        def Xform "Bottle_8" (
+            prepend references = @../assets/bottles/001_bottle-8/asset.usdc@
+        )
+        {
+            float xformOp:rotateX = 90
+            double3 xformOp:translate = (0.4, -0.061, 0.004291496633529112)
+            uniform token[] xformOpOrder = ["!resetXformStack!", "xformOp:translate", "xformOp:rotateX"]
+        }
+    }
+}
+

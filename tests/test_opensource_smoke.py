@@ -24,9 +24,18 @@ PRIVATE_PATTERNS = [
     r"/data/huangzengxiang",
     r"/data/wqz",
     r"/data/hanziqi",
+    r"/data/yanqimai",
+    r"/data1/yanqimai",
+    r"/data2/yanqimai",
+    r"/mnt/nas-h",
     r"10\.43\.",
     r"116\.169\.",
     r"119\.6\.",
+    r"223\.167\.",
+    r"110\.188\.",
+    r"111\.0\.22\.",
+    r"61\.49\.",
+    r"112\.65\.",
 ]
 PRIVATE_RE = re.compile("|".join(PRIVATE_PATTERNS))
 
@@ -168,6 +177,29 @@ def test_saep_projection() -> dict:
     }
 
 
+def test_dr_collect_backbone() -> dict:
+    test_dir = REPO_ROOT / "dr_collect" / "mj_code" / "tests"
+    assert test_dir.is_dir(), f"Missing dr_collect tests directory: {test_dir}"
+    proc = subprocess.run(
+        [sys.executable, "-m", "unittest", "discover", "-s", str(test_dir), "-p", "test_*.py"],
+        cwd=str(REPO_ROOT),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert proc.returncode == 0, f"dr_collect unit tests failed:\n{proc.stdout}\n{proc.stderr}"
+    summary_line = next(
+        (line.strip() for line in reversed(proc.stderr.splitlines()) if line.startswith("Ran ")),
+        "",
+    )
+    status_line = next(
+        (line.strip() for line in reversed(proc.stderr.splitlines()) if line.strip().startswith("OK")),
+        "",
+    )
+    return {"summary": summary_line, "status": status_line}
+
+
 def main() -> None:
     loaded, skipped_optional = test_imports()
     report = {
@@ -177,6 +209,7 @@ def main() -> None:
         "text_files_scanned": test_no_private_paths(),
         "scene_smoke": test_scene_smoke(),
         "saep_projection": test_saep_projection(),
+        "dr_collect_backbone": test_dr_collect_backbone(),
     }
     print(json.dumps(report, indent=2))
 

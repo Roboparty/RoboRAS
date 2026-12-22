@@ -1,0 +1,22 @@
+{
+  "catalog_sha256": "635cc7d178f0aaa7c6e66cb19820df54ead97aae8a4ed163a791982ef574ed2d",
+  "counts": {
+    "seen": 200,
+    "unseen": 48
+  },
+  "cross_split_content_overlap": 0,
+  "inherited_control_sha256": "ec22cdcb28dcf43054433e6c37dd942f2f74c6b321b71dee0932318e2922df48",
+  "inherited_files_verified": 331,
+  "removed_unseen": [
+    {
+      "path": "textures/unseen/105.png",
+      "sha256": "cc9889c4605c3cd48ea8aad607f757ce49c42bf471bb0fe2e8df1f8a66b32fa9"
+    },
+    {
+      "path": "textures/unseen/111.png",
+      "sha256": "6891532c607334929a22799c749991662d9322f1ea90d5032c32e972cf9bc08e"
+    }
+  ],
+  "schema": "ras-release-assets/1",
+  "source_catalog_sha256": "74e36975f053e3028ccdc6b7074a9cccf715e4baa86959bec81ee7f734661a36"
+}

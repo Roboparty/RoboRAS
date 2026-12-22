@@ -1,0 +1,480 @@
+{
+  "schema": "rp-rt8-repaired-bottle-candidate/1",
+  "trial_only": true,
+  "up_axis": "Y",
+  "meters_per_unit": 1.0,
+  "kilograms_per_unit": 1.0,
+  "source_repaired_catalog_sha256": "807410459af438423dc2241f19ec725b87583fad574248217bc7908f6b71d7ba",
+  "models": [
+    {
+      "id": "001_bottle-0",
+      "model_id": 0,
+      "name": "王老吉",
+      "path": "001_bottle-0/asset.usdc",
+      "sha256": "32642d77e64193d20545b6eb8d16e2d44f0e1143140195aed2bfbdd23b615ae4",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "513daf3ab072c66b983025c08209ce2fc2bf2f56d8934deda2e59c7d2b9c190c"
+        }
+      ],
+      "mass_kg": 0.5584999918937683,
+      "bounds_m": [
+        [
+          -0.035957660526037216,
+          0.0,
+          -0.03559716418385506
+        ],
+        [
+          0.035957660526037216,
+          0.2503167390823364,
+          0.03559716418385506
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.0002988202904816717,
+          0.0023760634940117598,
+          0.0023793475702404976
+        ],
+        "center_of_mass_m": [
+          3.031653861285122e-08,
+          0.10608773678541183,
+          -8.789760613581166e-06
+        ],
+        "collision_bounds_m": [
+          [
+            -0.035731795192008635,
+            -6.5192646203290905e-12,
+            -0.03533891591565465
+          ],
+          [
+            0.03573281043743549,
+            0.25031674003957305,
+            0.035305246679617416
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "b2abcd5fe3d7c6e5c83c5c7a3252e4b33d93b4f965e066ad1a813ac77d0e30bc",
+      "source_legacy_sha256": "b0dd75ef8580757458c6db0792301f3e55b59603a268ac8aed9ece773364bff9",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.11599999999999992,
+        "band_width_limits_m": [
+          0.05940534051682847,
+          0.061641479985683846
+        ],
+        "usable_band_count": 31
+      },
+      "rt8_spawn_collision_gap_m": 0.0009999999934807474,
+      "replacement_release": "ras_rp_bottles_20261129"
+    },
+    {
+      "id": "001_bottle-1",
+      "model_id": 1,
+      "name": "阿萨姆奶茶",
+      "path": "001_bottle-1/asset.usdc",
+      "sha256": "25da42e93516401e5a7b92da6c28f191c2ef0ea3987798ae53a3a1be512d9e89",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "f4795ea9312c9f1eb4aa7abd531637bd90fc84e7f555a6851dd8f5da19c68998"
+        }
+      ],
+      "mass_kg": 0.5519999861717224,
+      "bounds_m": [
+        [
+          -0.03780374303460121,
+          0.0,
+          -0.03758746385574341
+        ],
+        [
+          0.03780374303460121,
+          0.25034090876579285,
+          0.03758746385574341
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.000317222235025838,
+          0.002447515958920121,
+          0.002452337648719549
+        ],
+        "center_of_mass_m": [
+          -3.530655158101581e-05,
+          0.1078922227025032,
+          0.00013274812954477966
+        ],
+        "collision_bounds_m": [
+          [
+            -0.03760368096202865,
+            -6.519264837169525e-12,
+            -0.036961837512975056
+          ],
+          [
+            0.0374997062745665,
+            0.2503409099614481,
+            0.03720276166724651
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "e8534485f2ae521ac7ef300b368fe3bcc571e1f224a580ee2cb76900a95315c4",
+      "source_legacy_sha256": "308ed5c97b148e54459f1e59a4a212d6ce0dda7a9702245b7d5d66d9b826eba5",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.24000000000000019,
+        "band_width_limits_m": [
+          0.036548399980668896,
+          0.03932528100783092
+        ],
+        "usable_band_count": 15
+      },
+      "rt8_spawn_collision_gap_m": 0.000999999993480737,
+      "replacement_release": "ras_rp_bottles_20261129"
+    },
+    {
+      "id": "001_bottle-7",
+      "model_id": 7,
+      "name": "茉莉蜜茶",
+      "path": "001_bottle-7/asset.usdc",
+      "sha256": "8ac5e2c35b455f4ce5f3e898bc89f1e8c419d37a8d23b97c8400081f2d0c0f36",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "ff78429c47c75d91e5b7b13e34c61b2b4d128b8926c1c5dff24238735fa4d061"
+        }
+      ],
+      "mass_kg": 0.5450000166893005,
+      "bounds_m": [
+        [
+          -0.037799254059791565,
+          0.0,
+          -0.03800266608595848
+        ],
+        [
+          0.037799254059791565,
+          0.25042128562927246,
+          0.03800266608595848
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.0003347527526784688,
+          0.0022284742444753647,
+          0.002230715239420533
+        ],
+        "center_of_mass_m": [
+          1.4832359340744006e-08,
+          0.10670937597751617,
+          3.205183384125121e-05
+        ],
+        "collision_bounds_m": [
+          [
+            -0.03758718765870607,
+            -6.519264511908873e-12,
+            -0.037812959739525996
+          ],
+          [
+            0.037587427128395676,
+            0.25042128754018345,
+            0.03782069276873283
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "30fbc4178e916bb5117b5eea13e7c65a99164929dfafba3156a331c5fcffc4af",
+      "source_legacy_sha256": "facfe2140bc657823c513630af09045deccff25a6a3259c1b4b4c04deb07cae3",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.24000000000000019,
+        "band_width_limits_m": [
+          0.036754699412494624,
+          0.03907368067072944
+        ],
+        "usable_band_count": 19
+      },
+      "rt8_spawn_collision_gap_m": 0.0009999999934807381,
+      "replacement_release": "ras_rp_bottles_20261129"
+    },
+    {
+      "id": "001_bottle-8",
+      "model_id": 8,
+      "name": "雀巢丝滑拿铁",
+      "path": "001_bottle-8/asset.usdc",
+      "sha256": "42eee832d478eb7c47703430d107c79a634242202bd2fb517d58ae2e84799f4a",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "4d47e064519f8e77a7402950b120e96ec3384a00973d5297cbd41e299c9b9a70"
+        }
+      ],
+      "mass_kg": 0.3050000071525574,
+      "bounds_m": [
+        [
+          -0.033243149518966675,
+          0.0,
+          -0.03278099745512009
+        ],
+        [
+          0.033243149518966675,
+          0.1826355904340744,
+          0.03278099745512009
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.00013737310655415058,
+          0.0006397113902494311,
+          0.0006407623295672238
+        ],
+        "center_of_mass_m": [
+          1.4661411640304323e-08,
+          0.07009830325841904,
+          0.0001235869131051004
+        ],
+        "collision_bounds_m": [
+          [
+            -0.03316536874770584,
+            -6.51926386138757e-12,
+            -0.03275387923221622
+          ],
+          [
+            0.033166092324262236,
+            0.18263559341786895,
+            0.032656585769843725
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "acd9d6de243675dc8a3875ce3b36ddafa10b73a47caf1a4a6485b2f091eecf1a",
+      "source_legacy_sha256": "dc4e015e80993c9615d7268763a13434e0a65780e39dc7eeb2a582d6cff0409b",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.1320000000000001,
+        "band_width_limits_m": [
+          0.041765535248176854,
+          0.04388855597164053
+        ],
+        "usable_band_count": 40
+      },
+      "rt8_spawn_collision_gap_m": 0.000999999993480745,
+      "replacement_release": "ras_rp_bottles_20261129"
+    },
+    {
+      "id": "001_bottle-12",
+      "model_id": 12,
+      "name": "康师傅绿茶",
+      "path": "001_bottle-12/asset.usdc",
+      "sha256": "8c905ec0d29e0f3503e65cc489322d4f0a4f8ec843c81f43374a349b461e981c",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "292bc5bba4ebcbc428b5c6bba64c00709dc5fbecff1bcdc72ebcbb620a4ad2e2"
+        }
+      ],
+      "mass_kg": 0.5410000085830688,
+      "bounds_m": [
+        [
+          -0.03989706560969353,
+          0.0,
+          -0.03988300636410713
+        ],
+        [
+          0.03989706560969353,
+          0.2503795921802521,
+          0.03988300636410713
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.0003499466984067112,
+          0.00235875160433352,
+          0.002360833575949073
+        ],
+        "center_of_mass_m": [
+          -6.984810596577518e-08,
+          0.10816479474306107,
+          1.0074355486722197e-05
+        ],
+        "collision_bounds_m": [
+          [
+            -0.039862289659190864,
+            -3.3750714376057367e-10,
+            -0.03982780998962613
+          ],
+          [
+            0.03985826707680157,
+            0.25037958813069855,
+            0.03984188163263111
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "84865ac6bd59d9d98d2856b783a4ae8abbb6a6f69f72655e8b3795051dace485",
+      "source_legacy_sha256": "67d8dfa5c6190645010706b7058300e7c92effcbf81855ff4f943acbc1672eac",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.23999999999999982,
+        "band_width_limits_m": [
+          0.036137258512664916,
+          0.03916434827709008
+        ],
+        "usable_band_count": 15
+      },
+      "rt8_spawn_collision_gap_m": 0.000999999662492869,
+      "replacement_release": "ras_rp_bottles_20261129"
+    },
+    {
+      "id": "001_bottle-14",
+      "model_id": 14,
+      "name": "脉动",
+      "path": "001_bottle-14/asset.usdc",
+      "sha256": "0f3cb72d6a75bcbd24354b97521114aeff0f6ef9265f46a81e205ceaddf08393",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "ceb8672b149c6d0bc3ab370c6bccf409599f55905811fb25b5c06d57ec4cb1c9"
+        }
+      ],
+      "mass_kg": 0.6439999938011169,
+      "bounds_m": [
+        [
+          -0.03852756321430206,
+          0.0,
+          -0.03826475888490677
+        ],
+        [
+          0.03852756321430206,
+          0.22794239223003387,
+          0.03826475888490677
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.0004058722697664052,
+          0.0022694615181535482,
+          0.002272440353408456
+        ],
+        "center_of_mass_m": [
+          -0.00010951742297038436,
+          0.09751501679420471,
+          -3.6541110603138804e-05
+        ],
+        "collision_bounds_m": [
+          [
+            -0.038424672961441496,
+            -6.519264728749308e-12,
+            -0.038068718574585235
+          ],
+          [
+            0.038413358449729464,
+            0.22794239044545683,
+            0.037964858748374665
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "d79ef00058a589754f433623c6ab4194fb34852066cfbeeb3c089503a65f00e0",
+      "source_legacy_sha256": "ef1a07cc41f424418b50017d721d5dad5d809c9acdc285a8ee4558d509e65ba7",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.21599999999999983,
+        "band_width_limits_m": [
+          0.04639379421582249,
+          0.04774855477146338
+        ],
+        "usable_band_count": 12
+      },
+      "rt8_spawn_collision_gap_m": 0.0009999999934807472,
+      "replacement_release": "ras_rp_bottles_20261129"
+    },
+    {
+      "id": "001_bottle-16",
+      "model_id": 16,
+      "name": "雪碧",
+      "path": "001_bottle-16/asset.usdc",
+      "sha256": "df0afe839e11edfd43acf4c7837d60ca48d4bcbe7a30900100d316aad7dc5a0c",
+      "dependencies": [
+        {
+          "path": "texture_0.png",
+          "sha256": "e2ebe530e39bc8030efad5df4c3d25c622d462b606e5c55bf3f71608c349a3df"
+        }
+      ],
+      "mass_kg": 0.5450000166893005,
+      "bounds_m": [
+        [
+          -0.03350502997636795,
+          0.0,
+          -0.033381085842847824
+        ],
+        [
+          0.03350226208567619,
+          0.2510952949523926,
+          0.0333963967859745
+        ]
+      ],
+      "physics": {
+        "diagonal_inertia_kg_m2": [
+          0.00025228512822650373,
+          0.002029913244768977,
+          0.002030119765549898
+        ],
+        "center_of_mass_m": [
+          -3.7958277516736416e-06,
+          0.10249209403991699,
+          5.261570095171919e-06
+        ],
+        "collision_bounds_m": [
+          [
+            -0.033305864568417894,
+            -6.519264078228004e-12,
+            -0.03321619391186134
+          ],
+          [
+            0.03330248988085426,
+            0.25109529161639293,
+            0.03322112500922783
+          ]
+        ]
+      },
+      "fill": "authored",
+      "scale": 1.0,
+      "source_repaired_sha256": "d88df4fb5d2ab1a34cf2e3ec08c2be746b598570095807e2f5450277e6e39647",
+      "source_legacy_sha256": "29128ae9537a1cb497849a7c89d92c7aa5bdb54a9f3cf6f6f7a732c226d4b9a3",
+      "rt8_grip_profile": {
+        "passed": true,
+        "grasp_height_m": 0.23800000000000018,
+        "band_width_limits_m": [
+          0.030526518941472628,
+          0.031097843341658923
+        ],
+        "usable_band_count": 49
+      },
+      "rt8_spawn_collision_gap_m": 0.0009999999934807472,
+      "replacement_release": "ras_rp_bottles_20261129"
+    }
+  ],
+  "replacement_release": "ras_rp_bottles_20261129",
+  "source_archive_sha256": "58c6af66b46000c9e3fa2e68cec917543a5486856b1fc50bb015fbdadf52fa7b",
+  "replaced_model_ids": [
+    0,
+    1,
+    7,
+    8,
+    12,
+    14,
+    16
+  ],
+  "selected_scene_model_ids": [
+    12,
+    8
+  ]
+}
