@@ -36,10 +36,10 @@ RoboRAS runs as a six-stage physical Real-to-Sim-to-Real workflow using only onb
 | --- | --- | --- |
 | **1. Bench setup & reference capture** | Fix ChArUco **Board A** flat on the tabletop as the world origin. Prop **Board B** tilted `25°–45°` behind or beside it so both boards are clearly visible and glare-free in the head camera. Attach an ArUco tag flat on each outer gripper finger face. Measure table bounds and fixed obstacles in the Board-A frame with a tape measure, capture a head-camera reference photo, reconstruct the OpenUSD workcell, and generate the collision-checked pose plan. | `head_0.png`, OpenUSD workcell (`workcell.usdc`/`.usda`), `workcell.json`, `plan.json`, `nominal-baseline.json` |
 | **2. Two-round dual-arm wrist capture** | Keep boards A/B untouched and execute the collision-audited shortest-tour pose plan **twice back-to-back** at smooth low speed, followed by multi-core offline ChArUco detection and parallel layered model selection. | `capture-r1/`, `capture-r2/`, `solve/head.json`, `solve/task.json`, `solve/calibration.json` |
-| **3. Head-facing fingertip-tag joint calibration** | Keep grippers at a fixed opening (do not send active open/close commands). Run `--mode pilot` (1 pose per arm) first to visually confirm clearance and head-camera tag visibility, then run `--mode full` across the 3D workspace and wrist roll, and solve wrist + fingertip observations jointly so 3D end-effector geometry is locked together with the wrist cameras. | `marker_plan.json`, `marker_capture/records.json`, `solve_joint/calibration.json` |
-| **4. Uncertainty calibration & SAEP DR export** | Compute two-level Godambe sandwich covariance on the solved calibration (with optional split-half check), marginalize calibration-only auxiliaries (Board B and per-round offsets, folding mean session mount into the deployed mount), and project residual uncertainty via SAEP straight into the simulator DR configuration. | `cov/cov_{left,right}.npz`, `dr_main5_config.json` |
-| **5. Closed-loop dynamic & gripper verification** | Plan a collision-checked dual-arm + gripper trajectory, execute it on hardware while recording passive SocketCAN feedback, and replay the identical timestamped command stream in closed-loop simulation initialized at `t = 0` to verify dynamic tracking alignment. | `rollout_real.json`, `rollout_eval/` |
-| **6. Boardless daily check & drift recovery** | Remove both ChArUco boards from the table for normal operation (keeping only the fingertip tags) and run the passive daily check before experiments. If a table clamp slips or `J1` drifts while wrist cameras were untouched, refine base alignment directly from fingertip tags without putting boards back; only re-run dual-board calibration (Stages 2–4) if a wrist camera/lens was bumped or the workcell was rebuilt. | Daily health report or boardless-refined `calib_refined/` |
+| **3. Head-facing fingertip-tag joint calibration** | Keep grippers at a fixed opening. Run `--mode pilot` (1 pose per arm) first to visually confirm clearance and head-camera tag visibility, then run `--mode full` across the 3D workspace and wrist roll, and solve wrist + fingertip observations jointly so 3D end-effector geometry is locked together with the wrist cameras. | `marker_plan.json`, `marker_capture/records.json`, `solve_joint/calibration.json` |
+| **4. Controller & gripper dynamic calibration** | Collect joint step/ramp excitation traces and gripper opening sweeps on hardware, then fit per-joint controller delay, response time constants, velocity/acceleration limits, and monotone gripper command-to-opening mappings. | `controller_{left,right}.json`, `gripper.json` |
+| **5. Uncertainty calibration & SAEP DR export** | Compute two-level Godambe sandwich covariance on the solved calibration, eliminate calibration-only auxiliary variables, and project residual uncertainty via SAEP straight into the tuning-free simulator DR configuration. | `cov/cov_{left,right}.npz`, `dr_main5_config.json` |
+| **6. Boardless daily check & drift refinement** | Remove both ChArUco boards from the table for normal operation (keeping only the fingertip tags). Run the passive daily check before experiments, and optionally run boardless fingertip-tag refinement without putting boards back on the table. | Daily health report, optional `calib_refined/` |
 
 ## Code
 
@@ -167,22 +167,24 @@ PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/calib/capture_finger_markers.py 
 python3 piper/calib/solve_joint_markers.py --work-dir ./calib_run
 python3 piper/calib/fast_layered_solve.py --input ./calib_run/solve_joint/task_joint.json --output ./calib_run/solve_joint/calibration.json --preset top4
 
-# Stage 4. Godambe sandwich covariance, split-half consistency check & SAEP DR export (`dr_main5_config.json`)
+# Stage 4. Controller & gripper dynamic calibration (plus optional closed-loop Same-Action verification; see piper/verify/README.md)
+python3 -m ras robot calibrate --mode controller --input ./controller_left_s100.json --output ./calib_run/controller_left.json
+python3 -m ras robot calibrate --mode gripper --input ./gripper_sweep.json --output ./calib_run/gripper.json
+# Optional closed-loop rollout check:
+python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --result ./calib_run/capture-r2/result.json --out ./traj_commands.json
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/verify/run_real_rollout.py --traj ./traj_commands.json --config ./hardware.json --out-root ./rollout_runs
+python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_runs/<RUN>/rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
+
+# Stage 5. Godambe sandwich covariance & SAEP DR export (`dr_main5_config.json`)
 python3 daily_check/calib_cov.py cov --solve ./calib_run/solve_joint --out ./calib_run/cov
-python3 daily_check/calib_cov.py check --solve ./calib_run/solve_joint --out ./calib_run/cov --seeds 101 202 303
 python3 piper/export_saep_dr_config.py \
   --cov-dir ./calib_run/cov \
   --solve-dir ./calib_run/solve_joint \
   --out ./calib_run/dr_main5_config.json
 
-# Stage 5. Closed-loop Same-Action dynamic verification against the calibrated Robot Package (see piper/verify/README.md)
-python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --result ./calib_run/capture-r2/result.json --out ./traj_commands.json
-PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/verify/run_real_rollout.py --traj ./traj_commands.json --config ./hardware.json --out-root ./rollout_runs
-python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_runs/<RUN>/rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
-
 # Stage 6. Daily passive check (auto-detects Mode A boardless vs Mode B dual-board) & optional boardless drift recovery
 ./daily_check/piper_deploy/run.sh
-# Only if Mode A reports base-clamp or J1 drift while wrist cameras were never bumped:
+# Optional boardless fingertip-tag refinement (no boards needed):
 PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 daily_check/capture_boardless_refine.py \
   --plan ./calib_run/marker_plan.json --workcell ./calib_run/workcell.json \
   --config ./hardware.json --out ./refine_train
