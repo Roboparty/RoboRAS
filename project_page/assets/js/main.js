@@ -1,5 +1,5 @@
 /* RoboRAS project page JS: bilingual EN/ZH switcher, lazy loops, promo film chapters & speed,
-   scroll-driven 5-stage method stage, dual before/after compare slider, result tabs, lightboxes,
+   hero-to-workflow jump highlight, dual before/after compare slider, result tabs, lightboxes,
    clipboard copy, and active nav tracking. */
 (function () {
   'use strict';
@@ -11,23 +11,6 @@
   const TITLES = {
     en: 'RoboRAS: A Unified Calibration and Domain Randomization System for Zero-Shot Sim-to-Real',
     zh: 'RoboRAS：面向零样本仿真到真机迁移的统一标定与域随机化系统',
-  };
-
-  const STEP_LABELS = {
-    en: [
-      'Scene Real2Sim',
-      'Joint Calibration',
-      'Godambe Uncertainty',
-      'SAEP Error Map',
-      'Sim Data & Zero-Shot',
-    ],
-    zh: [
-      '场景 Real2Sim',
-      '联合自标定',
-      'Godambe 不确定度',
-      'SAEP 误差地图',
-      '仿真数采与迁移',
-    ],
   };
 
   const CMP_CONFIG = {
@@ -56,7 +39,6 @@
   };
 
   let currentLang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
-  let currentStep = '1';
   let currentCmp = 'workcell';
 
   const getVideoSrc = (v) => v.dataset[currentLang === 'zh' ? 'srcZh' : 'srcEn'] || v.dataset.src || '';
@@ -76,7 +58,7 @@
     if (!reduce) v.play().catch(() => {});
   };
 
-  // Observe visible silent looping videos (excluding stage videos managed by scrollytelling)
+  // Observe visible silent looping videos (excluding promo film)
   const loopObs = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (e.isIntersecting) playLoop(e.target);
@@ -84,75 +66,18 @@
     });
   }, { rootMargin: '160px 0px' });
   $$('video[data-src], video[data-src-en]').forEach((v) => {
-    if (!v.closest('.stage') && v.id !== 'film-video') loopObs.observe(v);
+    if (v.id !== 'film-video') loopObs.observe(v);
   });
 
-  // ---- Method 5-step scrollytelling stage ----
-  const stage = $('#stage');
-  const stageCaption = $('#stage-caption');
-  const stagePills = $$('#stage-pills button');
-  const stepItems = $$('#method-steps .step');
-
-  const updateStageCaption = (n) => {
-    if (!stageCaption) return;
-    const idx = Math.max(1, Math.min(5, Number(n) || 1)) - 1;
-    const labels = STEP_LABELS[currentLang] || STEP_LABELS.en;
-    stageCaption.textContent = '';
-    const b = document.createElement('b');
-    b.textContent = `${idx + 1} / 5`;
-    stageCaption.append(b, ` · ${labels[idx]}`);
-  };
-
-  const showStep = (n) => {
-    const key = String(n);
-    currentStep = key;
-    if (stage) {
-      $$('video', stage).forEach((v) => {
-        const on = v.dataset.step === key;
-        v.classList.toggle('on', on);
-        if (on) playLoop(v);
-        else v.pause();
-      });
-    }
-    stepItems.forEach((s) => s.classList.toggle('active', s.dataset.step === key));
-    stagePills.forEach((p) => p.classList.toggle('active', p.dataset.stepBtn === key));
-    updateStageCaption(key);
-  };
-
-  if (stage && stepItems.length) {
-    const band = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) showStep(e.target.dataset.step);
-      });
-    }, { rootMargin: '-42% 0px -48% 0px' });
-    stepItems.forEach((s) => {
-      band.observe(s);
-      s.addEventListener('click', () => showStep(s.dataset.step));
-    });
-    stagePills.forEach((p) => {
-      p.addEventListener('click', () => {
-        const n = p.dataset.stepBtn;
-        showStep(n);
-        const target = stepItems.find((s) => s.dataset.step === n);
-        if (target && window.innerWidth <= 1040) {
-          target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
-        }
-      });
-    });
-    new IntersectionObserver(([e]) => {
-      const onVid = $('video.on', stage);
-      if (onVid) {
-        if (e.isIntersecting) playLoop(onVid);
-        else onVid.pause();
-      }
-    }).observe(stage);
-    showStep('1');
-  }
-
-  // Hero mosaic tiles jump straight to corresponding method step
+  // Hero mosaic tiles jump straight to corresponding workflow card and pulse highlight
   $$('.mosaic-tile[data-jump-step]').forEach((tile) => {
     tile.addEventListener('click', () => {
-      showStep(tile.dataset.jumpStep);
+      const target = $(`#wf-step-${tile.dataset.jumpStep}`);
+      if (!target) return;
+      target.classList.remove('wf-pulse');
+      void target.offsetWidth;
+      target.classList.add('wf-pulse');
+      setTimeout(() => target.classList.remove('wf-pulse'), 1800);
     });
   });
 
@@ -281,10 +206,10 @@
       }
     }
 
-    // Swap bilingual silent loop videos (DR, diff, 3-platform self-calib)
+    // Swap bilingual silent loop videos (DR, 3-platform self-calib)
     $$('video[data-src-en][data-src-zh]').forEach((v) => {
       if (v.id === 'film-video') return;
-      const shouldPlay = v.closest('.stage') ? v.classList.contains('on') : !v.paused;
+      const shouldPlay = !v.paused;
       const nextSrc = getVideoSrc(v);
       const nextPoster = getVideoPoster(v);
       if (nextPoster) v.poster = nextPoster;
@@ -294,7 +219,6 @@
       }
     });
 
-    updateStageCaption(currentStep);
     updateCompareText();
   };
 

@@ -36,7 +36,7 @@
   <nav class="nav-sections" aria-label="Sections">
     <a href="#overview"><span class="i18n-en">Overview</span><span class="i18n-zh">总览</span></a>
     <a href="#film"><span class="i18n-en">Film</span><span class="i18n-zh">视频</span></a>
-    <a href="#method"><span class="i18n-en">Method</span><span class="i18n-zh">方法</span></a>
+    <a href="#method"><span class="i18n-en">Workflow</span><span class="i18n-zh">使用流程</span></a>
     <a href="#results"><span class="i18n-en">Results</span><span class="i18n-zh">实验</span></a>
     <a href="#platforms"><span class="i18n-en">Platforms</span><span class="i18n-zh">跨本体</span></a>
     <a href="#toolkit"><span class="i18n-en">Code</span><span class="i18n-zh">开源</span></a>
@@ -83,28 +83,28 @@
 
       <!-- 2x2 Live Preview Mosaic -->
       <div class="hero-mosaic" aria-label="Live pipeline previews">
-        <a class="mosaic-tile" href="#method" data-jump-step="1">
+        <a class="mosaic-tile" href="#wf-step-1" data-jump-step="1">
           <video muted loop playsinline preload="none" data-loop poster="media/posters/hero_scene.jpg" data-src="media/loops/hero_scene.mp4" aria-label="Scene reconstruction sim-to-real alignment"></video>
           <div class="mosaic-label">
             <span><span class="i18n-en">01 · Scene Real2Sim</span><span class="i18n-zh">01 · 场景重建</span></span>
             <span class="plat"><span class="i18n-en">1 Photo + Tape</span><span class="i18n-zh">照片+卷尺</span></span>
           </div>
         </a>
-        <a class="mosaic-tile" href="#method" data-jump-step="2">
+        <a class="mosaic-tile" href="#wf-step-2" data-jump-step="2">
           <video muted loop playsinline preload="none" data-loop poster="media/posters/hero_calib.jpg" data-src="media/loops/hero_calib.mp4" aria-label="Dynamic closed-loop calibration overlay"></video>
           <div class="mosaic-label">
             <span><span class="i18n-en">02 · Joint Calibration</span><span class="i18n-zh">02 · 联合标定</span></span>
             <span class="plat"><span class="i18n-en">No MoCap</span><span class="i18n-zh">免外设</span></span>
           </div>
         </a>
-        <a class="mosaic-tile" href="#method" data-jump-step="4">
+        <a class="mosaic-tile" href="#wf-step-5" data-jump-step="5">
           <video muted loop playsinline preload="none" data-loop data-poster-en="media/posters/dr_en.jpg" data-poster-zh="media/posters/dr_zh.jpg" data-src-en="media/loops/dr_en.mp4" data-src-zh="media/loops/dr_zh.mp4" poster="media/posters/dr_en.jpg" aria-label="SAEP posterior domain randomization sampling"></video>
           <div class="mosaic-label">
             <span><span class="i18n-en">03 · SAEP Error Map</span><span class="i18n-zh">03 · 误差地图</span></span>
             <span class="plat"><span class="i18n-en">γ = 1 DR</span><span class="i18n-zh">免调参 DR</span></span>
           </div>
         </a>
-        <a class="mosaic-tile" href="#method" data-jump-step="5">
+        <a class="mosaic-tile" href="#wf-step-7" data-jump-step="7">
           <video muted loop playsinline preload="none" data-loop poster="media/posters/hero_burst.jpg" data-src="media/loops/hero_burst.mp4" aria-label="210-episode automated simulation data collection"></video>
           <div class="mosaic-label">
             <span><span class="i18n-en">04 · Sim → Real</span><span class="i18n-zh">04 · 数采迁移</span></span>
@@ -211,93 +211,148 @@
     </div>
   </section>
 
-  <!-- Method: 5-Stage Scrollytelling + Interactive Compare Slider + Fig. 2 -->
+  <!-- End-to-End Workflow: 6 Workstation Stages + Sim Collection Handoff + CLI Drawer + Compare Slider -->
   <section class="section alt" id="method">
     <div class="wrap narrow center">
-      <p class="eyebrow"><span class="i18n-en">Method</span><span class="i18n-zh">技术方法</span></p>
+      <p class="eyebrow"><span class="i18n-en">End-to-End Workflow</span><span class="i18n-zh">端到端使用流程</span></p>
       <h2>
-        <span class="i18n-en">From a real workstation to zero-shot deployment.</span>
-        <span class="i18n-zh">从真实工作站到零样本真机，五步闭环打通。</span>
+        <span class="i18n-en">How to run RoboRAS, step by step.</span>
+        <span class="i18n-zh">从零搭台到零样本真机，按步骤一步步跑通。</span>
       </h2>
       <p class="lead">
-        <span class="i18n-en">Every stage hands its measured parameters—and honest residual uncertainty—directly to the next.</span>
-        <span class="i18n-zh">场景侧靠一张照片和一把卷尺；机器人侧靠机载相机、两块低成本标定板和指尖标记，逐层传递参数与误差分布。</span>
+        <span class="i18n-en">No external motion capture required—follow six workstation stages from bench setup to boardless daily check, then run SAEP-guided simulation data collection and deploy zero-shot to the real robot.</span>
+        <span class="i18n-zh">无需动捕等外部测量设备：按 6 个步骤完成台面布置、标定、域随机化导出与日常自检，再直接进入仿真批量数采并零样本部署到真机。</span>
       </p>
     </div>
 
-    <div class="wrap scrolly">
-      <div class="scrolly-media">
-        <div class="stage" id="stage">
-          <video data-step="1" muted loop playsinline preload="none" poster="media/posters/step1_scene.jpg" data-src="media/loops/step1_scene.mp4" class="on" aria-label="Scene reconstruction from one photo and tape measure"></video>
-          <video data-step="2" muted loop playsinline preload="none" poster="media/posters/hero_calib.jpg" data-src="media/loops/hero_calib.mp4" aria-label="Joint kinematic, camera, and control calibration overlay"></video>
-          <video data-step="3" muted loop playsinline preload="none" data-poster-en="media/posters/step3_diff_en.jpg" data-poster-zh="media/posters/step3_diff_zh.jpg" data-src-en="media/loops/step3_diff_en.mp4" data-src-zh="media/loops/step3_diff_zh.mp4" poster="media/posters/step3_diff_en.jpg" aria-label="Point estimate vs calibrated posterior distribution"></video>
-          <video data-step="4" muted loop playsinline preload="none" data-poster-en="media/posters/dr_en.jpg" data-poster-zh="media/posters/dr_zh.jpg" data-src-en="media/loops/dr_en.mp4" data-src-zh="media/loops/dr_zh.mp4" poster="media/posters/dr_en.jpg" aria-label="SAEP equivalent projection and domain randomization sampling"></video>
-          <video data-step="5" muted loop playsinline preload="none" poster="media/posters/hero_burst.jpg" data-src="media/loops/hero_burst.mp4" aria-label="210-episode automated simulation data generation"></video>
-        </div>
-        <div class="stage-bar">
-          <p class="stage-caption" id="stage-caption" aria-live="polite"><b>1 / 5</b> · Scene Real2Sim</p>
-          <div class="stage-pills" id="stage-pills" role="group" aria-label="Jump to method step">
-            <button type="button" data-step-btn="1" class="active">1</button>
-            <button type="button" data-step-btn="2">2</button>
-            <button type="button" data-step-btn="3">3</button>
-            <button type="button" data-step-btn="4">4</button>
-            <button type="button" data-step-btn="5">5</button>
+    <div class="wrap">
+      <ol class="workflow-grid" id="workflow-steps">
+        <li class="wf-card" id="wf-step-1" data-wf-step="1">
+          <figure class="wf-media"><img src="media/workflow/wf1_bench.jpg" alt="Bench setup: Board A flat on the table with Board B tilted behind it, both arms resting at their home pose" loading="lazy"></figure>
+          <div class="wf-head">
+            <span class="wf-num">01</span>
+            <span class="wf-tag"><span class="i18n-en">Setup</span><span class="i18n-zh">台面准备</span></span>
           </div>
-        </div>
-      </div>
+          <h3>
+            <span class="i18n-en">Bench setup &amp; reference capture</span>
+            <span class="i18n-zh">台面布置与参考采图</span>
+          </h3>
+          <p>
+            <span class="i18n-en">Fix ChArUco Board A flat on the tabletop as the world origin. Prop Board B tilted 25°–45° behind or beside it so both boards are clearly visible and glare-free in the head camera. Attach an ArUco tag flat on each outer gripper finger face. Measure table bounds and fixed obstacles in the Board-A frame with a tape measure, capture a head-camera reference photo, reconstruct the OpenUSD workcell, and generate the collision-checked pose plan.</span>
+            <span class="i18n-zh">将 ChArUco 标定板 A 平放固定在桌面上作为世界坐标系原点；将标定板 B 以 25°–45° 斜立在后方或侧方，保证头部相机能清晰无反光地同时看到两块板。在每个夹爪外侧指面平贴一张 ArUco 二维码。用卷尺在标定板 A 坐标系下量出桌面边界与固定障碍物，用头部相机拍一张参考图，重建 OpenUSD 仿真工作台并生成无碰撞位姿规划。</span>
+          </p>
+        </li>
 
-      <ol class="steps" id="method-steps">
-        <li class="step active" data-step="1">
+        <li class="wf-card" id="wf-step-2" data-wf-step="2">
+          <figure class="wf-media"><img src="media/workflow/wf2_capture.jpg" alt="Arm sweeping its wrist camera over both ChArUco boards" loading="lazy"></figure>
+          <div class="wf-head">
+            <span class="wf-num">02</span>
+            <span class="wf-tag"><span class="i18n-en">Static</span><span class="i18n-zh">静态采集</span></span>
+          </div>
           <h3>
-            <span class="i18n-en">Scene Real2Sim: one photo &amp; a tape measure</span>
-            <span class="i18n-zh">场景 Real2Sim：一张照片 + 一把卷尺</span>
+            <span class="i18n-en">Two-round dual-arm wrist capture</span>
+            <span class="i18n-zh">双臂腕部双轮采集</span>
           </h3>
           <p>
-            <span class="i18n-en">In the full workstation pipeline, a single head-camera photo plus tape-measured dimensions build the tabletop scene at metric scale, anchored to calibration board A as the shared world frame.</span>
-            <span class="i18n-zh">用头部相机拍一张工作台照片，配合卷尺实测尺寸，以标定板 A 为统一世界坐标系，按真实比例生成工作台仿真场景。</span>
+            <span class="i18n-en">Keep boards A/B untouched and execute the collision-audited shortest-tour pose plan twice back-to-back at smooth low speed, followed by multi-core offline ChArUco detection and parallel layered model selection.</span>
+            <span class="i18n-zh">保持 A/B 两块标定板不动，低速平滑地连续执行两轮经过碰撞审计的最短路径位姿采样，随后离线多核检测 ChArUco 角点并完成并行分层模型选择。</span>
           </p>
         </li>
-        <li class="step" data-step="2">
+
+        <li class="wf-card" id="wf-step-3" data-wf-step="3">
+          <figure class="wf-media"><img src="media/workflow/wf3_fingertip.jpg" alt="Head camera detecting the fingertip ArUco tag" loading="lazy"></figure>
+          <div class="wf-head">
+            <span class="wf-num">03</span>
+            <span class="wf-tag"><span class="i18n-en">Joint</span><span class="i18n-zh">联合求解</span></span>
+          </div>
           <h3>
-            <span class="i18n-en">Command-decoupled joint calibration (G<sub>s</sub> &amp; G<sub>d</sub>)</span>
-            <span class="i18n-zh">指令接口解耦的联合自标定（G<sub>s</sub> / G<sub>d</sub>）</span>
+            <span class="i18n-en">Head-facing fingertip-tag joint calibration</span>
+            <span class="i18n-zh">指尖码联合标定</span>
           </h3>
           <p>
-            <span class="i18n-en">Using only onboard cameras, two low-cost ChArUco boards, and fingertip ArUco markers, we partition a bipartite factor graph at the joint-command interface: static manifold MAP estimates kinematics, mounts, and intrinsics, while dynamic identification recovers discrete delay, command-shaping pre-filter, and servo inertia.</span>
-            <span class="i18n-zh">只靠机载相机、两块低成本标定板和指尖标记，在指令接口处将静态与动态因子图解耦：静态子图在乘积流形上联合求解运动学、相机安装与内参；动态子图枚举整数延迟并辨识指令预滤波器与伺服动力学。</span>
+            <span class="i18n-en">Keep grippers at a fixed opening. Run <code>--mode pilot</code> (1 pose per arm) first to visually confirm clearance and head-camera tag visibility, then run <code>--mode full</code> across the 3D workspace and wrist roll, and solve wrist + fingertip observations jointly so 3D end-effector geometry is locked together with the wrist cameras.</span>
+            <span class="i18n-zh">保持夹爪固定开度。先运行 <code>--mode pilot</code>（每臂 1 个位姿）目视确认安全间隙与头部相机可见指尖码，再运行 <code>--mode full</code> 覆盖 3D 工作空间与腕部旋转，将腕部相机与指尖码观测联合求解，把末端 3D 几何与腕部相机一起锁准。</span>
           </p>
         </li>
-        <li class="step" data-step="3">
+
+        <li class="wf-card" id="wf-step-4" data-wf-step="4">
+          <figure class="wf-media"><img src="media/workflow/wf4_dynamic.jpg" alt="Calibrated sim model overlaid on the real arms during closed-loop motion" loading="lazy"></figure>
+          <div class="wf-head">
+            <span class="wf-num">04</span>
+            <span class="wf-tag"><span class="i18n-en">Dynamic</span><span class="i18n-zh">动态辨识</span></span>
+          </div>
           <h3>
-            <span class="i18n-en">Noise &amp; pose-bias separation (eliminating collapse)</span>
-            <span class="i18n-zh">分离像素噪声与姿态偏差（消除后验坍缩）</span>
+            <span class="i18n-en">Controller &amp; gripper dynamic calibration</span>
+            <span class="i18n-zh">控制器与夹爪动态标定</span>
           </h3>
           <p>
-            <span class="i18n-en">Standard posteriors shrink with tens of thousands of corners and collapse below 2% coverage. By separating homography pixel noise from pose-level shared systematic bias via two-level Godambe covariance and a χ² held-out scale test (κ<sub>max,c</sub>), RoboRAS restores 93.3% coverage with error-to-std ratios near 1.</span>
-            <span class="i18n-zh">常规独立噪声后验会随上万个角点虚假收缩，导致 90% 置信覆盖率塌缩到 &lt;2%。RoboRAS 通过单应性残差分离像素噪声与姿态级共享系统偏差，经二阶矩 Godambe 夹心协方差与留出集 χ² 尺度检验，将覆盖率恢复至 93.3%。</span>
+            <span class="i18n-en">Collect joint step/ramp excitation traces and gripper opening sweeps on hardware, then fit per-joint controller delay, response time constants, velocity/acceleration limits, and monotone gripper command-to-opening mappings.</span>
+            <span class="i18n-zh">在真机上采集各关节阶跃/斜坡激励响应与夹爪开合扫频轨迹，拟合单关节控制延迟、响应时间常数、速度/加速度上限，以及单调的夹爪指令到实际开合映射。</span>
           </p>
         </li>
-        <li class="step" data-step="4">
+
+        <li class="wf-card is-accent" id="wf-step-5" data-wf-step="5">
+          <figure class="wf-media">
+            <img class="i18n-en" src="media/workflow/wf5_saep_en.jpg" alt="SAEP residual error map showing wrist camera mount, joint zero offsets, and base pose" loading="lazy">
+            <img class="i18n-zh" src="media/workflow/wf5_saep_zh.jpg" alt="SAEP 残余误差地图：标注腕部相机安装、关节零位与基座位姿" loading="lazy">
+          </figure>
+          <div class="wf-head">
+            <span class="wf-num">05</span>
+            <span class="wf-tag"><span class="i18n-en">SAEP DR</span><span class="i18n-zh">误差导出</span></span>
+          </div>
           <h3>
-            <span class="i18n-en">SAEP: the “residual error map” for DR</span>
-            <span class="i18n-zh">SAEP 等效投影：生成可采样的“残余误差地图”</span>
+            <span class="i18n-en">Uncertainty calibration &amp; SAEP DR export</span>
+            <span class="i18n-zh">不确定度校准与 SAEP 域随机化导出</span>
           </h3>
           <p>
-            <span class="i18n-en">High-dimensional hardware errors ψ (link tolerances, bracket deflection, compliance, backlash) cannot all be toggled in a simulator. Sim-Admissible Equivalent Projection (SAEP) uniquely folds their reproducible subspace into simulator-tunable θ̂<sub>eff</sub> and Σ̂<sub>eff</sub>, injecting orthogonal remainders into camera-side bias b<sub>c</sub>.</span>
-            <span class="i18n-zh">连杆公差、支架挠度、柔顺与回差等高维误差无法全部直接放进仿真。SAEP 将其可复现部分最优折叠到仿真器可调参数（θ̂<sub>eff</sub>, Σ̂<sub>eff</sub>），把正交残余折入相机外参扰动 b<sub>c</sub>，避免过窄覆盖不住或手工宽域造出不现实组合。</span>
+            <span class="i18n-en">Compute two-level Godambe sandwich covariance on the solved calibration, eliminate calibration-only auxiliary variables, and project residual uncertainty via SAEP straight into the tuning-free simulator DR configuration.</span>
+            <span class="i18n-zh">在标定解上计算两层 Godambe 夹心协方差，消去仅用于标定的辅助变量，再通过 SAEP 等效投影直接导出免手工调参的仿真域随机化配置。</span>
           </p>
         </li>
-        <li class="step" data-step="5">
+
+        <li class="wf-card is-accent" id="wf-step-6" data-wf-step="6">
+          <figure class="wf-media"><img src="media/workflow/wf6_boardless.jpg" alt="Head-camera view of the empty table with no calibration boards" loading="lazy"></figure>
+          <div class="wf-head">
+            <span class="wf-num">06</span>
+            <span class="wf-tag"><span class="i18n-en">Daily</span><span class="i18n-zh">日常自检</span></span>
+          </div>
           <h3>
-            <span class="i18n-en">Tuning-free sim collection &amp; zero-shot real transfer</span>
-            <span class="i18n-zh">免调参仿真数采与零样本真机部署</span>
+            <span class="i18n-en">Boardless daily check &amp; drift refinement</span>
+            <span class="i18n-zh">无板日常自检与漂移微调</span>
           </h3>
           <p>
-            <span class="i18n-en">Theorem 1 establishes that the geometric success lower bound is tightest at scale γ = 1—requiring zero manual DR tuning or real-world policy rollouts. One joint sample is drawn per episode to generate large-scale training data in simulation and deploy policies zero-shot onto real robots.</span>
-            <span class="i18n-zh">Theorem 1 证明在尺度因子 γ = 1 时真机成功率下界最紧，无需人工拍范围或真机试错。每个回合从联合误差分布中采样一次，自动化批量采集仿真轨迹，策略直接零样本迁回真机。</span>
+            <span class="i18n-en">Remove both ChArUco boards from the table for normal operation (keeping only the fingertip tags). Run the passive daily check before experiments, and optionally run boardless fingertip-tag refinement without putting boards back on the table.</span>
+            <span class="i18n-zh">日常作业时撤掉桌面上的两块 ChArUco 标定板（仅保留指尖二维码）。每次实验前先跑一次无接触日常自检，必要时直接做无板指尖码微调，无需重新摆板。</span>
           </p>
         </li>
       </ol>
+
+      <!-- Stage 7: Full-width Sim-to-Real Handoff Card -->
+      <div class="wf-handoff" id="wf-step-7" data-wf-step="7">
+        <div class="wf-handoff-copy">
+          <div class="wf-head">
+            <span class="wf-num is-green">07</span>
+            <span class="wf-tag is-green"><span class="i18n-en">Sim → Real</span><span class="i18n-zh">仿真数采与部署</span></span>
+          </div>
+          <h3>
+            <span class="i18n-en">SAEP-guided simulation data collection &amp; zero-shot deployment</span>
+            <span class="i18n-zh">SAEP 仿真批量数采与零样本真机部署</span>
+          </h3>
+          <p>
+            <span class="i18n-en">Load the reconstructed OpenUSD workcell, calibrated Robot Package, and exported SAEP DR config into <code>dr_collect/</code>. Draw one correlated residual error sample per episode to collect large-scale multi-camera trajectories, train your policy in simulation, and deploy zero-shot onto the real robot.</span>
+            <span class="i18n-zh">将重建好的 OpenUSD 工作台、标定后的 Robot Package 与导出的 SAEP 域随机化配置接入 <code>dr_collect/</code>，每回合从联合残余误差分布中采样一次，批量生成多视角仿真训练数据，训好策略后直接零样本上真机。</span>
+          </p>
+          <div class="wf-handoff-actions">
+            <a class="btn primary sm" href="https://github.com/Roboparty/RoboRAS#end-to-end-workflow" target="_blank" rel="noopener">
+              <span class="i18n-en">Full guide on GitHub ↗</span>
+              <span class="i18n-zh">查看 GitHub 完整指南 ↗</span>
+            </a>
+          </div>
+        </div>
+        <div class="wf-handoff-media">
+          <video muted loop playsinline preload="none" poster="media/posters/hero_burst.jpg" data-src="media/loops/hero_burst.mp4" aria-label="Automated simulation data collection grid"></video>
+        </div>
+      </div>
     </div>
 
     <!-- Interactive Before / After Compare Slider (RoboHome .compare pattern) -->
@@ -327,16 +382,6 @@
         <figcaption id="cmp-caption">
           <span class="i18n-en">Drag (or swipe) to compare the real dual-arm Piper view with its joint-calibrated digital twin under identical commands (same camera).</span>
           <span class="i18n-zh">左右拖动或滑动对比：同一头部相机视角下，双臂 Piper 真机画面与联合标定数字孪生的像素级重合。</span>
-        </figcaption>
-      </figure>
-
-      <figure class="paper-fig">
-        <img src="media/paper/fig2_overview.png" width="2200" height="1021" loading="lazy"
-             alt="RoboRAS system architecture diagram: self-collected data, command-decoupled real-to-sim calibration with Godambe covariance, and SAEP sim-to-real transfer.">
-        <figcaption>
-          <b><span class="i18n-en">RoboRAS pipeline architecture</span><span class="i18n-zh">RoboRAS 系统架构图</span></b>
-          <span class="i18n-en"> (paper Fig. 2). (a) Self-collected static ChArUco views and dynamic excitation trajectories. (b) Static manifold MAP with bias-separated Godambe / χ² uncertainty calibration and dynamic identification, decoupled at the joint-command interface. (c) SAEP maps the calibrated posterior onto simulator-tunable parameters for tuning-free joint DR (γ = 1).</span>
-          <span class="i18n-zh">（论文 Fig. 2）。(a) 自采静态标定板视角与动态激励轨迹；(b) 指令接口解耦的静态流形 MAP、偏差分离 Godambe 不确定度校准及动态辨识；(c) SAEP 等效投影生成免调参联合域随机化分布（γ = 1）。</span>
         </figcaption>
       </figure>
     </div>
@@ -643,15 +688,15 @@
         </div>
         <div class="mod-card">
           <h3><span class="i18n-en">Fast TSP &amp; fingertip-ArUco calib</span><span class="i18n-zh">零损 TSP 快采与指尖标记联标</span></h3>
-          <p><span class="i18n-en">Hardened RealSense D435 white-balance-locked capture, L<sub>∞</sub> TSP tour optimization, and joint wrist + 15 mm fingertip ArUco refit.</span><span class="i18n-zh">防偏色 D435 采集、L<sub>∞</sub> TSP 路径规划，以及腕部与 15 mm 指尖 ArUco 联合重拟合。</span></p>
+          <p><span class="i18n-en">Hardened RealSense D435 white-balance-locked capture, L<sub>∞</sub> TSP tour optimization, and joint wrist + fingertip ArUco refit.</span><span class="i18n-zh">防偏色 D435 采集、L<sub>∞</sub> TSP 路径规划，以及腕部与指尖 ArUco 联合重拟合。</span></p>
         </div>
         <div class="mod-card">
           <h3><span class="i18n-en">Same-Action dynamic verification</span><span class="i18n-zh">Same-Action 闭环动态验证</span></h3>
           <p><span class="i18n-en">Replays identical real-world command sequences against calibrated Robot Packages to audit delay, lag, and 3D flange error.</span><span class="i18n-zh">用完全相同的真机指令序列在标定后的 Robot Package 上闭环回放，量化延迟与 3D 误差。</span></p>
         </div>
         <div class="mod-card">
-          <h3><span class="i18n-en">Boardless drift recovery &amp; Web UI</span><span class="i18n-zh">无标定板漂移自愈与巡检面板</span></h3>
-          <p><span class="i18n-en">Mode A fingertip check recovers base-SE(2)/J1 drift without putting boards back on the table, plus a read-only 3-camera web monitor.</span><span class="i18n-zh">Mode A 无需重新摆板即可恢复基座/J1 漂移；附带只读三相机日常健康巡检 Web UI。</span></p>
+          <h3><span class="i18n-en">Boardless daily check &amp; drift recovery</span><span class="i18n-zh">无标定板日常自检与漂移恢复</span></h3>
+          <p><span class="i18n-en">CLI-based passive daily check and boardless fingertip-tag refinement recover drift without putting calibration boards back on the table.</span><span class="i18n-zh">基于命令行的无板日常自检与指尖码微调，无需重新摆板即可检测并恢复漂移。</span></p>
         </div>
         <div class="mod-card">
           <h3><span class="i18n-en">Posterior-guided DR sampler</span><span class="i18n-zh">后验驱动域随机化采样器</span></h3>
