@@ -28,6 +28,19 @@ For sim-to-real transfer, RoboRAS introduces Sim-Admissible Equivalent Projectio
 
 *Figure 1. Overview of RoboRAS real-to-sim-to-real results. (a) Geometric calibration aligns predicted ChArUco corners with detections on a held-out view. (b) Controller calibration eliminates trajectory lag between simulation and hardware under identical commands. (c) SAEP replaces wide hand-tuned ranges with a calibrated posterior centered on the real robot. (d) Zero-shot real-world pick-and-place rollouts and success rates across 100 trials per scheme.*
 
+## End-to-End Workflow
+
+RoboRAS runs as a six-stage physical Real-to-Sim-to-Real workflow using only onboard cameras, two ChArUco boards, and fingertip ArUco tags—no external motion capture or manual DR tuning.
+
+| Stage | How to do it | Outputs |
+| --- | --- | --- |
+| **1. Bench setup & reference capture** | Fix ChArUco **Board A** flat on the tabletop as the world origin. Prop **Board B** tilted `25°–45°` behind or beside it so both boards are clearly visible and glare-free in the head camera. Attach a `15 × 15 mm` `DICT_4X4_50 (ID=1)` ArUco tag flat on each outer gripper finger face. Measure table bounds and fixed obstacles (camera support pole, cable hubs, Board-B stand, clamps, bins) in the Board-A frame with a tape measure, bind physical USB-CAN adapter serials (`arm_adapters.json` / `hardware.json`), capture a neutral-white-balance reference photo (`head_0.png`) via live AE/AWB warmup and freeze (`freeze_awb`), reconstruct the OpenUSD workcell, and generate the collision-checked pose plan. | `head_0.png`, OpenUSD workcell (`workcell.usdc`/`.usda`), `workcell.json`, `plan.json`, `nominal-baseline.json` |
+| **2. Two-round dual-arm wrist capture** | Keep boards A/B untouched and execute the collision-audited shortest-tour (`L_inf` TSP) pose plan **twice back-to-back** at smooth low speed (confirming on the first two poses that the physically moving arm matches the changing wrist-camera feed), followed by multi-core offline ChArUco detection and parallel layered model selection. | `capture-r1/`, `capture-r2/`, `solve/head.json`, `solve/task.json`, `solve/calibration.json` |
+| **3. Head-facing fingertip-tag joint calibration** | Keep grippers at a fixed opening (do not send active open/close commands). Run `--mode pilot` (1 pose per arm) first to visually confirm clearance and head-camera tag visibility, then run `--mode full` across the 3D workspace and wrist roll, and solve wrist + fingertip observations jointly so 3D end-effector geometry is locked together with the wrist cameras. | `marker_plan.json`, `marker_capture/records.json`, `solve_joint/calibration.json` |
+| **4. Uncertainty calibration & SAEP DR export** | Compute two-level Godambe sandwich covariance on the solved calibration (with optional split-half check), marginalize calibration-only auxiliaries (Board B and per-round offsets, folding mean session mount into the deployed mount), and project residual uncertainty via SAEP straight into the simulator DR configuration. | `cov/cov_{left,right}.npz`, `dr_main5_config.json` |
+| **5. Closed-loop dynamic & gripper verification** | Plan a collision-checked dual-arm + gripper trajectory, execute it on hardware while recording passive SocketCAN feedback, and replay the identical timestamped command stream in closed-loop simulation initialized at `t = 0` to verify dynamic tracking alignment. | `rollout_real.json`, `rollout_eval/` |
+| **6. Boardless daily check & drift recovery** | Remove both ChArUco boards from the table for normal operation (keeping only the fingertip tags) and run the passive daily check before experiments. If a table clamp slips or `J1` drifts while wrist cameras were untouched, refine base alignment directly from fingertip tags without putting boards back; only re-run dual-board calibration (Stages 2–4) if a wrist camera/lens was bumped or the workcell was rebuilt. | Daily health report or boardless-refined `calib_refined/` |
+
 ## Code
 
 This release follows the complete **Scene Reconstruction → Unified Calibration & Uncertainty → Domain Randomization** workflow: it includes the standalone [measured workcell scene reconstruction module](scene/) (1 RGB photo + ruler measurements → OpenUSD workcell package), the bundled pure-Python [`ras/`](ras/) detection/geometry/schema package, the [core calibration, uncertainty, and SAEP modules](core/) (including [`core/manifold_core.py`](core/manifold_core.py)), platform calibration and benchmark scripts for [Piper](piper/), [RPW1](rpw1/), and [RP1](rp1/), the [posterior-guided DR sampler](dr_collect/c2_dr.py), and the [daily calibration check CLI](daily_check/). Raw real-robot capture datasets and hardware-specific robot SDK packages are not bundled in this repository.
@@ -119,69 +132,18 @@ Cloning the repository is enough to run the zero-hardware scene reconstruction s
 
 ### Usage
 
-#### 1. Measured workcell scene reconstruction (no hardware required for smoke test)
+#### 1. End-to-end real-to-sim calibration pipeline (Stages 1–6)
 
-Run the self-contained synthetic Board-A smoke test or build a real workcell Scene Package (`workcell.usdc` when `usd-core` is installed, or pure-Python ASCII OpenUSD `workcell.usda` fallback) from one RGB image and ruler measurements. See [`scene/README.md`](scene/README.md) for templates and full schema details.
+Runnable commands matching the six stages in [End-to-End Workflow](#end-to-end-workflow). For full scene-reconstruction templates and schema details, see [`scene/README.md`](scene/README.md).
 
 ```sh
-# Zero-hardware synthetic smoke test (generates overlay_000.png, workcell.usda/.usdc, manifest.json)
+# Stage 1. Workcell smoke test, neutral-WB head reference capture, OpenUSD workcell build & pose planning
+#          Copy & fill templates in scene/templates/ and piper/calib/templates/{hardware,cameras,base_guess}.template.json first.
 python3 scene/examples/smoke_test.py --out /tmp/roboras_scene_smoke
-
-# Build a real workcell Scene Package from your own RGB image + templates
+python3 scene/capture_head_workcell.py --serial <HEAD_CAMERA_SERIAL> --out ./workcell_capture
 python3 scene/build_workcell.py \
   --measurements ./my_workcell/measurements.json \
   --out ./my_workcell_package
-```
-
-#### 2. Unified calibration, uncertainty quantification, and SAEP domain randomization
-
-Compute two-level Godambe sandwich covariance from a solved calibration archive, verify split-half consistency, and score a fresh daily capture offline:
-
-```sh
-python3 daily_check/calib_cov.py cov --solve <SOLVE_DIR> --out <COV_DIR>
-python3 daily_check/calib_cov.py check --solve <SOLVE_DIR> --out <COV_DIR> --seeds 101 202 303
-python3 daily_check/daily_check.py --solve <SOLVE_DIR> --cov <COV_DIR> --capture <CAPTURE_DIR> --out <OUT_DIR>
-```
-
-Run platform calibration benchmarks and SAEP equivalent projection onto simulator-tunable parameters:
-
-```sh
-# Piper synthetic benchmark (generate truth.json from $ROBORAS_DATA_DIR/task.json, then score left or right arm)
-python3 piper/simbench/gen_piper.py
-python3 piper/simbench/piper_sim_methods.py left ours
-
-# RPW1 213-parameter unified calibration and sandwich covariance
-python3 rpw1/fit_p.py ours_p
-python3 rpw1/cov_rpw.py ./fit_ours_p.json
-
-# SAEP orthogonal equivalent projection (Piper, RPW1, RP1)
-python3 piper/s2r_fold_piper.py left
-python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
-python3 rp1/s2r_fold_rp1_v3.py
-```
-
-#### 3. End-to-end Piper real-to-sim pipeline
-
-This workflow aligns **scene geometry, robot kinematics, cameras, and closed-loop controller response** without external motion capture, and turns calibrated residual uncertainty directly into tuning-free simulator domain randomization (DR).
-
-##### 6-Stage Physical Calibration Workflow & Acceptance Gates
-
-| Stage | Physical setup & operator action | Key outputs | Acceptance gate |
-| --- | --- | --- | --- |
-| **1. Physical bench setup & reference capture** (~10 min) | Fix ChArUco **Board A** flat on the tabletop (world origin & gravity reference). Prop **Board B** tilted `25°–45°` behind/beside it so both boards are clearly visible and glare-free in the head camera. Attach a `15 × 15 mm` `DICT_4X4_50 (ID=1)` ArUco tag flat on each outer gripper finger face. Tape-measure table bounds and all fixed obstacles (camera support pole, cable hubs, Board-B stand, clamps, bins) in the Board-A frame. Bind physical USB-CAN adapter serials (`arm_adapters.json` / `hardware.json`) so `can0/can1` swaps cannot send plans to the wrong arm. Capture `head_0.png` after live AE/AWB warmup and freeze (`freeze_awb`). | `head_0.png`, OpenUSD workcell (`scene/`), `workcell.json`, collision-checked `plan.json`, `nominal-baseline.json` | `bright_rgb_spread <= 15` (no ISP color cast); Board A PnP `RMS < 1.0 px`; `workcell-survey` accepted |
-| **2. Two-round dual-arm wrist capture** (~15 min) | Keep boards A/B untouched. Execute the collision-audited shortest-tour (`L_inf` TSP) pose plan **twice back-to-back** at smooth low speed (`20%–30%`), confirming on the first two poses that the physically moving arm matches the changing wrist-camera feed. Two independent rounds are required for session-OOF model selection and to separate single-shot repeatability / per-round drift from pose-level model discrepancy. | `capture-r1/`, `capture-r2/`, `solve/head.json`, train/holdout-isolated `solve/task.json`, `solve/calibration.json` | `>= 2` independent training rounds completed; positive depth on all views; layered wrist solver converges |
-| **3. Head-facing fingertip-tag joint calibration** (~10 min) | Wrist-only views leave `5–15 mm` 3D flange/fingertip ambiguity. Keep grippers at a fixed opening (do not command active open/close motion). Run `--mode pilot` (1 star pose per arm) to visually verify clearance and `ID=1` detection (`~25–35 cm`, incidence `<= 25°`), then run `--mode full` (24 poses/arm across 3D workspace & wrist roll). Frames with planar IPPE flip ambiguity (`RMS > 0.8 px`) are filtered automatically before joint wrist + fingertip MAP refit (solving base, middle joint zeros `J2–J5`, link offsets, gravity sag, approach-direction backlash, wrist mount, intrinsics + 3-term radial distortion `k1,k2,k3`, and local tag mount). | `marker_plan.json`, `marker_capture/records.json`, `solve_joint/calibration.json` | Held-out wrist corner `RMS ~ 3–4.5 px`; held-out 3D fingertip position `RMS < 5 mm` |
-| **4. Uncertainty calibration & tuning-free SAEP DR** | Separate pixel noise from per-pose rigid discrepancy via two-level Godambe sandwich covariance, verify against **split-half refits** before export, marginalize calibration-only auxiliaries (Board B & per-round offsets, folding mean session mount into deployed mount), and project fixed residual uncertainty onto the 16-D simulator-tunable domain via SAEP (`gamma = 1.0`, zero manual DR tuning). | `cov/cov_{left,right}.npz`, `cov/covcheck_summary.json`, `dr_main5_config.json` | Split-half Mahalanobis ratio `T_median ∈ [0.7, 1.5]` with `>= 75%` of splits in `[0.5, 2.0]` |
-| **5. Closed-loop dynamic & gripper verification** (~5 min) | Static geometry alone misses `~65 ms` controller phase lag and `~7–8 mm` gripper deadband/nonlinearity. Stream a collision-audited `~21 s` minimum-jerk dual-arm + gripper trajectory on hardware and replay the exact timestamped commands in closed-loop simulation initialized only at `t = 0` (zero real-state leakage). | `rollout_real.json` (~200 Hz passive CAN telemetry), `rollout_eval/` report | Closed-loop joint tracking `RMSE < 0.1°` (lag `< 1 ms`); gripper opening `RMSE < 1.0 mm` |
-| **6. Boardless daily check & drift recovery** (~2 min/day) | **Remove both ChArUco boards from the table** for normal operation, keeping only the `15 mm` fingertip tags. Run the passive check (`./daily_check/piper_deploy/run.sh`, zero CAN motion commands) before daily runs (**Mode A**). If a table clamp slipped or `J1` drifted slightly while wrist cameras were untouched, recover calibration without putting boards back using boardless fingertip refinement; only bring boards back (**Mode B** / Stages 2–4) if a wrist camera bracket/lens was bumped or the workcell was rebuilt. | Daily health report (`PASS / WARN / FAIL`) or boardless-refined `calib_refined/` | **Mode A** fingertip 3D `RMS <= 8 mm` (`PASS`; `> 12 mm` `FAIL`) and 2D corner `RMS <= 20 px` |
-
-##### Commands (aligned with Stages 1–6)
-
-```sh
-# Stage 1. Hardened D435 head-camera reference capture (freeze_awb prevents cold-manual-WB color cast)
-#          See section 1 above for building the OpenUSD workcell package with scene/build_workcell.py.
-#          Copy & fill templates in piper/calib/templates/{hardware,cameras,base_guess}.template.json first.
-python3 scene/capture_head_workcell.py --serial <HEAD_CAMERA_SERIAL> --out ./workcell_capture
 python3 -m ras robot workcell-survey \
   --images ./workcell_capture/head_0.png \
   --cameras ./cameras.json \
@@ -230,7 +192,7 @@ python3 daily_check/refine_boardless.py \
   --holdout-records ./mode_a_live/records.json --out-dir ./calib_refined
 ```
 
-#### 4. Core simulation data collection (`MuJoCo 250 Hz + Isaac Sim 6.1 + SAEP DR`)
+#### 2. Core simulation data collection (`MuJoCo 250 Hz + Isaac Sim 6.1 + SAEP DR`)
 
 Build/place your reconstructed OpenUSD workcell and robot assets under `dr_collect/packages/rp121-calib1204/fast/package/` (or set `RP_PKG_DIR`), then launch collection via `dr_collect/run_collect.sh` (defaults to paper SAEP `G5`, `--gamma 1.0`). See [`dr_collect/README.md`](dr_collect/README.md) and [`dr_collect/docs/TASK_INTEGRATION_GUIDE.md`](dr_collect/docs/TASK_INTEGRATION_GUIDE.md).
 
@@ -246,7 +208,34 @@ OUT=/shared/roboras_pool bash dr_collect/run_collect.sh --out-dir "$OUT" --pool-
 OUT=/shared/roboras_pool bash dr_collect/run_collect.sh --out-dir "$OUT" --pool-mode worker --gpus auto
 ```
 
-#### 5. Verification tests
+#### 3. Offline covariance, platform benchmarks, and SAEP projection (Piper, RPW1, RP1)
+
+Compute two-level Godambe sandwich covariance from a solved calibration archive, verify split-half consistency, and score a fresh daily capture offline:
+
+```sh
+python3 daily_check/calib_cov.py cov --solve <SOLVE_DIR> --out <COV_DIR>
+python3 daily_check/calib_cov.py check --solve <SOLVE_DIR> --out <COV_DIR> --seeds 101 202 303
+python3 daily_check/daily_check.py --solve <SOLVE_DIR> --cov <COV_DIR> --capture <CAPTURE_DIR> --out <OUT_DIR>
+```
+
+Run platform calibration benchmarks and SAEP equivalent projection onto simulator-tunable parameters:
+
+```sh
+# Piper synthetic benchmark (generate truth.json from $ROBORAS_DATA_DIR/task.json, then score left or right arm)
+python3 piper/simbench/gen_piper.py
+python3 piper/simbench/piper_sim_methods.py left ours
+
+# RPW1 213-parameter unified calibration and sandwich covariance
+python3 rpw1/fit_p.py ours_p
+python3 rpw1/cov_rpw.py ./fit_ours_p.json
+
+# SAEP orthogonal equivalent projection (Piper, RPW1, RP1)
+python3 piper/s2r_fold_piper.py left
+python3 rpw1/s2r_fold/s2r_fold_rpw_nu_cb.py
+python3 rp1/s2r_fold_rp1_v3.py
+```
+
+#### 4. Verification tests
 
 ```sh
 PYTHONPATH=. python3 tests/test_opensource_smoke.py
