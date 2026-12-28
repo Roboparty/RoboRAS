@@ -9,21 +9,21 @@
       "width": 1280,
       "height": 720,
       "fps": 30,
-      "depth": false
+      "depth": true
     },
     "left": {
       "serial": "<LEFT_WRIST_D435_SERIAL>",
       "width": 1280,
       "height": 720,
       "fps": 30,
-      "depth": false
+      "depth": true
     },
     "right": {
       "serial": "<RIGHT_WRIST_D435_SERIAL>",
       "width": 1280,
       "height": 720,
       "fps": 30,
-      "depth": false
+      "depth": true
     }
   },
   "lock_dir": "/tmp/roboras_device_locks",

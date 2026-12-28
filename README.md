@@ -162,14 +162,26 @@ python3 rp1/s2r_fold_rp1_v3.py
 
 #### 3. End-to-end Piper real-to-sim pipeline
 
-Run the full workflow from workcell scene capture → zero-loss fast dual-board calibration → fingertip-ArUco joint refit → Robot Package export → Same-Action dynamic verification:
+This workflow aligns **scene geometry, robot kinematics, cameras, and closed-loop controller response** without external motion capture, and turns calibrated residual uncertainty directly into tuning-free simulator domain randomization (DR).
+
+##### 6-Stage Physical Calibration Workflow & Acceptance Gates
+
+| Stage | Physical setup & operator action | Key outputs | Acceptance gate |
+| --- | --- | --- | --- |
+| **1. Physical bench setup & reference capture** (~10 min) | Fix ChArUco **Board A** flat on the tabletop (world origin & gravity reference). Prop **Board B** tilted `25°–45°` behind/beside it so both boards are clearly visible and glare-free in the head camera. Attach a `15 × 15 mm` `DICT_4X4_50 (ID=1)` ArUco tag flat on each outer gripper finger face. Tape-measure table bounds and all fixed obstacles (camera support pole, cable hubs, Board-B stand, clamps, bins) in the Board-A frame. Bind physical USB-CAN adapter serials (`arm_adapters.json` / `hardware.json`) so `can0/can1` swaps cannot send plans to the wrong arm. Capture `head_0.png` after live AE/AWB warmup and freeze (`freeze_awb`). | `head_0.png`, OpenUSD workcell (`scene/`), `workcell.json`, collision-checked `plan.json`, `nominal-baseline.json` | `bright_rgb_spread <= 15` (no ISP color cast); Board A PnP `RMS < 1.0 px`; `workcell-survey` accepted |
+| **2. Two-round dual-arm wrist capture** (~15 min) | Keep boards A/B untouched. Execute the collision-audited shortest-tour (`L_inf` TSP) pose plan **twice back-to-back** at smooth low speed (`20%–30%`), confirming on the first two poses that the physically moving arm matches the changing wrist-camera feed. Two independent rounds are required for session-OOF model selection and to separate single-shot repeatability / per-round drift from pose-level model discrepancy. | `capture-r1/`, `capture-r2/`, `solve/head.json`, train/holdout-isolated `solve/task.json`, `solve/calibration.json` | `>= 2` independent training rounds completed; positive depth on all views; layered wrist solver converges |
+| **3. Head-facing fingertip-tag joint calibration** (~10 min) | Wrist-only views leave `5–15 mm` 3D flange/fingertip ambiguity. Keep grippers at a fixed opening (do not command active open/close motion). Run `--mode pilot` (1 star pose per arm) to visually verify clearance and `ID=1` detection (`~25–35 cm`, incidence `<= 25°`), then run `--mode full` (24 poses/arm across 3D workspace & wrist roll). Frames with planar IPPE flip ambiguity (`RMS > 0.8 px`) are filtered automatically before joint wrist + fingertip MAP refit (solving base, middle joint zeros `J2–J5`, link offsets, gravity sag, approach-direction backlash, wrist mount, intrinsics + 3-term radial distortion `k1,k2,k3`, and local tag mount). | `marker_plan.json`, `marker_capture/records.json`, `solve_joint/calibration.json` | Held-out wrist corner `RMS ~ 3–4.5 px`; held-out 3D fingertip position `RMS < 5 mm` |
+| **4. Uncertainty calibration & tuning-free SAEP DR** | Separate pixel noise from per-pose rigid discrepancy via two-level Godambe sandwich covariance, verify against **split-half refits** before export, marginalize calibration-only auxiliaries (Board B & per-round offsets, folding mean session mount into deployed mount), and project fixed residual uncertainty onto the 16-D simulator-tunable domain via SAEP (`gamma = 1.0`, zero manual DR tuning). | `cov/cov_{left,right}.npz`, `cov/covcheck_summary.json`, `dr_main5_config.json` | Split-half Mahalanobis ratio `T_median ∈ [0.7, 1.5]` with `>= 75%` of splits in `[0.5, 2.0]` |
+| **5. Closed-loop dynamic & gripper verification** (~5 min) | Static geometry alone misses `~65 ms` controller phase lag and `~7–8 mm` gripper deadband/nonlinearity. Stream a collision-audited `~21 s` minimum-jerk dual-arm + gripper trajectory on hardware and replay the exact timestamped commands in closed-loop simulation initialized only at `t = 0` (zero real-state leakage). | `rollout_real.json` (~200 Hz passive CAN telemetry), `rollout_eval/` report | Closed-loop joint tracking `RMSE < 0.1°` (lag `< 1 ms`); gripper opening `RMSE < 1.0 mm` |
+| **6. Boardless daily check & drift recovery** (~2 min/day) | **Remove both ChArUco boards from the table** for normal operation, keeping only the `15 mm` fingertip tags. Run the passive check (`./daily_check/piper_deploy/run.sh`, zero CAN motion commands) before daily runs (**Mode A**). If a table clamp slipped or `J1` drifted slightly while wrist cameras were untouched, recover calibration without putting boards back using boardless fingertip refinement; only bring boards back (**Mode B** / Stages 2–4) if a wrist camera bracket/lens was bumped or the workcell was rebuilt. | Daily health report (`PASS / WARN / FAIL`) or boardless-refined `calib_refined/` | **Mode A** fingertip 3D `RMS <= 8 mm` (`PASS`; `> 12 mm` `FAIL`) and 2D corner `RMS <= 20 px` |
+
+##### Commands (aligned with Stages 1–6)
 
 ```sh
-# 1. Hardened D435 head-camera workcell capture (fixes cold-manual-WB color cast via freeze_awb)
+# Stage 1. Hardened D435 head-camera reference capture (freeze_awb prevents cold-manual-WB color cast)
+#          See section 1 above for building the OpenUSD workcell package with scene/build_workcell.py.
+#          Copy & fill templates in piper/calib/templates/{hardware,cameras,base_guess}.template.json first.
 python3 scene/capture_head_workcell.py --serial <HEAD_CAMERA_SERIAL> --out ./workcell_capture
-
-# 2. Survey dual boards (A/B), generate collision-checked pose plan, and build nominal baseline
-#    Copy & fill templates in piper/calib/templates/{hardware,cameras,base_guess}.template.json first.
 python3 -m ras robot workcell-survey \
   --images ./workcell_capture/head_0.png \
   --cameras ./cameras.json \
@@ -179,29 +191,43 @@ python3 -m ras robot workcell-survey \
 python3 -m ras robot auto-plan --workcell ./calib_run/workcell.json --out ./calib_run/plan.json
 python3 piper/calib/build_nominal_baseline.py --workcell ./calib_run/workcell.json --out ./calib_run/nominal-baseline.json
 
-# 3. Fast zero-loss dual-board capture + parallel layered solve (see piper/calib/fast_calib/README.md)
+# Stage 2. Fast zero-loss two-round dual-board capture + parallel layered solve (see piper/calib/fast_calib/README.md)
 PIPER_OPERATOR_AT_ESTOP=CONFIRMED bash piper/calib/fast_calib/run_fast_pipeline.sh \
   --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --config ./hardware.json \
   --baseline ./calib_run/nominal-baseline.json \
   --error-model piper/calib/templates/paper_error_model.json \
   --out-dir ./calib_run
 
-# 4. Head-facing fingertip ArUco (ID=1, 15 mm) capture + joint wrist+fingertip layered solve
+# Stage 3. Head-facing fingertip ArUco (ID=1, 15 mm) pilot -> full capture -> joint wrist+fingertip layered solve
 python3 piper/calib/plan_finger_markers.py --work-dir ./calib_run
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/calib/capture_finger_markers.py --mode pilot --work-dir ./calib_run
 PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/calib/capture_finger_markers.py --mode full --work-dir ./calib_run
 python3 piper/calib/solve_joint_markers.py --work-dir ./calib_run
 python3 piper/calib/fast_layered_solve.py --input ./calib_run/solve_joint/task_joint.json --output ./calib_run/solve_joint/calibration.json --preset top4
 
-# 5. Compute Godambe sandwich covariance & export SAEP DR config (`dr_main5_config.json`) for Step 4 collection
+# Stage 4. Godambe sandwich covariance, split-half consistency check & SAEP DR export (`dr_main5_config.json`)
 python3 daily_check/calib_cov.py cov --solve ./calib_run/solve_joint --out ./calib_run/cov
+python3 daily_check/calib_cov.py check --solve ./calib_run/solve_joint --out ./calib_run/cov --seeds 101 202 303
 python3 piper/export_saep_dr_config.py \
   --cov-dir ./calib_run/cov \
   --solve-dir ./calib_run/solve_joint \
   --out ./calib_run/dr_main5_config.json
 
-# 6. Run Same-Action dynamic verification against the calibrated Robot Package (see piper/verify/README.md)
+# Stage 5. Closed-loop Same-Action dynamic verification against the calibrated Robot Package (see piper/verify/README.md)
 python3 piper/verify/plan_same_action_traj.py --workcell ./calib_run/workcell.json --plan ./calib_run/plan.json --result ./calib_run/capture-r2/result.json --out ./traj_commands.json
-python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 piper/verify/run_real_rollout.py --traj ./traj_commands.json --config ./hardware.json --out-root ./rollout_runs
+python3 piper/verify/eval_dynamics_only.py --rollout-json ./rollout_runs/<RUN>/rollout_real.json --package-dir ./robot_package --out-dir ./rollout_eval
+
+# Stage 6. Daily passive check (auto-detects Mode A boardless vs Mode B dual-board) & optional boardless drift recovery
+./daily_check/piper_deploy/run.sh
+# Only if Mode A reports base-clamp or J1 drift while wrist cameras were never bumped:
+PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 daily_check/capture_boardless_refine.py \
+  --plan ./calib_run/marker_plan.json --workcell ./calib_run/workcell.json \
+  --config ./hardware.json --out ./refine_train
+python3 daily_check/refine_boardless.py \
+  --solve ./calib_run/solve_joint --cov ./calib_run/cov \
+  --calib-compact ./calib_compact.json --train-records ./refine_train/records.json \
+  --holdout-records ./mode_a_live/records.json --out-dir ./calib_refined
 ```
 
 #### 4. Core simulation data collection (`MuJoCo 250 Hz + Isaac Sim 6.1 + SAEP DR`)
@@ -226,22 +252,7 @@ OUT=/shared/roboras_pool bash dr_collect/run_collect.sh --out-dir "$OUT" --pool-
 PYTHONPATH=. python3 tests/test_opensource_smoke.py
 ```
 
-Daily passive check CLI (`./daily_check/piper_deploy/run.sh`) auto-detects **Mode A (boardless quick check using fingertip ArUco ID=1)** vs **Mode B (dual-board + fingertip full check)**:
-
-- If **Mode A** reports base-clamp or `J1` drift while wrist cameras were not bumped, recover calibration without putting boards back on the table using `capture_boardless_refine.py` + `refine_boardless.py`:
-
-```sh
-PIPER_OPERATOR_AT_ESTOP=CONFIRMED python3 daily_check/capture_boardless_refine.py \
-  --plan ./calib_run/marker_plan.json --workcell ./calib_run/workcell.json \
-  --config ./hardware.json --out ./refine_train
-python3 daily_check/refine_boardless.py \
-  --solve ./calib_run/solve_joint --cov ./calib_run/cov \
-  --calib-compact ./calib_compact.json --train-records ./refine_train/records.json \
-  --holdout-records ./mode_a_live/records.json --out-dir ./calib_refined
-```
-
-- Only re-run full dual-board calibration (`Mode B` / `fast_calib`) if a wrist camera/lens was bumped, remounted, or world-frame board registration changed.
-- For photorealistic appearance rendering on top of calibrated geometry, see the optional RobotDLSS adapter guide in [`optional/robotdlss/README.md`](optional/robotdlss/README.md).
+For photorealistic appearance rendering on top of calibrated geometry, see the optional RobotDLSS adapter guide in [`optional/robotdlss/README.md`](optional/robotdlss/README.md).
 
 ### Modules and workflows
 
