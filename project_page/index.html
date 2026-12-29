@@ -200,18 +200,18 @@
       </div>
 
       <figure class="paper-fig">
-        <img src="media/paper/fig1_results.png" width="2200" height="695" loading="lazy"
-             alt="Overview of RoboRAS real-to-sim-to-real results: geometric calibration, controller calibration, SAEP domain randomization, and zero-shot real-world pick-and-place success rates.">
+        <img src="media/paper/fig2_overview.png" width="2200" height="1021" loading="lazy"
+             alt="RoboRAS system architecture diagram: self-collected data, command-decoupled real-to-sim calibration with Godambe covariance, and SAEP sim-to-real transfer.">
         <figcaption>
-          <b><span class="i18n-en">RoboRAS results overview</span><span class="i18n-zh">RoboRAS 核心结果总览</span></b>
-          <span class="i18n-en"> (paper Fig. 1). (a) Held-out ChArUco corner alignment. (b) Closed-loop controller lag elimination under identical commands. (c) SAEP replaces wide hand-tuned ranges with a calibrated posterior centered on the real robot. (d) Zero-shot real-world pick-and-place success rates (100 trials per scheme).</span>
-          <span class="i18n-zh">（论文 Fig. 1）。(a) 留出视角 ChArUco 角点重投影对齐；(b) 同指令下消除仿真与真机轨迹滞后；(c) SAEP 用围绕真机校准的后验分布替代手工宽范围；(d) 零样本真机抓取放置成功率（每组方案 100 次测试）。</span>
+          <b><span class="i18n-en">RoboRAS system architecture</span><span class="i18n-zh">RoboRAS 系统框图</span></b>
+          <span class="i18n-en"> (paper Fig. 2). (a) Self-collected static ChArUco views and dynamic excitation trajectories. (b) Static manifold MAP with bias-separated Godambe / χ² uncertainty calibration and dynamic identification, decoupled at the joint-command interface. (c) SAEP maps the calibrated posterior onto simulator-tunable parameters for tuning-free joint DR (γ = 1).</span>
+          <span class="i18n-zh">（论文 Fig. 2）。(a) 自采静态标定板视角与动态激励轨迹；(b) 指令接口解耦的静态流形 MAP、偏差分离 Godambe 不确定度校准及动态辨识；(c) SAEP 等效投影生成免调参联合域随机化分布（γ = 1）。</span>
         </figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- End-to-End Workflow: 6 Workstation Stages + Sim Collection Handoff + CLI Drawer + Compare Slider -->
+  <!-- End-to-End Workflow: 6 Workstation Stages + Sim Collection Handoff + Compare Slider -->
   <section class="section alt" id="method">
     <div class="wrap narrow center">
       <p class="eyebrow"><span class="i18n-en">End-to-End Workflow</span><span class="i18n-zh">端到端使用流程</span></p>
